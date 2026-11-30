@@ -9,21 +9,32 @@
 
 ---
 
-## 当前状态：P0 已完成（待验收）
+## 当前状态：P0 完成 + 批次 1（实用功能补齐）
 
 | 门禁 | 结果 |
 |---|---|
-| `pnpm typecheck` | ✅ |
-| `pnpm test`（12 项） | ✅ 12/12 |
+| `pnpm typecheck` | ✅ 0 错误 |
+| `pnpm test` | ✅ 47/47（5 文件） |
 | `pnpm build`（ES+UMD+CSS） | ✅ |
+| 产物门禁 `scripts/artifact-gate.sh` | ✅ 全通过 |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| hmi-studio 工作树 | ✅ 未改动 |
+| 消费者侧 hmi-studio-v2 回归 | ✅ typecheck 0 / test 823 / build / e2e 20 |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、
 L6 缺陷 D-1（静默丢值）与布尔 trigger 值字符串化的修正。
 
-**P1 未实现**：事件流插件（30 模块）与 x6、设备绑定面板、model/reg-combin、正式切换 hmi-studio 依赖。
+**批次 1 已实现**（v0.2.0，对齐 maotu 0.6.6-beta.3 逆向结论）：
+
+| 项 | 内容 |
+|---|---|
+| A1 | **页级事件执行器**（`src/data-plane/page-events.ts`）：`eventList` 此前只透传不执行；现支持 `mounted` 与 `setItemAttrByID` 两种触发时机，两者门控语义分别建模 |
+| A2 | **图元级事件补 4 种**（focus/blur/input/change），并做 DOM 事件名映射（focus→focusin、blur→focusout，原生不冒泡） |
+| A3 | **`bind_mapping` 值域映射**：maotu 的白名单式语义（未命中则整条绑定跳过），映射命中后 trigger 阈值基于映射值判定 |
+| A5 | **utils 补齐**：`getObjValByKey` / `flatTree` / `getCanSetPropsById` / `setItemAttrByPath`；`setItemAttr`/`getItemAttr` 去掉 `eval` 改路径下钻（顺带修 group 子图元不可设置的缺陷） |
+
+**仍未实现**：事件流插件（30 模块 / x6）、设备绑定面板 UI、`model` 类型渲染、
+drawio SVG 导入链路、`createGroupInfoOld` 等老数据兼容函数。
 
 ---
 

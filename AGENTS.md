@@ -49,6 +49,28 @@ node ../maotu-reverse/e2e/l5-probe.mjs http://127.0.0.1:5293 hmi-core
 
 **验收底线**：typecheck / test / A–F 探针全绿；`git status` 无反编译产物。
 
+### 4.1 发版约定（git 依赖形态，踩过的坑）
+
+hmi-studio-v2 通过 `github:viccom/hmi-core#<tag>` 消费本仓，npm 12 对 git 依赖有
+`allow-git` 门禁（消费者侧 `.npmrc` 设 `allow-git=root`）。**tag 与 `package.json`
+的 `version` 必须一致**，否则 npm 判定该依赖边 INVALID → 报
+`EALLOWGIT: Fetching non-root packages of type "git" have been disabled`。
+
+发版步骤（缺一不可）：
+
+```bash
+# 1. 改 package.json 的 version（必须与 tag 一致）
+# 2. 提交源码 + dist（dist/ 入库，git 依赖直接消费产物）
+git add -A && git commit -m "..."
+# 3. 打 tag（版本号与 package.json 一致）
+git tag -a v<version> -m "..."
+# 4. 推送 main 与 tag
+git push origin main && git push origin v<version>
+# 5. 消费者侧更新依赖版本号后 npm install 验证
+```
+
+**`dist/` 必须与源码同批提交**：git 依赖消费的是仓库里的 `dist/`，不重新构建。
+
 ---
 
 ## 5. 分期与停止点
