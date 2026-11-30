@@ -1,33 +1,170 @@
 #!/usr/bin/env bash
-# 构建产物门禁（审查 review-2026-11-30 §7 门禁 4）：
-# 断言 dist 产物含 UnoCSS 原子类、SVG sprite、类型声明与正确的 exports 形态。
-# 任一断言失败即退出非零。
-set -u
+# 构建产物门禁（审查 review-2026-12-01 M7 重写）
+#
+# 旧版的判别力不足：只断言产物「存在且含某些字符串」，发现不了「产物过期」与「产物内容错」
+# ——v0.5.0 带着已知渲染缺陷 7 项全绿；v0.6.0 之后 7 个修复提交漏了重建 dist 也照样通过。
+#
+# 新版顺序（任一步失败即退出非零）：
+#   1. 构建（dist 必须是本次源码构建出来的，不接受"上次留下的产物"）
+#   2. 新鲜度：构建后 dist 与工作树逐字节一致（提交前若没同步 dist，这里就红）
+#   3. 产物形态：文件齐备、ES/UMD 外置框架运行时、无第二份 Vue、样式与 sprite 就位
+#   4. 体积预算：超过即红（防止第二份运行时或死依赖再次被打进来）
+#   5. 版本纪律：package-lock 与 package.json 一致；HEAD 正好打在本版本 tag 上时两者必须一致
+#      （tag 与版本不一致会让 npm 判依赖边 INVALID → EALLOWGIT）
+#
+# 用法：
+#   scripts/artifact-gate.sh              # 构建 + 全部门禁
+#   scripts/artifact-gate.sh --no-build   # 跳过构建（仅用于确认「当前 dist 与源码一致」的复核）
+set -uo pipefail
 cd "$(dirname "$0")/.."
-fail=0
-check() { # check <说明> <实际命令>
-  local desc="$1"; shift
-  if "$@" >/dev/null 2>&1; then echo "  ✅ $desc"; else echo "  ❌ $desc"; fail=1; fi
-}
 
-echo "=== 构建产物门禁 ==="
-[ -f dist/style.css ] || { echo "  ❌ dist/style.css 存在"; fail=1; }
-[ -f dist/hmi-core.es.js ] || { echo "  ❌ dist/hmi-core.es.js 存在"; fail=1; }
-[ -f dist/index.d.ts ] && echo "  ✅ d.ts 类型产物存在" || { echo "  ❌ d.ts 类型产物缺失"; fail=1; }
-
-n_sym=$(grep -o '<symbol' dist/hmi-core.es.js 2>/dev/null | wc -l)
-[ "$n_sym" -gt 30 ] && echo "  ✅ SVG sprite: $n_sym 个 symbol（>30）" || { echo "  ❌ SVG sprite 仅 $n_sym 个"; fail=1; }
-
-for cls in 'display:flex' 'items-center' 'w-200px' 'break-words' 'myDarkBgColor'; do
-  n=$(grep -c "$cls" dist/style.css 2>/dev/null || echo 0)
-  [ "$n" -gt 0 ] && echo "  ✅ UnoCSS: $cls 命中" || { echo "  ❌ UnoCSS: $cls 缺失"; fail=1; }
+DO_BUILD=1
+for arg in "$@"; do
+  case "$arg" in
+    --no-build) DO_BUILD=0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    *) echo "未知参数: $arg（支持 --no-build）" >&2; exit 2 ;;
+  esac
 done
 
-grep -q "npmjs.com/package/maotu" dist/hmi-core.es.js && echo "  ✅ footer npm 锚点保留" || { echo "  ❌ footer npm 锚点缺失（e2e w7 依赖）"; fail=1; }
+fail=0
+ok()  { echo "  ✅ $1"; }
+bad() { echo "  ❌ $1"; fail=1; }
+# check <说明> <命令...>
+check() { local desc="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$desc"; else bad "$desc"; fi; }
 
-grep -q '"./dist/style.css"' package.json && grep -q '"\. /\*"\|"\.\/\*"' package.json 2>/dev/null
-grep -q '"\./dist/style.css"' package.json && echo "  ✅ exports.style.css 声明" || { echo "  ❌ exports.style.css 缺失"; fail=1; }
+VERSION=$(node -p "require('./package.json').version")
+ES=dist/hmi-core.es.js
+UMD=dist/hmi-core.umd.js
+CSS=dist/style.css
+DTS=dist/index.d.ts
+
+# ── 1. 构建 ─────────────────────────────────────────────────────
+echo "=== 1. 构建（版本 $VERSION）==="
+if [ "$DO_BUILD" -eq 1 ]; then
+  if npm run -s build > /tmp/hmi-core-artifact-gate-build.log 2>&1; then
+    ok "npm run build（typecheck + lib 构建）"
+  else
+    bad "npm run build 失败，后续断言不再可信——构建输出末尾："
+    tail -25 /tmp/hmi-core-artifact-gate-build.log | sed 's/^/      /'
+    echo; echo "=== 产物门禁失败 ==="; exit 1
+  fi
+else
+  echo "  ⏭  跳过构建（--no-build）：产物按现状校验"
+fi
+
+# ── 2. 新鲜度 ───────────────────────────────────────────────────
+echo "=== 2. dist 新鲜度（构建产物与工作树一致）==="
+if [ "$DO_BUILD" -eq 0 ]; then
+  # 不重建就无从判断产物是否过期：构建后 dist 有无变化才是判据。
+  # 这里明说跳过，避免"跑过了门禁"被误读成"产物是新的"。
+  echo "  ⏭  跳过（--no-build）：未重建，无法判断 dist 是否过期；正式门禁请不带 --no-build"
+elif ! git rev-parse --git-dir >/dev/null 2>&1; then
+  echo "  ⏭  非 git 工作树，跳过新鲜度检查"
+else
+  dirty=$(git status --porcelain -- dist/ 2>/dev/null)
+  if [ -z "$dirty" ]; then
+    ok "dist/ 与源码同步（构建后无产物改动）"
+  else
+    bad "dist/ 与源码不同步——构建后产物有改动，说明提交的 dist 是过期的（AGENTS §4.1：dist 必须与源码同批提交）："
+    echo "$dirty" | sed 's/^/      /'
+    echo "      处理：git add dist/ 纳入同一提交；若产物变化不是本次源码改动带来的，先查原因"
+  fi
+fi
+
+# ── 3. 产物形态 ─────────────────────────────────────────────────
+echo "=== 3. 产物形态 ==="
+for f in "$ES" "$UMD" "$CSS" "$DTS"; do
+  if [ -f "$f" ]; then ok "$f 存在（$(du -h "$f" | cut -f1)）"; else bad "$f 缺失"; fi
+done
+
+# exports 映射：宿主按 "@iotgit/hmi-core" 与 ".../dist/style.css" 消费，两处都不能丢
+check "package.json exports 声明了 dist/style.css" \
+  node -e "process.exit(require('./package.json').exports['./dist/style.css'] ? 0 : 1)"
+check "package.json exports 根入口指向 dist/index.d.ts" \
+  node -e "process.exit(require('./package.json').exports['.'].types === './dist/index.d.ts' ? 0 : 1)"
+
+if [ -f "$ES" ]; then
+  # ES 产物：框架运行时必须是外置 import，而不是被打进来
+  for pkg in vue element-plus "@vueuse/core" "vue/server-renderer"; do
+    if grep -qE "^import [^;]*from ?\"$pkg\";" "$ES"; then
+      ok "ES 外置 $pkg（顶层 import）"
+    else
+      bad "ES 未外置 $pkg——应出现在顶层 import 而非被打进产物"
+    fi
+  done
+
+  # 第二份 Vue 运行时的指纹：版本串与内部标记（审查 H5）
+  vue_ver=$(node -p "require('vue/package.json').version")
+  n_ver=$(grep -o "\"$vue_ver\"" "$ES" | wc -l | tr -d ' ')
+  n_mark=$(grep -o '__v_isRef' "$ES" | wc -l | tr -d ' ')
+  n_env=$(grep -o 'process\.env\.NODE_ENV' "$ES" | wc -l | tr -d ' ')
+  [ "$n_ver" -eq 0 ] && ok "无 Vue 运行时版本串 \"$vue_ver\"" || bad "ES 含 $n_ver 处 Vue 版本串 \"$vue_ver\"（第二份运行时）"
+  [ "$n_mark" -eq 0 ] && ok "无 Vue 内部标记 __v_isRef" || bad "ES 含 $n_mark 处 __v_isRef（第二份运行时）"
+  [ "$n_env" -eq 0 ] && ok "无未替换的 process.env.NODE_ENV" || bad "ES 含 $n_env 处 process.env.NODE_ENV（运行时未替换，UMD 下会抛错）"
+
+  # UMD：同一份外置清单必须映射到全局名
+  if [ -f "$UMD" ]; then
+    for g in "ns.Vue" "ns.ElementPlus" "ns.VueUse" "ns.VueServerRenderer"; do
+      grep -q "$g" "$UMD" && ok "UMD globals 含 $g" || bad "UMD globals 缺 $g（宿主 <script> 加载会拿到 undefined）"
+    done
+  fi
+
+  n_sym=$(grep -o '<symbol' "$ES" | wc -l | tr -d ' ')
+  [ "$n_sym" -gt 30 ] && ok "SVG sprite：$n_sym 个 symbol（>30）" || bad "SVG sprite 仅 $n_sym 个"
+
+  grep -q "npmjs.com/package/maotu" "$ES" && ok "footer npm 锚点保留（e2e w7 依赖）" \
+    || bad "footer npm 锚点缺失（e2e w7 依赖）"
+fi
+
+if [ -f "$CSS" ]; then
+  for cls in 'display:flex' 'items-center' 'w-200px' 'break-words' 'myDarkBgColor'; do
+    n=$(grep -c "$cls" "$CSS" || true)
+    [ "${n:-0}" -gt 0 ] && ok "UnoCSS 原子类：$cls" || bad "UnoCSS 原子类缺失：$cls"
+  done
+  # M11：本库样式不应再含全量 Element Plus 主题（EP 是 peerDependency，由宿主引入）。
+  # 注意不能用 .el-button 之类选择器判断——本库自己有 #mt-edit.dark .el-button 深色覆盖；
+  # 用 EP 主题自己的变量定义作指纹（只有全量 EP 主题才会定义它们）。
+  n_ep=0
+  for marker in '--el-color-primary:#409eff' '--el-font-size-base:' '--el-border-radius-base:'; do
+    n=$(grep -c -- "$marker" "$CSS" || true)
+    n_ep=$((n_ep + ${n:-0}))
+  done
+  [ "$n_ep" -eq 0 ] && ok "样式不含全量 EP 主题（EP 由宿主引入）" \
+    || bad "样式含 $n_ep 处 EP 主题变量定义——EP CSS 又被副作用导入了"
+fi
+
+# ── 4. 体积预算 ─────────────────────────────────────────────────
+echo "=== 4. 体积预算（超出说明有第二份运行时或死依赖被打进来）==="
+budget() { # budget <文件> <上限字节> <说明>
+  [ -f "$1" ] || return 0
+  local size; size=$(stat -c %s "$1")
+  if [ "$size" -le "$2" ]; then
+    ok "$3：$((size / 1024))KB ≤ $(( $2 / 1024 ))KB"
+  else
+    bad "$3：$((size / 1024))KB 超出 $(( $2 / 1024 ))KB（查是否又把框架运行时/死依赖打进来了）"
+  fi
+}
+budget "$ES" 3500000 "ES 产物"
+budget "$UMD" 3200000 "UMD 产物"
+budget "$CSS" 200000 "样式产物"
+
+# ── 5. 版本纪律 ─────────────────────────────────────────────────
+echo "=== 5. 版本纪律 ==="
+lock_ver=$(node -p "require('./package-lock.json').packages[''].version" 2>/dev/null || echo "")
+[ "$lock_ver" = "$VERSION" ] && ok "package-lock 版本与 package.json 一致（$VERSION）" \
+  || bad "package-lock 版本（$lock_ver）与 package.json（$VERSION）不一致——跑 npm install 更新 lock"
+
+if git rev-parse --git-dir >/dev/null 2>&1; then
+  head_tag=$(git tag --points-at HEAD 2>/dev/null | grep -E '^v[0-9]' | head -1)
+  if [ -n "$head_tag" ]; then
+    [ "$head_tag" = "v$VERSION" ] && ok "HEAD 上的 tag 与版本一致（$head_tag）" \
+      || bad "HEAD 上的 tag 是 $head_tag，但版本是 $VERSION——tag 与版本不一致会让 npm 判依赖边 INVALID（EALLOWGIT）"
+  else
+    echo "  ⏭  HEAD 未打版本 tag（发版时再校验）"
+  fi
+fi
 
 echo
-if [ "$fail" -eq 0 ]; then echo "=== 产物门禁全部通过 ==="; else echo "=== 产物门禁失败 ==="; fi
+if [ "$fail" -eq 0 ]; then echo "=== 产物门禁全部通过（版本 $VERSION）==="; else echo "=== 产物门禁失败 ==="; fi
 exit $fail

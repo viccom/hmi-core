@@ -27,7 +27,8 @@
     "build-only": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gate": "bash scripts/artifact-gate.sh"
   },
   "dependencies": {
     "ace-builds": "1.32.0",
