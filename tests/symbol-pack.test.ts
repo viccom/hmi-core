@@ -11,7 +11,7 @@ import { PROC_EQUIPMENT_PACK, procEquipmentItems } from '../src/symbol-packs/pro
 /** 批次 F1/F2（TDD）：FUXA 工艺图元提取库
  *  来源 le5le 前身项目 FUXA（MIT, frangoteam）；图元为纯 path 几何（无 stroke，
  *  仅 4 处 fill:'#000000' 实心元素）。F2 规则：描边 = var(--mt-hp-line)，
- *  实心 = var(--mt-hp-ink)，零硬编码品牌色。 */
+ *  实心 = var(--mt-hp-static)，零硬编码品牌色。 */
 
 const SAMPLE = `(function () {
     'use strict';
@@ -96,10 +96,10 @@ describe('F2 toSymbolStr：symbol_str 生成（配色规则）', () => {
     expect(svg).not.toMatch(/(fill|stroke)="#/)
   })
 
-  it('fill:#000000 实心元素 → var(--mt-hp-ink)（COLOR_RULES 映射）', () => {
+  it('fill:#000000 实心元素 → var(--mt-hp-static)（静态设备填充灰，深底可见）', () => {
     const shapes = parseShapes(SAMPLE)
     const svg = toSymbolStr(shapes[1], { id: 'hp-motor' })
-    expect(svg).toContain('var(--mt-hp-ink')
+    expect(svg).toContain('var(--mt-hp-static')
     expect(svg).not.toContain('#000000')
   })
 
@@ -112,8 +112,8 @@ describe('F2 toSymbolStr：symbol_str 生成（配色规则）', () => {
 })
 
 describe('F2 COLOR_RULES 与 CN_NAMES 契约', () => {
-  it('COLOR_RULES：黑填充映射 ink，其余 fill 清除', () => {
-    expect(COLOR_RULES.resolve('#000000')).toContain('--mt-hp-ink')
+  it('COLOR_RULES：黑填充映射 static 灰，其余 fill 清除', () => {
+    expect(COLOR_RULES.resolve('#000000')).toContain('--mt-hp-static')
     expect(COLOR_RULES.resolve('#ff0000')).toBeNull() // 非黑硬色 → 清除（继承描边策略）
   })
 
@@ -170,5 +170,96 @@ describe('F1 产物守恒：proc-equipment.ts', () => {
     for (const e of pack) {
       expect(e.thumbnail).toMatch(/^data:image\/svg\+xml/)
     }
+  })
+})
+
+/** 缺陷 C 回归（2026-11-30 渲染预览实证）：保守超集 bbox 把所有数字同时计入双轴
+ *  → 每个图元被强制算成方形（feeder3 几何 300×50 被算成 300×300，符号缩成一小条）；
+ *  且笔宽固定 2 不随原生栅格缩放（webcam 24 栅格线条过粗）。
+ *  修法：按 SVG path 语法解析（绝对/相对命令、隐式重复、H/V、贝塞尔控制点凸包、
+ *  弧→完整椭圆包围盒上界），分离 x/y 值域；笔宽 = min(w,h)/20。 */
+describe('F1 computeBbox：按 path 语法求真实包围盒', () => {
+  const bboxOf = (d: string) => computeBbox({ name: 'x', elements: [{ type: 'path', attr: { d } }] })
+  const sizeOf = (d: string) => { const b = bboxOf(d); return { w: b.maxX - b.minX, h: b.maxY - b.minY, minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY } }
+
+  it('两段弧画的整圆 → 0..40 × 0..40（不多留白）', () => {
+    const s = sizeOf('M 40,20 A 20,20 0 0 1 20,40 A 20,20 0 0 1 0,20 A 20,20 0 0 1 20,0 A 20,20 0 0 1 40,20')
+    expect(s.minX).toBeCloseTo(0, 1); expect(s.minY).toBeCloseTo(0, 1)
+    expect(s.w).toBeCloseTo(40, 1); expect(s.h).toBeCloseTo(40, 1)
+  })
+
+  it('扁平几何不被算成方形：M 0 0 H 300 V 50 H 0 Z → 300×50', () => {
+    const s = sizeOf('M 0 0 H 300 V 50 H 0 Z')
+    expect(s.w).toBeCloseTo(300, 1); expect(s.h).toBeCloseTo(50, 1)
+  })
+
+  it('相对命令（小写 m/l/v/h）按游标累加', () => {
+    const s = sizeOf('m 10 10 l 20 0 v 20 h -20 z')
+    expect(s.minX).toBeCloseTo(10, 1); expect(s.minY).toBeCloseTo(10, 1)
+    expect(s.w).toBeCloseTo(20, 1); expect(s.h).toBeCloseTo(20, 1)
+  })
+
+  it('隐式重复：M 后的裸数字对视为 L', () => {
+    const s = sizeOf('M 0 0 10 10 20 0')
+    expect(s.w).toBeCloseTo(20, 1); expect(s.h).toBeCloseTo(10, 1)
+  })
+
+  it('贝塞尔：控制点计入（凸包上界，绝不裁剪）', () => {
+    const s = sizeOf('M 0 0 C 0 100 100 100 100 0')
+    expect(s.maxY).toBeGreaterThanOrEqual(75) // 真实极值 75，控制点上界 100
+    expect(s.minY).toBeLessThanOrEqual(0)
+    expect(s.maxX).toBeGreaterThanOrEqual(100)
+  })
+
+  it('大半径短弧：椭圆包围盒可越过端点（不得裁剪负向延伸）', () => {
+    const b = bboxOf('M 0 0 A 30 30 0 0 1 10 10')
+    expect(b.minX).toBeLessThan(0)
+    expect(b.minY).toBeLessThan(0)
+  })
+
+  it('Z 闭合回子路径起点，不引入额外范围', () => {
+    const s = sizeOf('M 5 5 L 35 5 L 35 25 Z L 20 25')
+    expect(s.w).toBeCloseTo(30, 1); expect(s.h).toBeCloseTo(20, 1)
+  })
+
+  it('真实 feeder3：几何 300×50（此前被算成 300×300）', () => {
+    let src: string
+    try { src = require('node:fs').readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8') }
+    catch { console.warn('fixtures 未就位，跳过'); return }
+    const f3 = parseShapes(src).find((s) => s.name === 'feeder3')!
+    const b = computeBbox(f3)
+    expect(b.maxX - b.minX).toBeGreaterThan(290)
+    expect(b.maxY - b.minY).toBeLessThan(60)
+  })
+
+  it('全 112 图元：bbox 非空且宽高比分布真实（不再全是 1）', () => {
+    let shapes: ReturnType<typeof parseShapes>
+    try { shapes = parseShapes(require('node:fs').readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8')) }
+    catch { console.warn('fixtures 未就位，跳过'); return }
+    let nonSquare = 0
+    for (const s of shapes) {
+      const b = computeBbox(s)
+      const w = b.maxX - b.minX, h = b.maxY - b.minY
+      expect(w).toBeGreaterThan(0); expect(h).toBeGreaterThan(0)
+      expect(Number.isFinite(w) && Number.isFinite(h)).toBe(true)
+      if (Math.max(w, h) / Math.min(w, h) > 1.6) nonSquare++
+    }
+    expect(nonSquare).toBeGreaterThan(0) // 数据里确实存在非方形图元
+  })
+})
+
+describe('F2 笔宽随原生栅格缩放（视觉重量一致）', () => {
+  const swOf = (d: string) => {
+    const svg = toSymbolStr({ name: 'x', elements: [{ type: 'path', attr: { d } }] }, { id: 't' })
+    return parseFloat(svg.match(/stroke-width="([\d.]+)"/)![1])
+  }
+  it('40 栅格 → 2（与原行为一致，多数图元不变）', () => {
+    expect(swOf('M 0 0 A 20,20 0 0 1 40,0 A 20,20 0 0 1 0,0')).toBeCloseTo(2, 1)
+  })
+  it('24 栅格 → 1.2（webcam 类小栅格不再过粗）', () => {
+    expect(swOf('M 0 0 L 24 0 L 24 24 L 0 24 Z')).toBeCloseTo(1.2, 1)
+  })
+  it('300×50 扁平图元 → 2.5（取短边）', () => {
+    expect(swOf('M 0 0 H 300 V 50 H 0 Z')).toBeCloseTo(2.5, 1)
   })
 })

@@ -56,7 +56,8 @@ const header = `/**
  * ⚠️ 自动生成——勿手改。来源：scripts/import-fuxa-shapes.mjs（批次 F1/F2）
  * 图元几何：frangoteam/FUXA（MIT License, Copyright (c) 2019-2025 frangoteam）
  * proc-shapes.js 的 path 定义；配色已按批次 F2 规则变量化
- * （描边 var(--mt-hp-line)、实心 var(--mt-hp-ink)），零硬编码品牌色。
+ * （描边 var(--mt-hp-line)、实心 var(--mt-hp-static)），零硬编码品牌色；
+ * viewBox 按 SVG path 语法求真实包围盒（比例保真），笔宽随原生栅格缩放。
  * 共 ${entries.length} 个图元；许可登记见 CHANGES.md「第三方图元资产」。
  */
 import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'

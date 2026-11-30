@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { rewriteSvg, extractViewBox } from './svg-rewrite.mjs'
+import { toPackSvg } from './svg-rewrite.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const svgDir = process.argv[2] ?? '/tmp/consigne-svgs'
@@ -66,14 +66,9 @@ const entries = files.map((f) => {
     process.exit(1)
   }
   const raw = readFileSync(resolve(svgDir, f), 'utf8')
-  const viewBox = extractViewBox(raw)
-  const rewritten = rewriteSvg(raw)
-  // 取根元素内的 body（rewriteSvg 已剥 metadata/注释/空行）
-  const inner = rewritten.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="${viewBox}">\n` +
-    inner +
-    `\n</svg>`
+  // toPackSvg：根展示属性下沉到内层 <g>（svgToSymbol 用 innerHTML 建 symbol 会丢根属性），
+  // 内层尺寸/class 保留，viewBox 外扩半笔宽
+  const svg = toPackSvg(raw)
   if (svg.includes('`') || svg.includes('${')) {
     console.error(`符号 ${key} 含模板串风险字符`)
     process.exit(1)
@@ -87,8 +82,10 @@ const entries = files.map((f) => {
 const header = `/**
  * ⚠️ 自动生成——勿手改。来源：scripts/import-consigne-pid.mjs（批次 F3）
  * 符号：Consigne-Studio/pid-symbols（MIT License, Copyright (c) 2026 Antoine Despres）
- * 转写：C2PA metadata 已剥离；currentColor/hex → var(--mt-hp-ink)（svgToSymbol
- * 会剥 currentColor，见 utils/index.ts:148-150 实证）。
+ * 转写（scripts/svg-rewrite.mjs）：C2PA metadata/法语 title 已剥离；根 <svg> 的展示属性
+ * （fill=none/stroke/stroke-width…）下沉到内层 <g>（svgToSymbol 用 innerHTML 建 symbol
+ * 会丢根属性，否则画布上是实心黑块）；currentColor/hex → var(--mt-hp-line)；
+ * --pid-bg → var(--mt-hp-static)；内层尺寸与语义 class 原样保留。
  * 共 ${entries.length} 个符号；许可登记见 CHANGES.md「第三方图元资产」。
  */
 import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'

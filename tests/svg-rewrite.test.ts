@@ -1,12 +1,12 @@
 import { PID_INSTRUMENT_PACK } from '../src/symbol-packs/pid-instrument'
 import { describe, it, expect } from 'vitest'
-import { rewriteSvg, extractViewBox, sanitizeSvgBody } from '../scripts/svg-rewrite.mjs'
+import { rewriteSvg, extractViewBox, sanitizeSvgBody, toPackSvg } from '../scripts/svg-rewrite.mjs'
 
 /** 批次 F3（TDD）：Consigne P&ID 符号转写
  *  来源 Consigne-Studio/pid-symbols（MIT, Copyright (c) 2026 Antoine Despres）。
  *  转写规则：
  *   1. 剥离 C2PA metadata / class / role 等非渲染属性（F3 数据卫生）
- *   2. stroke="currentColor" → var(--mt-hp-ink)——因 hmi-core svgToSymbol 会剥
+ *   2. stroke="currentColor" → var(--mt-hp-line)——因 hmi-core svgToSymbol 会剥
  *      currentColor（utils/index.ts:148-150），必须转写为主题变量
  *   3. 保留 viewBox（供 symbol 提取尺寸）
  */
@@ -14,9 +14,9 @@ import { rewriteSvg, extractViewBox, sanitizeSvgBody } from '../scripts/svg-rewr
 const SAMPLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" class="pid pid-instrument-field" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" xmlns:c2pa="http://c2pa.org/manifest"><metadata><c2pa:manifest>AAAWgmp1bWIA</c2pa:manifest></metadata><circle cx="24" cy="24" r="18"/><line x1="24" y1="6" x2="24" y2="42"/></svg>`
 
 describe('F3 rewriteSvg：Consigne SVG 转写', () => {
-  it('currentColor → var(--mt-hp-ink)（svgToSymbol 会剥 currentColor 的实证对策）', () => {
+  it('currentColor → var(--mt-hp-line)（静态线色：浅灰工业底与深色演示底均可见；ink 为文字色深底不可见）', () => {
     const out = rewriteSvg(SAMPLE)
-    expect(out).toContain('var(--mt-hp-ink')
+    expect(out).toContain('var(--mt-hp-line')
     expect(out).not.toContain('currentColor')
   })
 
@@ -38,7 +38,7 @@ describe('F3 rewriteSvg：Consigne SVG 转写', () => {
   it('非 currentColor 的既有 stroke 颜色照常转写为变量（COLOR 一致性）', () => {
     const s = SAMPLE.replace('stroke="currentColor"', 'stroke="#333333"')
     const out = rewriteSvg(s)
-    expect(out).toContain('var(--mt-hp-ink')
+    expect(out).toContain('var(--mt-hp-line')
     expect(out).not.toContain('#333333')
   })
 
@@ -47,11 +47,11 @@ describe('F3 rewriteSvg：Consigne SVG 转写', () => {
     expect(extractViewBox(s)).toBe('0 0 48 48')
   })
 
-  it('Consigne --pid-bg 变量 → var(--mt-hp-band)（深色主题防白块）', () => {
+  it('Consigne --pid-bg 变量 → var(--mt-hp-static)（静态设备填充灰；band 在浅灰底消失、深底刺眼）', () => {
     const s = SAMPLE.replace('<circle cx=\"24\" cy=\"24\" r=\"18\"/>',
       '<circle style=\"fill: var(--pid-bg, #fff)\" cx=\"24\" cy=\"24\" r=\"6\"/>')
     const out = rewriteSvg(s)
-    expect(out).toContain('var(--mt-hp-band')
+    expect(out).toContain('var(--mt-hp-static')
     expect(out).not.toContain('--pid-bg')
   })
 
@@ -91,5 +91,99 @@ describe('F3 产物守恒：pid-instrument.ts', () => {
       expect(e.svg).not.toContain('currentColor')
       expect(e.svg).not.toContain('<title>')
     }
+  })
+
+  it('缺陷1回归：30/30 的绘制属性在 <g> 上（根属性下沉——缩略图与 symbol 两条链路都存活）', () => {
+    for (const e of pack) {
+      expect(e.svg).toMatch(/<g [^>]*fill="none"/)
+      expect(e.svg).toMatch(/<g [^>]*stroke="var\(--mt-hp-line/)
+      expect(e.svg).toMatch(/<g [^>]*stroke-width="2"/)
+      // g 之外不得有裸露的图形元素（否则回到黑块）
+      const gEnd = e.svg.lastIndexOf('</g>')
+      const afterG = e.svg.slice(gEnd + 4)
+      expect(afterG.replace(/<\/svg>/, '').trim()).toBe('')
+    }
+  })
+
+  it('缺陷2回归：含 rect 的符号保留 width/height（heat-exchanger-plate 非空）', () => {
+    const hx = pack.find((e) => e.id === 'pi-heat-exchanger-plate')!
+    expect(hx.svg).toMatch(/<rect[^>]*width="28" height="36"/)
+  })
+})
+
+
+/** 缺陷回归（2026-11-30 LAN 自测截图发现）：P&ID 符号渲染为实心黑块。
+ *  根因：Consigne 的描边/填充在根 <svg> 上；生成器只取内层 body 重包裸 <svg>，
+ *  且 hmi-core svgToSymbol 也用 innerHTML 建 symbol（根属性再丢一次）。
+ *  修法：根展示属性搬到内层 <g>——缩略图(data URI)与画布(symbol)两条链路都存活。 */
+describe('F3 toPackSvg：根展示属性下沉到 <g>（黑块缺陷回归）', () => {
+  const RAW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" class="pid" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img"><path d="M2 24 H8"/><circle cx="24" cy="24" r="6"/></svg>`
+
+  it('内层 body 被 <g> 包裹，g 携带 fill=none / stroke 变量 / stroke-width', () => {
+    const out = toPackSvg(RAW)
+    expect(out).toMatch(/<g [^>]*fill="none"/)
+    expect(out).toMatch(/<g [^>]*stroke="var\(--mt-hp-line/)
+    expect(out).toMatch(/<g [^>]*stroke-width="2"/)
+    expect(out).toMatch(/<g [^>]*stroke-linecap="round"/)
+  })
+
+  it('子元素原样在 g 内（不被改动）', () => {
+    const out = toPackSvg(RAW)
+    expect(out).toContain('<path d="M2 24 H8"/>')
+    expect(out).toContain('<circle cx="24" cy="24" r="6"/>')
+    const g = out.match(/<g [^>]*>([\s\S]*?)<\/g>/)?.[1] ?? ''
+    expect(g).toContain('<path')
+    expect(g).toContain('<circle')
+  })
+
+  it('根上无展示属性时不产生 <g>（FUXA 路径：属性已在每个元素上）', () => {
+    const raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0 L10 10" stroke="#888"/></svg>`
+    const out = toPackSvg(raw)
+    expect(out).not.toContain('<g ')
+    expect(out).toContain('<path')
+  })
+
+  it('根 width/height/class/role 不进入产物', () => {
+    const out = toPackSvg(RAW)
+    expect(out).not.toContain('class=')
+    expect(out).not.toContain('role=')
+    // 仅保留 pack 统一的 100x100 展示框
+    expect(out).toContain('width="100" height="100"')
+  })
+})
+
+/** 缺陷 2 回归：全局正则误剥内层元素尺寸（heat-exchanger-plate 渲染为空） */
+describe('F3 内层元素尺寸不被误剥（空符号缺陷回归）', () => {
+  const RAW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" class="pid" fill="none" stroke="currentColor" stroke-width="2"><rect class="pid-fill" x="10" y="6" width="28" height="36" rx="1"/></svg>`
+
+  it('toPackSvg：内层 rect 的 width/height 保留', () => {
+    const out = toPackSvg(RAW)
+    expect(out).toContain('<rect class="pid-fill" x="10" y="6" width="28" height="36" rx="1"/>')
+  })
+
+  it('rewriteSvg：仅剥根 svg 的 width/height，内层保留', () => {
+    const out = rewriteSvg(RAW)
+    expect(out).toContain('width="28" height="36"')
+    expect(out).not.toMatch(/<svg[^>]*\swidth="48"/)
+  })
+
+  it('toPackSvg：viewBox 外扩 1 单位（半笔宽，防边缘描边裁切）', () => {
+    expect(toPackSvg(RAW)).toContain('viewBox="-1 -1 50 50"')
+  })
+
+  it('内层语义 class 保留（pid-fill/pid-dash 等为源符号的状态钩子，默认态无样式依赖）', () => {
+    const out = toPackSvg(RAW)
+    expect(out).toContain('class="pid-fill"')
+    expect(out).not.toMatch(/<svg[^>]*class=/)
+  })
+
+  it('text 元素的字体属性保留，fill=currentColor → 主题变量', () => {
+    const raw = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2"><text class="pid-text" fill="currentColor" stroke="none" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" x="24" y="28.5" text-anchor="middle">FT</text></svg>`
+    const out = toPackSvg(raw)
+    expect(out).toContain('font-size="12"')
+    expect(out).toContain('text-anchor="middle"')
+    expect(out).toContain('>FT</text>')
+    expect(out).toMatch(/<text[^>]*fill="var\(--mt-hp-line/)
+    expect(out).toMatch(/<text[^>]*stroke="none"/)
   })
 })

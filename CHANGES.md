@@ -152,3 +152,25 @@ maotu 事件流的运行时能力以声明式 JSON 全覆盖；x6 编排 UI 永�
 
 **验证**：typecheck 0 / test 126 passed（新增 26：lib 11 + FUXA 守恒 4 + rewrite 8 + PID 守恒 2 + exports 1）/
 build + 产物门禁全过；产物体积 3.83MB→3.94MB（+112KB，142 图元 SVG 内联，可接受、暂不拆懒加载）。
+
+### 批次 F 修正（v0.5.1，2026-11-30，LAN 自测截图发现）
+
+v0.5.0 的字符串级守恒测试全绿，但经局域网打开真实编辑页后目视发现 3 个渲染缺陷——
+根因是守恒测试**没有覆盖 hmi-core 自己的注册管线**（`registerConfig → svgToSymbol`）。
+
+| # | 现象 | 影响面 | 根因 | 修正 |
+|---|---|---|---|---|
+| FX-1 | P&ID 符号是**实心黑块** | 30/30 | Consigne 的 `fill="none" stroke=…` 写在**根 `<svg>`** 上；生成器只取内层 body 重包裸 `<svg>`；且 `svgToSymbol` 用 `innerHTML` 建 symbol，根属性再丢一次 | `toPackSvg`：根展示属性白名单下沉到内层 `<g>`（缩略图与画布两条链路都存活） |
+| FX-2 | 板式换热器**渲染为空** | 1 | 全局正则剥 `width/height` 误伤内层 `<rect width="28" height="36">` | 根标签与内层分开处理；内层尺寸与语义 class 原样保留 |
+| FX-3 | 深色画布上 P&ID **几乎不可见**；仪表底色深底刺眼/浅底消失 | 30/30 | 描边误映射 `--mt-hp-ink`（文字色 #1F2328）；底色误映射 `--mt-hp-band` | 描边 → `--mt-hp-line`（静态线色，浅灰工业底 bgL1 #F0F0F0 与深色演示底均可见）；`--pid-bg` → `--mt-hp-static` |
+| FX-4 | 扁平图元缩成一小条、小栅格图元线条过粗 | 全部 FUXA（程度不同） | "保守超集 bbox" 把 d 的所有数字同时计入双轴 = 强制方形（feeder3 几何 300×50 被算成 300×300）；笔宽固定 2 | 按 SVG path 语法解析求真实 bbox（绝对/相对命令、隐式重复、贝塞尔控制点凸包上界、弧→完整椭圆包围盒上界）；笔宽 = min(w,h)/20 |
+| FX-5 | FUXA 实心件深底不可见 | motor / fitting1 / valvecx | `#000000` 误映射 `--mt-hp-ink` | → `--mt-hp-static` |
+
+**新增闸门** `tests/symbol-pipeline.test.ts`：用**真实 `svgToSymbol`** 跑全部 142 个图元，断言绘制属性经注册管线后存活。
+已做变异验证：把产物改回缺陷形态 → 闸门红；恢复 → 绿。
+
+**未移植（有意）**：Consigne `pid-symbols.css` 的状态类（`is-running/is-fault/is-closed…`）与动画
+（转子旋转/流动虚线）——状态样式属宿主 binds 职责，且 HP-HMI 规范禁止常亮动画；内层语义 class 已保留作未来状态钩子。
+
+**验证**：typecheck 0 / test 156 passed（+28：path 语法 9 + 笔宽 3 + toPackSvg 4 + 尺寸 5 + 管线 5 + 守恒 2）/
+build exit 0 / 产物门禁 exit 0；深色(#141414)与浅灰(#F0F0F0)双底渲染预览目视通过。
