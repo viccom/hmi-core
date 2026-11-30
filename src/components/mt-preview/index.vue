@@ -48,6 +48,8 @@ import {
   dispatchPageEvents,
   type AttrChangeContext
 } from '../../data-plane/page-events';
+// hmi-core（批次 B1，meta2d 采纳）：声明式动作表
+import { runPenActions, type IPenAction } from '../../data-plane/actions';
 import type { IDoneJson } from '../mt-edit/store/types';
 import type { IDoneJsonEventList } from '../../compat/compat-types';
 import { getItemAttr, setItemAttr } from '../mt-edit/utils';
@@ -68,7 +70,7 @@ const mtPreviewProps = withDefaults(defineProps<MtPreviewProps>(), {
   canZoom: true,
   showPopover: true
 });
-const emits = defineEmits(['onEventCallBack']);
+const emits = defineEmits(['onEventCallBack', 'onAction']);
 const canvasAreaRef = ref();
 const canvas_cfg = ref({
   width: 1920,
@@ -129,13 +131,30 @@ const dragCanvasMouseMove = (move_x: number, move_y: number) => {
 const dragCanvasMouseUp = () => {};
 const setItemAttrByID = (id: string, key: string, val: any) => {
   // hmi-core（对齐 maotu 0.6.x bundle:76156）：页级 setItemAttrByID 事件在**实际写入前**触发
-  dispatchPageEvents(
+  const results = dispatchPageEvents(
     event_list.value,
     { id, key, val } as AttrChangeContext,
     done_json.value as unknown as IDoneJson[],
     runCustomCode
   );
+  results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
   return setItemAttr(id, key, val, done_json.value);
+};
+
+/**
+ * hmi-core（批次 B1）：页级事件同样支持 actions 动作表——
+ * 与图元事件共用 runPenActions；页级事件的 item 为 undefined（target 必须显式给）。
+ */
+const dispatchPageActions = (eventList: IDoneJsonEventList[], eventId: string) => {
+  const event = eventList.find((e) => e.id === eventId);
+  if (!event?.actions?.length) return;
+  runPenActions(event.actions, {
+    doneJson: done_json.value as unknown as IDoneJson[],
+    emit: (type, payload) => {
+      if (type === 'onAction') emits('onAction', payload);
+    },
+    runJs: (code) => runCustomCode(code, { id: '', key: '', val: undefined }),
+  });
 };
 const setItemAttrs = (info: { id: string; key: string; val: any }[]) => {
   info.forEach((f) => {
@@ -189,6 +208,36 @@ const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
 (window as any).$previewCompareVal = (val1: unknown, operator: string, val2: unknown) => compare(val1, operator, val2);
 (window as any).$mtEventCallBack = (type: string, item_id: string, ...args: any[]) =>
   emits('onEventCallBack', type, item_id, ...args);
+
+/**
+ * hmi-core（批次 B1，meta2d 采纳）：声明式动作表执行入口
+ *
+ * eventToVOn 编译的图元事件经 window.$mtRunActions(itemId, eventId) 进入这里；
+ * setProps/js 库内执行，link/navigate/dialog/emit 经 onAction 事件结构化上抛宿主
+ * （window.open / 路由 / 弹窗属于宿主 app，内核不做 IO 与导航）。
+ */
+const runActionsForEvent = (itemId: string, eventId: string) => {
+  const item = done_json.value.find((f) => f.id === itemId);
+  const event = item?.events?.find((e) => e.id === eventId);
+  if (!event?.actions?.length) return;
+  runPenActions(event.actions, {
+    doneJson: done_json.value as unknown as IDoneJson[],
+    item: item as IDoneJson | undefined,
+    emit: (type, payload) => {
+      if (type === 'onAction') emits('onAction', payload);
+    },
+    runJs: (code) => {
+      try {
+        const itemInfo = item ? { id: item.id, title: item.title, props: item.props } : { id: itemId };
+        // eslint-disable-next-line no-new-func
+        new Function('$item_info', '$args', code)(itemInfo, []);
+      } catch (err) {
+        console.error('[hmi-core] 动作 js 执行失败', err);
+      }
+    },
+  });
+};
+(window as any).$mtRunActions = runActionsForEvent;
 {
   const _app = getCurrentInstance()?.appContext.app;
   if (_app) registerBuiltinVueSymbols(_app);
@@ -206,11 +255,13 @@ onMounted(() => {
     done_json.value = importDoneJson as unknown as typeof done_json.value;
     event_list.value = (eventList ?? []) as IDoneJsonEventList[];
     // hmi-core：对齐 maotu 0.6.x：预览初始化完成后执行一次 mounted 页级事件
-    dispatchMountedEvents(
+    const results = dispatchMountedEvents(
       event_list.value,
       done_json.value as unknown as IDoneJson[],
       runCustomCode
     );
+    // 批次 B1：命中事件的 actions 动作表
+    results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
   }
 });
 const setImportJson = (exportJson: IExportJson) => {
@@ -225,11 +276,12 @@ const setImportJson = (exportJson: IExportJson) => {
   done_json.value = importDoneJson as unknown as typeof done_json.value;
   event_list.value = (eventList ?? []) as IDoneJsonEventList[];
   // hmi-core：对齐 maotu 0.6.x：setImportJson 同样执行 mounted 页级事件
-  dispatchMountedEvents(
+  const results = dispatchMountedEvents(
     event_list.value,
     done_json.value as unknown as IDoneJson[],
     runCustomCode
   );
+  results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
   return true;
 };
 

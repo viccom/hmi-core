@@ -15,6 +15,8 @@ export interface PageEventResult {
     eventId: string;
     /** 事件类型 */
     type: string;
+    /** 门控是否命中（未命中时其余字段为空） */
+    matched: boolean;
     /** changeAttr 实际写入的变更 */
     changes: Array<{
         pelId: string;

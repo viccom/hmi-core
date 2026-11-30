@@ -46,6 +46,8 @@ export interface PageEventResult {
   eventId: string
   /** 事件类型 */
   type: string
+  /** 门控是否命中（未命中时其余字段为空） */
+  matched: boolean
   /** changeAttr 实际写入的变更 */
   changes: Array<{ pelId: string; path: string; value: unknown }>
   /** 需要宿主执行的 customCode */
@@ -97,6 +99,7 @@ function executeEvent(
   const result: PageEventResult = {
     eventId: event.id,
     type: event.type,
+    matched: true,
     changes: [],
     customCodes: []
   }
@@ -168,7 +171,7 @@ export function runPageEvent(
   runCustomCode?: CustomCodeRunner
 ): PageEventResult {
   if (!matchPageEvent(event, ctx)) {
-    return { eventId: event.id, type: event.type, changes: [], customCodes: [] }
+    return { eventId: event.id, type: event.type, matched: false, changes: [], customCodes: [] }
   }
   return executeEvent(event, ctx.val, doneJson, ctx, runCustomCode)
 }
@@ -213,7 +216,7 @@ export function dispatchMountedEvents(
   for (const event of eventList) {
     if (event.type !== 'mounted') continue
     if (!matchMountedEvent(event, doneJson)) {
-      results.push({ eventId: event.id, type: event.type, changes: [], customCodes: [] })
+      results.push({ eventId: event.id, type: event.type, matched: false, changes: [], customCodes: [] })
       continue
     }
     // mounted 场景下 customCode 的 $item_info 传整份图元树（maotu 传 undefined，

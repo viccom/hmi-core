@@ -68,3 +68,6 @@ export type {
   CustomCodeRunner,
   PageEventResult,
 } from './data-plane/page-events';
+// 声明式动作表（批次 B1，meta2d 采纳）：宿主经 MtPreview 的 onAction 事件消费上抛动作
+export { runPenActions } from './data-plane/actions';
+export type { IPenAction, ActionContext, ActionExecutionResult } from './data-plane/actions';

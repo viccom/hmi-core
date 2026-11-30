@@ -11,3 +11,5 @@ export { normalizeDocument, serializeDocument, } from './compat/document';
 export { applyPoint, compare, readPath, writePath, findPel, normalizeTargetValue, } from './data-plane/bindings';
 export { dispatchMountedEvents, dispatchPageEvents, matchMountedEvent, matchPageEvent, runPageEvent, } from './data-plane/page-events';
 export type { AttrChangeContext, CustomCodeRunner, PageEventResult, } from './data-plane/page-events';
+export { runPenActions } from './data-plane/actions';
+export type { IPenAction, ActionContext, ActionExecutionResult } from './data-plane/actions';

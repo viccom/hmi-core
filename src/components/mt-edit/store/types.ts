@@ -129,6 +129,8 @@ export interface IDoneJsonEventList {
     node_title: string;
     node_cfg: Array<{ id: string; alias: string; val: any }>;
   }>;
+  /** 声明式动作表（hmi-core 扩展，meta2d 采纳；与 action 字段并列执行，可选） */
+  actions?: import('../../../data-plane/actions').IPenAction[];
 }
 export interface IDoneJson {
   id: string; //必须唯一

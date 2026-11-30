@@ -87,3 +87,16 @@
 
 **验证**：typecheck 0 / test 65 passed（新增 history 10 + bindings 8）/ build + 产物门禁全过。
 **行为变化**：导入画面（setImportJson）后历史栈重置（不可 undo 回导入前）——旧实现为不一致快照链，属缺陷修正。
+
+## meta2d 采纳批次 B1（2026-11-30，声明式动作表）
+
+| # | 文件 | 改动 | 来源条目 |
+|---|---|---|---|
+| M-6 | `data-plane/actions.ts`（新增） | `IPenAction{type,target,payload,timeout}` 6 种动作（link/navigate/setProps/emit/dialog/js）；setProps/js 库内执行，link/navigate/dialog/emit 经 `onAction` 结构化上抛宿主；`timeout` 毫秒延迟原语 | meta2d PenAction（models/pen/types.ts:173-179，docs/event.md:80-94）设计参考 |
+| M-7 | `store/types.ts` | `IDoneJsonEventList.actions?` 可选字段（与 action 字段并列执行） | 同上 |
+| M-8 | `utils/index.ts` | `eventToVOn` 对 actions 非空事件追加 `$mtRunActions` 调用；修正 change_attr 为空时提前 return 跳过后续处理的隐患 | 配套 |
+| M-9 | `mt-preview/index.vue` | `window.$mtRunActions` 执行入口；新 emits `onAction`；页级事件（mounted/setItemAttrByID）命中后同样执行 actions | 配套 |
+| M-10 | `src/index.ts` | 导出 `runPenActions` / `IPenAction` 等动作表类型 | 章程 C3 |
+
+**边界**：内核不做 IO 与导航——window.open/路由跳转/弹窗由宿主消费 onAction 实现。
+**验证**：typecheck 0 / test 75 passed（新增 actions 9 项 + exports 登记）/ build + 产物门禁全过。

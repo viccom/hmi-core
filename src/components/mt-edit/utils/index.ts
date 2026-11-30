@@ -950,10 +950,9 @@ export const eventToVOn = (item: IDoneJson) => {
   item.events.forEach((event) => {
     let code_str = '';
     if (event.action === 'changeAttr') {
-      if (event.change_attr.length < 1) {
-        return;
-      }
-      event.change_attr.forEach((attr) => {
+      // 批次 B1：change_attr 为空不再提前 return——后续 actions 追加仍需执行
+      if (event.change_attr.length >= 1) {
+        event.change_attr.forEach((attr) => {
         if (!attr.target_id || !attr.target_attr || attr.target_value === undefined) {
           return;
         }
@@ -977,6 +976,7 @@ export const eventToVOn = (item: IDoneJson) => {
           }
         }
       });
+      }
     } else if (event.action === 'customCode') {
       if (
         !event.trigger_rule ||
@@ -989,6 +989,12 @@ export const eventToVOn = (item: IDoneJson) => {
       } else {
         code_str += `if($previewCompareVal($getItemAttrByID('${event.trigger_rule.trigger_id}', '${event.trigger_rule.trigger_attr}'), '${event.trigger_rule.operator}', '${event.trigger_rule.value}')){${event.custom_code}};`;
       }
+    }
+    // hmi-core（批次 B1，meta2d 采纳）：声明式动作表与 action 字段并列执行。
+    // 编译为对 window.$mtRunActions 的调用（MtPreview 挂载，结构化上抛宿主）。
+    if (event.actions?.length) {
+      const actions_call = `window.$mtRunActions && $mtRunActions('${item.id}', '${event.id}');`;
+      code_str += actions_call;
     }
     if (!Object.prototype.hasOwnProperty.call(event_obj, event.type)) {
       event_obj[event.type] = code_str;

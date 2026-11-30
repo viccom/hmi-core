@@ -30,6 +30,10 @@ describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
     }
   })
 
+  it('动作表执行器导出存在（B1 新增，章程 C3 登记）', () => {
+    expect(typeof (core as Record<string, unknown>).runPenActions).toBe('function')
+  })
+
   it('leftAsideStore 具备 registerConfig + config（注册通道契约）', () => {
     const store = (core as Record<string, any>).leftAsideStore
     expect(typeof store.registerConfig).toBe('function')
@@ -85,6 +89,9 @@ import type {
   AttrChangeContext,
   CustomCodeRunner,
   PageEventResult,
+  IPenAction,
+  ActionContext,
+  ActionExecutionResult,
 } from '../src/index'
 
 export type AssertAll = [
@@ -101,6 +108,7 @@ export type AssertAll = [
   IContextMenu, CacheBoundingBox, AdsorbPointType,
   IEventFlowFormalParameter, IDoneJsonBindTrigger,
   AttrChangeContext, CustomCodeRunner, PageEventResult,
+  IPenAction, ActionContext, ActionExecutionResult,
 ]
 
 // 语义断言：IDoneJsonPort 形状对齐 maotu（审查 B3 回归）

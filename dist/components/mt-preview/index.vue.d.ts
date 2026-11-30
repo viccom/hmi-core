@@ -15,8 +15,10 @@ declare const _default: import('vue').DefineComponent<MtPreviewProps, {
     }[]) => void;
     setDevicePointByID: (bindId: string, val: unknown) => import('../../data-plane/bindings').PointWriteResult;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    onAction: (...args: any[]) => void;
     onEventCallBack: (...args: any[]) => void;
 }, string, import('vue').PublicProps, Readonly<MtPreviewProps> & Readonly<{
+    onOnAction?: (...args: any[]) => any;
     onOnEventCallBack?: (...args: any[]) => any;
 }>, {
     showPopover: boolean;
