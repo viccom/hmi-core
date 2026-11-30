@@ -93,6 +93,8 @@
         :done-json="objectDeepClone(globalStore.done_json)"
         :canvas-cfg="globalStore.canvasCfg"
         :grid-cfg="globalStore.gridCfg"
+        :event-list="globalStore.eventList ?? []"
+        :event-flow="globalStore.eventFlow ?? []"
       ></export-json>
     </el-dialog>
     <el-drawer v-model="done_json_tree_visiable" title="图形结构树" direction="ltr" size="30%">
@@ -131,7 +133,6 @@ import { cacheStore } from './store/cache';
 import ExportJson from '@/components/mt-edit/components/export-json/index.vue';
 import ImportJson from '@/components/mt-edit/components/import-json/index.vue';
 import { objectDeepClone } from './utils';
-import { genExportJson } from './composables';
 import { normalizeDocument, serializeDocument } from '../../compat/document';
 import type { IExportJson } from './components/types';
 // hmi-core 扩展（审查 H3/M7）：对齐 maotu 0.6.5 MtEditProps
@@ -249,11 +250,13 @@ const onImportYes = async () => {
   }
 };
 const onPreviewClick = () => {
-  // 获取导出json
-  const { exportJson } = genExportJson(
+  // 审查 M2：预览与保存走同一实现（此前走 0.3.1 legacy：丢 eventList/eventFlow）
+  const { exportJson } = serializeDocument(
     globalStore.canvasCfg,
     globalStore.gridCfg,
-    globalStore.done_json
+    globalStore.done_json,
+    globalStore.eventList ?? [],
+    globalStore.eventFlow ?? []
   );
   emits('onPreviewClick', exportJson);
 };

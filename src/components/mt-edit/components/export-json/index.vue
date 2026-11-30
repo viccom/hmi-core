@@ -16,22 +16,26 @@
 </template>
 <script setup lang="ts">
 import { VAceEditor } from 'vue3-ace-editor';
-import type { IDoneJson, IGlobalStoreCanvasCfg, IGlobalStoreGridCfg } from '../../store/types';
 import { computed } from 'vue';
-import type { IExportDoneJson, IExportJson } from '../types';
-import { genExportJson } from '../../composables';
+import type { IDoneJson, IGlobalStoreCanvasCfg, IGlobalStoreGridCfg } from '../../store/types';
+import { serializeDocument } from '@/compat/document';
 type ExportProps = {
   doneJson: IDoneJson[];
   canvasCfg: IGlobalStoreCanvasCfg;
   gridCfg: IGlobalStoreGridCfg;
+  /** 页级事件 / 事件流（审查 M2：与保存路径同一实现，不再丢失） */
+  eventList?: unknown[];
+  eventFlow?: unknown[];
 };
-const exportProps = withDefaults(defineProps<ExportProps>(), {});
+const exportProps = withDefaults(defineProps<ExportProps>(), { eventList: () => [], eventFlow: () => [] });
 const export_json = computed({
   get: () => {
-    const { exportJson } = genExportJson(
+    const { exportJson } = serializeDocument(
       exportProps.canvasCfg,
       exportProps.gridCfg,
-      exportProps.doneJson
+      exportProps.doneJson,
+      exportProps.eventList,
+      exportProps.eventFlow
     );
     return JSON.stringify(exportJson, null, 2);
   },
