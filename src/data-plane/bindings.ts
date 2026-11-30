@@ -52,8 +52,9 @@ export function writePath(obj: unknown, path: string, value: unknown): boolean {
   for (let i = 0; i < parts.length - 1; i++) {
     if (cur == null || typeof cur !== 'object') return false
     const key = parts[i]
-    if (cur[key] == null || typeof cur[key] !== 'object') (cur as Record<string, unknown>)[key] = {}
-    cur = (cur as Record<string, unknown>)[key]
+    const holder = cur as Record<string, unknown>
+    if (holder[key] == null || typeof holder[key] !== 'object') holder[key] = {}
+    cur = holder[key]
   }
   if (cur == null || typeof cur !== 'object') return false
   ;(cur as Record<string, unknown>)[parts[parts.length - 1]] = value
@@ -181,8 +182,8 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
         // operator 缺失或比较值为 null → 视为无条件执行。
         // maotu 绑定面板新建 trigger 的默认值就是 {operator: undefined, value: null}。
         const gated = rule != null && rule.operator != null && rule.value !== null && rule.value !== undefined
-        if (gated) {
-          if (!rule) continue
+        // 审查 M12：strict 下 rule 的 operator 需收窄（gated 已保证非空，但 TS 不知道）
+        if (gated && rule && rule.operator != null) {
           // trigger 的比较对象：maotu WP 比较的是**映射后的绑定值**（bound），
           // 即映射命中后阈值判定基于 target 值，而非点位原值。
           // hmi-core 扩展：若显式给了 trigger_id/trigger_attr，则以该图元属性为准

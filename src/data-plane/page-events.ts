@@ -84,14 +84,15 @@ function isRuleComplete(rule: IDoneJsonEventList['trigger_rule']): boolean {
  * 执行单条页级事件的 changeAttr / customCode 主体
  *
  * @param event 页级事件
- * @param subject 门控比较对象（见 matchPageEvent / matchMountedEvent）
  * @param doneJson 运行时图元树（就地修改）
  * @param ctx customCode 的执行上下文
  * @param runCustomCode customCode 执行器（可选；不传则只收集不执行）
+ *
+ * 注：门控在调用前已由 matchPageEvent / matchMountedEvent 判定——审查 M12 发现此处
+ * 曾有一个从未被读取的 subject 参数（strict 的 noUnusedParameters 能发现这类残留）。
  */
 function executeEvent(
   event: IDoneJsonEventList,
-  subject: unknown,
   doneJson: IDoneJson[],
   ctx: AttrChangeContext,
   runCustomCode?: CustomCodeRunner
@@ -173,7 +174,7 @@ export function runPageEvent(
   if (!matchPageEvent(event, ctx)) {
     return { eventId: event.id, type: event.type, matched: false, changes: [], customCodes: [] }
   }
-  return executeEvent(event, ctx.val, doneJson, ctx, runCustomCode)
+  return executeEvent(event, doneJson, ctx, runCustomCode)
 }
 
 /**
@@ -222,7 +223,7 @@ export function dispatchMountedEvents(
     // mounted 场景下 customCode 的 $item_info 传整份图元树（maotu 传 undefined，
     // 无实用价值；hmi-core 给出可用上下文）。
     const ctx: AttrChangeContext = { id: '', key: '', val: undefined }
-    results.push(executeEvent(event, undefined, doneJson, ctx, runCustomCode))
+    results.push(executeEvent(event, doneJson, ctx, runCustomCode))
   }
   return results
 }
