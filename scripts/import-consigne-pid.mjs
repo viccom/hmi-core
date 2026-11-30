@@ -53,8 +53,9 @@ const CN = {
 }
 
 const files = readdirSync(svgDir).filter((f) => f.endsWith('.svg'))
-if (files.length < 30) {
-  console.error(`仅 ${files.length} 个 svg，预期 30——目录不完整`)
+// 审查 M10：精确断言（同 FUXA 生成器）
+if (files.length !== 30) {
+  console.error(`仅 ${files.length} 个 svg，预期精确 30——目录变动或源不完整`)
   process.exit(1)
 }
 
@@ -71,6 +72,12 @@ const entries = files.map((f) => {
   const svg = toPackSvg(raw)
   if (svg.includes('`') || svg.includes('${')) {
     console.error(`符号 ${key} 含模板串风险字符`)
+    process.exit(1)
+  }
+  // 审查 M10：产物用模板串包裹 svg、用单引号包裹 title/thumbnail，任何会破坏这两处引用的
+  // 字符都必须在生成期拦下（而不是生成出语法错误的 TS）
+  if (/[\\]/.test(svg)) {
+    console.error(`符号 ${key} 含反斜杠（模板串里会变成转义序列）`)
     process.exit(1)
   }
   const title = Array.isArray(cn) ? cn[0] : cn

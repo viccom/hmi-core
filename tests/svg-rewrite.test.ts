@@ -187,3 +187,43 @@ describe('F3 内层元素尺寸不被误剥（空符号缺陷回归）', () => {
     expect(out).toMatch(/<text[^>]*stroke="none"/)
   })
 })
+
+describe('M10 svg-rewrite：根标签解析与颜色形式', () => {
+  it('根标签属性值里含 > 时不破坏输出（此前正则遇 > 就截断）', () => {
+    const s = `<svg xmlns="http://www.w3.org/2000/svg" data-x="a>b" viewBox="0 0 10 10"><path d="M0 0"/></svg>`
+    const out = rewriteSvg(s)
+    expect(out).toContain('<path d="M0 0"/>')
+    expect(out).toContain('viewBox="0 0 10 10"')
+  })
+
+  it('单引号属性同样下沉与转写（此前只认双引号）', () => {
+    const s = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='currentColor' stroke-width='2'><path d='M0 0'/></svg>`
+    const out = toPackSvg(s)
+    expect(out).toMatch(/<g [^>]*fill="none"/)
+    expect(out).toMatch(/<g [^>]*stroke="var\(--mt-hp-line/)
+  })
+
+  it('未识别的颜色形式（rgb()/颜色关键字）抛错而不是原样保留（此前静默留硬色）', () => {
+    expect(() => toPackSvg(`<svg viewBox="0 0 10 10" fill="none" stroke="red"><path d="M0 0"/></svg>`)).toThrow(/red/)
+    expect(() => toPackSvg(`<svg viewBox="0 0 10 10" stroke="rgb(1,2,3)"><path d="M0 0"/></svg>`)).toThrow(/rgb/)
+  })
+
+  it('width/height 带单位（48px）时也能正确推导 viewBox', () => {
+    expect(extractViewBox(`<svg width="48px" height="36px"><path d="M0 0"/></svg>`)).toBe('0 0 48 36')
+  })
+
+  it('<desc> 一并剥离（此前只剥 metadata/title）', () => {
+    const out = rewriteSvg(`<svg viewBox="0 0 10 10"><desc>说明</desc><path d="M0 0"/></svg>`)
+    expect(out).not.toContain('<desc')
+    expect(out).toContain('<path d="M0 0"/>')
+  })
+
+  it('根标签缺失 viewBox 且无尺寸时抛错（此前静默给 0 0 40 40）', () => {
+    expect(() => extractViewBox(`<svg><path d="M0 0"/></svg>`)).toThrow(/viewBox/)
+  })
+
+  it('viewBox 取值来自根标签（内层元素的 viewBox 不会串台）', () => {
+    const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><svg viewBox="0 0 9 9"/></svg>`
+    expect(extractViewBox(s)).toBe('0 0 48 48')
+  })
+})

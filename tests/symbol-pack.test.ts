@@ -5,6 +5,8 @@ import {
   parseShapes,
   computeBbox,
   toSymbolStr,
+  tokenizePath,
+  pathBBox,
   CN_NAMES,
   COLOR_RULES,
 } from '../scripts/fuxa-lib.mjs'
@@ -255,3 +257,76 @@ describe('F2 笔宽随原生栅格缩放（视觉重量一致）', () => {
     expect(swOf('M 0 0 H 300 V 50 H 0 Z')).toBeCloseTo(2.5, 1)
   })
 })
+
+/**
+ * 审查 M10（review-2026-12-01）：转写脚本对不规范输入会**静默**产出坏结果。
+ * 生成器是"一次性的、跑完就没人再看"的代码，所以宁可抛错也不要产出坏图元。
+ */
+describe('M10 toSymbolStr：XML 属性转义与键白名单', () => {
+  it('属性值含 & < > " 时按 XML 转义（此前原样拼接，产出非法 XML）', () => {
+    const svg = toSymbolStr({ name: 'x', elements: [{ type: 'path', attr: { d: 'M0 0', transform: 'a&b<c>d"e' } }] }, { id: 't' })
+    expect(svg).toContain('transform="a&amp;b&lt;c&gt;d&quot;e"')
+    expect(svg).not.toContain('<c>')          // 裸 < 未转义
+    expect(svg).not.toContain('d"e')          // 裸 " 未转义（会提前闭合属性）
+    expect(svg).not.toMatch(/&(?!(amp|lt|gt|quot|apos);)/) // & 只能以实体出现
+  })
+
+  it('id 也做转义（图元名来自外部源，含引号会破坏标签）', () => {
+    const svg = toSymbolStr({ name: 'x', elements: [{ type: 'path', attr: { d: 'M0 0' } }] }, { id: 'a"b' })
+    expect(svg).toContain('<symbol id="a&quot;b"')
+  })
+
+  it('未知属性键直接抛错（防止把源里的任意键写进 SVG）', () => {
+    expect(() => toSymbolStr({ name: 'x', elements: [{ type: 'path', attr: { d: 'M0 0', onload: 'alert(1)' } }] }, { id: 't' }))
+      .toThrow(/onload/)
+  })
+
+  it('未知元素类型抛错（此前会拼出 <foo .../>）', () => {
+    expect(() => toSymbolStr({ name: 'x', elements: [{ type: 'script', attr: { d: 'x' } }] }, { id: 't' }))
+      .toThrow(/script/)
+  })
+})
+
+describe('M10 tokenizePath：紧凑弧与非法输入', () => {
+  it('紧凑弧参数（flag 不带分隔符：A5 5 0 015 5）不被丢弃', () => {
+    const cmds = tokenizePath('M0 0 A5 5 0 015 5')
+    expect(cmds).toHaveLength(2)
+    expect(cmds[1]).toMatchObject({ cmd: 'A', args: [5, 5, 0, 0, 1, 5, 5] })
+  })
+
+  it('紧凑弧的包围盒与带分隔符写法一致', () => {
+    const a = pathBBox('M0 0 A5 5 0 0 1 10 0')
+    const b = pathBBox('M0 0 A5 5 0 0110 0')
+    expect(b).toEqual(a)
+  })
+
+  it('未知命令字母抛错（此前静默跳过整段）', () => {
+    expect(() => tokenizePath('M0 0 X10 10')).toThrow(/X/)
+  })
+
+  it('参数不足/非有限数抛错（此前静默截断）', () => {
+    expect(() => tokenizePath('M0 0 L10')).toThrow()
+    expect(() => tokenizePath('M0 0 L1e999 0')).toThrow()
+  })
+})
+
+describe('M10 computeBbox / parseShapes：不静默兜底', () => {
+  it('未知元素类型抛错（此前被静默忽略，bbox 可能只剩一个元素）', () => {
+    expect(() => computeBbox({ name: 'x', elements: [{ type: 'polygon', attr: { points: '0,0 1,1' } }] })).toThrow(/polygon/)
+  })
+
+  it('负半径按绝对值参与（此前 cx-rx 会算到错误一侧）', () => {
+    const b = computeBbox({ name: 'x', elements: [{ type: 'ellipse', attr: { cx: '10', cy: '10', rx: '-5', ry: '-3' } }] })
+    expect(b).toEqual({ minX: 5, minY: 7, maxX: 15, maxY: 13 })
+  })
+
+  it('content 里有元素声明却解析不出 attr 时抛错（此前少解析若干图元也照常返回）', () => {
+    expect(() => parseShapes(`var shapes = [ { name: 'a', ico: 'x.svg', content: [ { type: 'path', attr: { d: 'M0 0' } }, { type: 'path' } ] } ];`))
+      .toThrow(/content|attr/)
+  })
+
+  it('非条目形态的其它对象不计入（不误报）', () => {
+    expect(() => parseShapes(`var shapes = [ { name: 'a', ico: 'x.svg', content: [ { type: 'path', attr: { d: 'M0 0' } } ] } ]; var other = { name: 'b', content: 123 }`)).not.toThrow()
+  })
+})
+

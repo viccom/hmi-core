@@ -14,7 +14,11 @@
  *   - 其余任何硬色 fill → 清除（继承描边策略），保证零硬编码品牌色
  */
 
-/** 解析 FUXA shapes 源码 → [{ name, elements:[{type, attr}] }]，跨包同名去重（取先出现者） */
+/** 解析 FUXA shapes 源码 → [{ name, elements:[{type, attr}] }]，跨包同名去重（取先出现者）
+ *
+ * 审查 M10：源是外部代码，解析失败必须**抛错**而不是少解析几个图元照常返回——
+ * 生成器跑完就没人再看产物，静默少图元等于悄悄丢功能。
+ */
 export function parseShapes(src) {
   const out = []
   const seen = new Set()
@@ -34,7 +38,13 @@ export function parseShapes(src) {
       const kvRe = /([a-zA-Z]+):\s*'([^']*)'/g
       let kv
       while ((kv = kvRe.exec(e[2])) !== null) attr[kv[1]] = kv[2]
+      if (!Object.keys(attr).length) throw new Error(`图元 ${name} 的元素缺少 attr 内容：${e[0]}`)
       elements.push({ type: e[1], attr })
+    }
+    // 元素声明数 ≠ 成功解析数（如某条缺 attr）→ 抛错，不静默丢
+    const declared = (m[2].match(/type:\s*'[a-z]+'/g) ?? []).length
+    if (declared !== elements.length) {
+      throw new Error(`图元 ${name} 的 content 有 ${declared} 个元素声明，只解析出 ${elements.length} 个（某条缺 attr？）：${m[2].slice(0, 160)}`)
     }
     out.push({ name, elements })
   }
@@ -49,31 +59,83 @@ export function parseShapes(src) {
 /** 各命令的参数个数 */
 const ARG_COUNT = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 }
 
-/** 分词：命令字母 | 数字。返回 [{cmd, args:number[]}]（含隐式重复展开） */
+/** 弧命令里两个「标志位」参数的下标（取值 0/1，SVG 允许紧贴前一个数字写成 015 这种紧凑形式） */
+const ARC_FLAG_INDEXES = [3, 4]
+
+/**
+ * 分词：命令字母 | 数字。返回 [{cmd, args:number[]}]（含隐式重复展开）
+ *
+ * 审查 M10：旧实现用一个大正则切 token，遇到紧凑弧参数（`A5 5 0 015 5`，SVG 语法允许
+ * flag 不带分隔符）会把 `015` 当成一个数字 → 参数个数不足 → 整段弧被丢弃、包围盒算小。
+ * 这里改为按 SVG 语法逐字符扫描：弧的两个 flag 是单字符 0/1。
+ * 同时不再静默容忍坏输入：未知命令、参数不足、非有限数一律抛错。
+ */
 export function tokenizePath(d) {
-  const tokens = d.match(/[MmLlHhVvCcSsQqTtAaZz]|-?\d*\.?\d+(?:[eE][-+]?\d+)?/g) ?? []
+  const s = String(d)
   const cmds = []
-  const isCmd = (t) => /^[A-Za-z]$/.test(t)
   let i = 0
-  while (i < tokens.length) {
-    const t = tokens[i]
-    if (!isCmd(t)) { i++; continue } // 游离数字（防御性跳过）
-    const up = t.toUpperCase()
-    const n = ARG_COUNT[up]
-    if (n === undefined) { i++; continue }
+  const isCmdChar = (c) => /[A-Za-z]/.test(c)
+  const skipWs = () => {
+    while (i < s.length && (s[i] === ',' || /\s/.test(s[i]))) i++
+  }
+  // 读一个数字（含符号、小数、指数）；返回 null 表示此处不是数字
+  const readNumber = () => {
+    const start = i
+    if (s[i] === '+' || s[i] === '-') i++
+    let digits = 0
+    while (i < s.length && /\d/.test(s[i])) { i++; digits++ }
+    if (s[i] === '.') {
+      i++
+      while (i < s.length && /\d/.test(s[i])) { i++; digits++ }
+    }
+    if (digits === 0) { i = start; return null }
+    if (s[i] === 'e' || s[i] === 'E') {
+      const save = i
+      i++
+      if (s[i] === '+' || s[i] === '-') i++
+      let expDigits = 0
+      while (i < s.length && /\d/.test(s[i])) { i++; expDigits++ }
+      if (expDigits === 0) i = save
+    }
+    const raw = s.slice(start, i)
+    const n = Number(raw)
+    if (!Number.isFinite(n)) throw new Error(`path 参数不是有限数：${raw}`)
+    return n
+  }
+  // 读一个弧 flag：单个 0/1 字符
+  const readFlag = () => {
+    const c = s[i]
+    if (c !== '0' && c !== '1') throw new Error(`弧 flag 参数非法（应为 0 或 1）：${c ?? 'EOF'}`)
     i++
-    if (n === 0) { cmds.push({ cmd: t, args: [] }); continue }
-    if (i + n > tokens.length) break // 截断的尾段
-    const first = tokens.slice(i, i + n).map(Number)
-    if (first.some((x) => !Number.isFinite(x))) break
-    cmds.push({ cmd: t, args: first })
-    i += n
+    return c === '1' ? 1 : 0
+  }
+  const readArgs = (up, cmd) => {
+    const n = ARG_COUNT[up]
+    const args = []
+    for (let k = 0; k < n; k++) {
+      skipWs()
+      const v = up === 'A' && ARC_FLAG_INDEXES.includes(k) ? readFlag() : readNumber()
+      if (v === null) throw new Error(`path 命令 ${cmd} 参数不足（需要 ${n} 个，第 ${k + 1} 个缺失）`)
+      args.push(v)
+    }
+    return args
+  }
+  while (i < s.length) {
+    skipWs()
+    if (i >= s.length) break
+    const t = s[i]
+    if (!isCmdChar(t)) throw new Error(`path 中出现无法识别的字符：${t}（位置 ${i}）`)
+    i++
+    const up = t.toUpperCase()
+    if (ARG_COUNT[up] === undefined) throw new Error(`path 中出现未知命令：${t}`)
+    if (ARG_COUNT[up] === 0) { cmds.push({ cmd: t, args: [] }); continue }
+    cmds.push({ cmd: t, args: readArgs(up, t) })
     // 隐式重复：后续裸数字沿用同一命令（M → L）
-    while (i + n <= tokens.length && !isCmd(tokens[i])) {
-      const more = tokens.slice(i, i + n).map(Number)
-      if (more.some((x) => !Number.isFinite(x))) { i += n; continue }
-      cmds.push({ cmd: up === 'M' ? (t === 'M' ? 'L' : 'l') : t, args: more })
-      i += n
+    for (;;) {
+      skipWs()
+      if (i >= s.length || isCmdChar(s[i])) break
+      const repeatCmd = up === 'M' ? (t === 'M' ? 'L' : 'l') : t
+      cmds.push({ cmd: repeatCmd, args: readArgs(up, repeatCmd) })
     }
   }
   return cmds
@@ -190,10 +252,16 @@ export function computeBbox(shape) {
       if (b) absorb(b)
     } else if (el.type === 'ellipse') {
       const cx = parseFloat(el.attr.cx), cy = parseFloat(el.attr.cy)
-      const rx = parseFloat(el.attr.rx ?? 0), ry = parseFloat(el.attr.ry ?? 0)
-      if (Number.isFinite(cx) && Number.isFinite(cy)) {
+      // 审查 M10：负半径取绝对值（否则 cx-rx 会算到另一侧，包围盒错位）
+      const rx = Math.abs(parseFloat(el.attr.rx ?? 0)), ry = Math.abs(parseFloat(el.attr.ry ?? 0))
+      if (Number.isFinite(cx) && Number.isFinite(cy) && Number.isFinite(rx) && Number.isFinite(ry)) {
         absorb({ minX: cx - rx, maxX: cx + rx, minY: cy - ry, maxY: cy + ry })
       }
+    } else if (el.type === 'path') {
+      throw new Error(`图元 ${shape.name} 的 path 元素缺少 d 属性`)
+    } else {
+      // 审查 M10：此前静默忽略未知元素（bbox 可能只剩别的元素 → 比例错）
+      throw new Error(`computeBbox：图元 ${shape.name} 含未处理的元素类型 ${el.type}`)
     }
   }
   if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 40, maxY: 40 }
@@ -212,6 +280,26 @@ export const COLOR_RULES = {
 
 const round3 = (n) => Math.round(n * 1000) / 1000
 
+/** 允许出现在 symbol 元素上的属性键白名单（审查 M10：源是外部数据，不把任意键写进 SVG） */
+const ALLOWED_ATTRS = new Set([
+  'd', 'cx', 'cy', 'rx', 'ry', 'r', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
+  'width', 'height', 'points', 'fill', 'stroke', 'stroke-width',
+  'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'fill-rule', 'clip-rule',
+  'transform', 'opacity', 'fill-opacity', 'stroke-opacity',
+])
+
+/** 允许生成的元素类型（FUXA 源里实际出现的是 path / ellipse） */
+const ALLOWED_ELEMENTS = new Set(['path', 'ellipse', 'circle', 'line', 'rect', 'polyline', 'polygon', 'text', 'g'])
+
+/** XML 属性值转义（审查 M10：此前原样拼接，值里有 & < > " 就产出非法 XML） */
+const xmlEscape = (v) =>
+  String(v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+
 /**
  * 生成 `<symbol>` SVG 字符串。
  * opts: { id, strokeVar, strokeWidth?（缺省 = min(w,h)/20，使不同原生栅格的图元视觉重量一致） }
@@ -219,6 +307,7 @@ const round3 = (n) => Math.round(n * 1000) / 1000
  */
 export function toSymbolStr(shape, opts = {}) {
   const { id, strokeVar = 'var(--mt-hp-line,#8A939D)' } = opts
+  if (!id) throw new Error('toSymbolStr：缺少 id')
   const bbox = computeBbox(shape)
   const w = bbox.maxX - bbox.minX
   const h = bbox.maxY - bbox.minY
@@ -229,15 +318,22 @@ export function toSymbolStr(shape, opts = {}) {
   const vw = round3(w + pad * 2)
   const vh = round3(h + pad * 2)
   const parts = shape.elements.map((el) => {
+    if (!ALLOWED_ELEMENTS.has(el.type)) {
+      throw new Error(`toSymbolStr：不支持的图元元素类型 ${el.type}（图元 ${shape.name}）`)
+    }
+    const unknown = Object.keys(el.attr).filter((k) => !ALLOWED_ATTRS.has(k))
+    if (unknown.length) {
+      throw new Error(`toSymbolStr：图元 ${shape.name} 含未登记属性 ${unknown.join(', ')}——确认无害后加入白名单`)
+    }
     const attrEntries = Object.entries(el.attr)
       .filter(([k]) => k !== 'fill')
-      .map(([k, v]) => `${k}="${v}"`)
+      .map(([k, v]) => `${k}="${xmlEscape(v)}"`)
       .join(' ')
     const fill = COLOR_RULES.resolve(el.attr.fill)
     const fillAttr = fill ? `fill="${fill}"` : 'fill="none"'
     return `  <${el.type} ${attrEntries} ${fillAttr} stroke="${strokeVar}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`
   })
-  return `<symbol id="${id}" viewBox="${vx} ${vy} ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg">\n${parts.join('\n')}\n</symbol>`
+  return `<symbol id="${xmlEscape(id)}" viewBox="${vx} ${vy} ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg">\n${parts.join('\n')}\n</symbol>`
 }
 
 /**

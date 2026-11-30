@@ -17,8 +17,9 @@ const srcPath = process.argv[2] ?? resolve(ROOT, 'tests/fixtures/proc-shapes.js'
 const outPath = resolve(ROOT, 'src/symbol-packs/proc-equipment.ts')
 
 const shapes = parseShapes(readFileSync(srcPath, 'utf8'))
-if (shapes.length < 100) {
-  console.error(`解析到 ${shapes.length} 个图元，少于预期 112——源文件不完整`)
+// 审查 M10：断言精确值而不是"至少 100"——上游增删图元时必须有人来看，而不是静默通过
+if (shapes.length !== 112) {
+  console.error(`解析到 ${shapes.length} 个图元，预期精确 112——源文件变动或解析退化`)
   process.exit(1)
 }
 const missing = validateCnNames(shapes.map((s) => s.name))

@@ -42,15 +42,15 @@ const PRESENTATION_ATTRS = [
   'text-anchor',
 ]
 
-/** 对任意字符串做颜色转写（属性值与内联 style 均覆盖） */
+/** 对任意字符串做颜色转写（属性值与内联 style 均覆盖；双引号与单引号都认） */
 function rewriteColors(s) {
   return s
-    .replace(/stroke="currentColor"/g, `stroke="${COLOR_VARS}"`)
+    .replace(/stroke\s*=\s*(["'])currentColor\1/g, `stroke="${COLOR_VARS}"`)
     .replace(/stroke:\s*currentColor/g, `stroke: ${COLOR_VARS}`)
-    .replace(/fill="currentColor"/g, `fill="${COLOR_VARS}"`)
+    .replace(/fill\s*=\s*(["'])currentColor\1/g, `fill="${COLOR_VARS}"`)
     .replace(/fill:\s*currentColor/g, `fill: ${COLOR_VARS}`)
-    .replace(/stroke="(#[0-9a-fA-F]{3,8})"/g, `stroke="${COLOR_VARS}"`)
-    .replace(/fill="(#[0-9a-fA-F]{3,8})"/g, `fill="${COLOR_VARS}"`)
+    .replace(/stroke\s*=\s*(["'])#[0-9a-fA-F]{3,8}\1/g, `stroke="${COLOR_VARS}"`)
+    .replace(/fill\s*=\s*(["'])#[0-9a-fA-F]{3,8}\1/g, `fill="${COLOR_VARS}"`)
     .replace(/stroke:\s*#[0-9a-fA-F]{3,8}/g, `stroke: ${COLOR_VARS}`)
     .replace(/fill:\s*#[0-9a-fA-F]{3,8}/g, `fill: ${COLOR_VARS}`)
     // Consigne 自有主题变量 --pid-bg（仪表圈内底色）→ HP-HMI 静态设备填充灰：
@@ -58,45 +58,106 @@ function rewriteColors(s) {
     .replace(/var\(--pid-bg,\s*#fff\)/g, 'var(--mt-hp-static,#5B6570)')
 }
 
-/** 对单个属性值做颜色转写（根展示属性下沉时用：值是裸的，不带 `stroke=` 前缀） */
-function rewriteColorValue(value) {
-  if (value === 'currentColor') return COLOR_VARS
-  if (/^#[0-9a-fA-F]{3,8}$/.test(value)) return COLOR_VARS
-  return value
+/** 颜色类属性名（根属性下沉时逐个值校验） */
+const COLOR_ATTRS = new Set(['fill', 'stroke'])
+
+/**
+ * 对单个属性值做颜色转写（根展示属性下沉时用：值是裸的，不带 `stroke=` 前缀）。
+ * 审查 M10：未识别的颜色形式（rgb()/hsl()/颜色关键字）不再原样放行——
+ * 原样保留就是"零硬编码品牌色"策略的静默破口，宁可抛错让人来看。
+ */
+function rewriteColorValue(name, value) {
+  if (!COLOR_ATTRS.has(name)) return value
+  const v = value.trim()
+  if (v === 'none' || v === 'inherit' || v === 'transparent' || v.startsWith('var(') || v.startsWith('url(')) return value
+  if (v === 'currentColor') return COLOR_VARS
+  if (/^#[0-9a-fA-F]{3,8}$/.test(v)) return COLOR_VARS
+  throw new Error(`无法识别的颜色形式：${name}="${value}"（支持 currentColor / #hex / none / var()）`)
 }
 
-/** 剥离非渲染内容：metadata（含 C2PA 清单）、注释、外语 <title> */
+/** 剥离非渲染内容：metadata（含 C2PA 清单）、注释、外语 <title>/<desc> */
 function stripNonRendering(s) {
   return s
     .replace(/<metadata[\s\S]*?<\/metadata>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<title>[\s\S]*?<\/title>/g, '')
+    .replace(/<desc>[\s\S]*?<\/desc>/g, '')
 }
 
-/** 根标签卫生：只处理根 <svg> 的属性串 */
+/** 根标签卫生：只处理根 <svg> 的属性串（单引号属性同样处理） */
 function cleanRootAttrs(rootAttrs) {
   return rootAttrs
-    .replace(/\sclass="[^"]*"/g, '')
-    .replace(/\srole="[^"]*"/g, '')
-    .replace(/\sxmlns:c2pa="[^"]*"/g, '')
-    .replace(/\swidth="[\d.]+"(?=\s|>)/g, '')
-    .replace(/\sheight="[\d.]+"(?=\s|>)/g, '')
+    .replace(/\sclass\s*=\s*("[^"]*"|'[^']*')/g, '')
+    .replace(/\srole\s*=\s*("[^"]*"|'[^']*')/g, '')
+    .replace(/\sxmlns:c2pa\s*=\s*("[^"]*"|'[^']*')/g, '')
+    .replace(/\swidth\s*=\s*("[^"]*"|'[^']*')/g, '')
+    .replace(/\sheight\s*=\s*("[^"]*"|'[^']*')/g, '')
+}
+
+/**
+ * 引号感知地取出开标签的属性串与结束位置。
+ * 审查 M10：此前用 `/<svg\b([^>]*)>/` —— 属性值里含 `>` 时整段被截断、输出损坏。
+ */
+function readOpenTag(svg, tagName) {
+  const m = new RegExp(`<${tagName}\\b`, 'i').exec(svg)
+  if (!m) return null
+  const attrsStart = m.index + m[0].length
+  let quote = null
+  for (let i = attrsStart; i < svg.length; i++) {
+    const c = svg[i]
+    if (quote) { if (c === quote) quote = null; continue }
+    if (c === '"' || c === "'") { quote = c; continue }
+    if (c === '>') return { attrs: svg.slice(attrsStart, i), end: i + 1 }
+  }
+  return null
 }
 
 /** 拆出根标签属性串与内层 body */
 function splitSvg(svg) {
-  const m = svg.match(/<svg\b([^>]*)>/)
-  if (!m) return { rootAttrs: '', body: svg }
-  const body = svg.slice(m.index + m[0].length).replace(/<\/svg>\s*$/, '')
-  return { rootAttrs: m[1], body }
+  const open = readOpenTag(svg, 'svg')
+  if (!open) return { rootAttrs: '', body: svg }
+  const body = svg.slice(open.end).replace(/<\/svg>\s*$/, '')
+  return { rootAttrs: open.attrs, body }
 }
 
-/** 提取根 svg 的 viewBox；无则按 width/height 推导 */
+/** 从属性串里取某个属性的值（双引号或单引号都认） */
+function attrValue(attrs, name) {
+  const m = attrs.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`))
+  return m ? (m[1] ?? m[2]) : undefined
+}
+
+/** 取尺寸数值（允许 48px / 48.5 这类写法；无单位或 px） */
+function lengthValue(attrs, name) {
+  const raw = attrValue(attrs, name)
+  if (raw === undefined) return undefined
+  const m = raw.trim().match(/^([\d.]+)(?:px)?$/)
+  if (!m) throw new Error(`无法识别的尺寸形式：${name}="${raw}"（支持无单位或 px）`)
+  const n = Number(m[1])
+  if (!Number.isFinite(n)) throw new Error(`尺寸不是有限数：${name}="${raw}"`)
+  return n
+}
+
+/**
+ * 提取根 svg 的 viewBox；无则按 width/height 推导。
+ * 审查 M10：只从根标签取（此前全串匹配，内层 <svg viewBox> 会串台）；
+ * 两者都没有时抛错（此前静默给 0 0 40 40，图元尺寸就错了）。
+ */
 export function extractViewBox(svg) {
-  const vb = svg.match(/viewBox="([^"]+)"/)
-  if (vb) return vb[1]
-  const w = svg.match(/\swidth="([\d.]+)"/)?.[1] ?? '40'
-  const h = svg.match(/\sheight="([\d.]+)"/)?.[1] ?? '40'
+  const open = readOpenTag(svg, 'svg')
+  const attrs = open ? open.attrs : ''
+  const vb = attrValue(attrs, 'viewBox')
+  if (vb !== undefined) {
+    const nums = vb.trim().split(/[\s,]+/).map(Number)
+    if (nums.length !== 4 || nums.some((n) => !Number.isFinite(n))) {
+      throw new Error(`viewBox 格式非法：${vb}`)
+    }
+    return vb.trim()
+  }
+  const w = lengthValue(attrs, 'width')
+  const h = lengthValue(attrs, 'height')
+  if (w === undefined || h === undefined) {
+    throw new Error('根 <svg> 既无 viewBox 也无 width/height，无法确定画布尺寸')
+  }
   return `0 0 ${w} ${h}`
 }
 
@@ -137,8 +198,9 @@ function padViewBox(viewBox, pad) {
 export function toPackSvg(raw) {
   const { rootAttrs, body } = splitSvg(raw)
   const gAttrs = PRESENTATION_ATTRS.map((name) => {
-    const m = rootAttrs.match(new RegExp(`\\s${name}="([^"]*)"`))
-    return m ? `${name}="${rewriteColorValue(m[1])}"` : null
+    // 单引号属性同样识别；颜色类属性走严格校验（未知形式抛错）
+    const value = attrValue(rootAttrs, name)
+    return value === undefined ? null : `${name}="${rewriteColorValue(name, value)}"`
   }).filter(Boolean)
   const cleanBody = rewriteColors(stripNonRendering(body)).trim()
   const inner = gAttrs.length ? `<g ${gAttrs.join(' ')}>\n${cleanBody}\n</g>` : cleanBody
