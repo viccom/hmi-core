@@ -271,6 +271,42 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
   } else if (deep_find_cfg.type === 'img') {
     create_item.thumbnail = deep_find_cfg.thumbnail;
   }
+
+  // hmi-core：reg-combin（注册组合）拖入即模板展开（对齐 maotu 0.6.x 语义，
+  // 依据 maotu-reverse/report/l6-implementation-notes.md §3.4）：
+  //   - 组合 id = 注册项 id + '-' + 随机后缀（不复用 combin_json.id）
+  //   - children 各自独立追加随机后缀（避免同模板多次拖入 id 冲突）
+  //   - binfo 定位到拖放点（对齐网格）
+  // 不走通用 create_item 的空 props 分支（否则组合内容会丢）。
+  const reg_combin_json = (deep_find_cfg as unknown as { combin_json?: IDoneJson }).combin_json;
+  if (deep_find_cfg.type === 'reg-combin' && reg_combin_json) {
+    const tpl = JSON.parse(JSON.stringify(reg_combin_json)) as IDoneJson;
+    const drop_left = alignToGrid(realityX / globalStore.canvasCfg.scale, grid_align_size.value);
+    const drop_top = alignToGrid(realityY / globalStore.canvasCfg.scale, grid_align_size.value);
+    tpl.id = deep_find_cfg.id + '-' + randomString();
+    tpl.binfo = { ...tpl.binfo, left: drop_left, top: drop_top };
+    tpl.active = true;
+    tpl.hide = false;
+    const renumber_children = (children?: IDoneJson[]) => {
+      children?.forEach((child) => {
+        child.id = child.id + '-' + randomString();
+        // 组合内绑定的 pel_id 跟随图元 id 重编号
+        child.binds?.forEach((bind) => {
+          bind.pel_id = child.id;
+        });
+        renumber_children(child.children);
+      });
+    };
+    renumber_children(tpl.children);
+    const done_json_combin = [...globalStore.done_json, tpl];
+    globalStore.setGlobalStoreDoneJson(done_json_combin);
+    globalStore.setSingleSelect(tpl.id);
+    globalStore.setIntention('none');
+    globalStore.setCreateItemInfo(null);
+    cacheStore.addHistory(done_json_combin);
+    return;
+  }
+
   const done_json_temp = [...globalStore.done_json];
   done_json_temp.push(create_item);
   globalStore.setGlobalStoreDoneJson(done_json_temp);

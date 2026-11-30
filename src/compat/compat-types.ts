@@ -38,14 +38,15 @@ export interface IDoneJsonBindTrigger {
     operator?: CompareOperator
     value?: unknown
   }
-  action?: 'changeAttr' | 'customCode'
-  change_attr?: Array<{
+  // 对齐 maotu 0.6.5：action / change_attr / custom_code 均为必填
+  action: 'changeAttr' | 'customCode'
+  change_attr: Array<{
     id: string
     target_id: string
     target_attr: string
     target_value: unknown
   }>
-  custom_code?: string
+  custom_code: string
 }
 export interface IDoneJsonBindList {
   id: string
