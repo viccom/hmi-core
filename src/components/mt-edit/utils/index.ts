@@ -8,6 +8,9 @@ import type {
 import { useUpdateSysLine } from '@/components/mt-edit/composables/sys-line';
 // hmi-core：比较语义统一到 data-plane（9 操作符），避免 utils 与 bindings 两套实现漂移
 import { compare, isSafePath } from '@/data-plane/bindings';
+// 审查 H2：图元事件走结构化解释器（不再拼接 JS 源码）
+import { runItemEvents, windowRuntime, type ItemEventRuntime } from '@/data-plane/item-events';
+import type { IDoneJsonEventList } from '../store/types';
 export const createGroupInfo = (
   selected_items: IDoneJson[],
   canvas_dom: HTMLElement,
@@ -952,92 +955,26 @@ export const toDomEventName = (eventType: string): string => {
 };
 
 /**
- * 将事件转换成v-on
- * @param item
- * @returns
+ * 将图元事件转换成 v-on 对象。
+ *
+ * 审查 H2：不再把事件数据拼成 JS 源码——按 DOM 事件类型归组，触发时走结构化解释器
+ * （data-plane/item-events）。值按原样传递（含单引号/换行的字符串不再导致整条事件失效）。
+ *
+ * @param item 图元
+ * @param runtime 事件运行时；缺省回退到 window 全局（$setItemAttrByID 等）。
+ *                MtPreview 会 provide 实例绑定的运行时，render-core 经 inject 传入（多实例互不串扰）。
  */
-export const eventToVOn = (item: IDoneJson) => {
-  const event_obj: Record<string, string> = {};
-  item.events.forEach((event) => {
-    let code_str = '';
-    if (event.action === 'changeAttr') {
-      // 批次 B1：change_attr 为空不再提前 return——后续 actions 追加仍需执行
-      if (event.change_attr.length >= 1) {
-        event.change_attr.forEach((attr) => {
-        if (!attr.target_id || !attr.target_attr || attr.target_value === undefined) {
-          return;
-        }
-        if (
-          !event.trigger_rule ||
-          !event.trigger_rule.trigger_id ||
-          !event.trigger_rule.trigger_attr ||
-          event.trigger_rule.value === undefined ||
-          !event.trigger_rule.operator
-        ) {
-          if (typeof attr.target_value == 'boolean') {
-            code_str += `$setItemAttrByID('${attr.target_id}', '${attr.target_attr}', ${attr.target_value});`;
-          } else {
-            code_str += `$setItemAttrByID('${attr.target_id}', '${attr.target_attr}', '${attr.target_value}');`;
-          }
-        } else {
-          if (typeof attr.target_value == 'boolean') {
-            code_str += `if($previewCompareVal($getItemAttrByID('${event.trigger_rule.trigger_id}', '${event.trigger_rule.trigger_attr}'), '${event.trigger_rule.operator}', '${event.trigger_rule.value}')){$setItemAttrByID('${attr.target_id}', '${attr.target_attr}', ${attr.target_value})};`;
-          } else {
-            code_str += `if($previewCompareVal($getItemAttrByID('${event.trigger_rule.trigger_id}', '${event.trigger_rule.trigger_attr}'), '${event.trigger_rule.operator}', '${event.trigger_rule.value}')){$setItemAttrByID('${attr.target_id}', '${attr.target_attr}', '${attr.target_value}')};`;
-          }
-        }
-      });
-      }
-    } else if (event.action === 'customCode') {
-      if (
-        !event.trigger_rule ||
-        !event.trigger_rule.trigger_id ||
-        !event.trigger_rule.trigger_attr ||
-        event.trigger_rule.value === undefined ||
-        !event.trigger_rule.operator
-      ) {
-        code_str += event.custom_code + ';';
-      } else {
-        code_str += `if($previewCompareVal($getItemAttrByID('${event.trigger_rule.trigger_id}', '${event.trigger_rule.trigger_attr}'), '${event.trigger_rule.operator}', '${event.trigger_rule.value}')){${event.custom_code}};`;
-      }
-    }
-    // hmi-core（批次 B1，meta2d 采纳）：声明式动作表与 action 字段并列执行。
-    // 编译为对 window.$mtRunActions 的调用（MtPreview 挂载，结构化上抛宿主）。
-    if (event.actions?.length) {
-      const actions_call = `window.$mtRunActions && $mtRunActions('${item.id}', '${event.id}');`;
-      code_str += actions_call;
-    }
-    if (!Object.prototype.hasOwnProperty.call(event_obj, event.type)) {
-      event_obj[event.type] = code_str;
-    } else {
-      event_obj[event.type] += code_str;
-    }
-  });
-  let on_event = {};
-  for (const event_key in event_obj) {
-    on_event = {
-      ...on_event,
-      ...{
-        // hmi-core：DOM 事件名映射。
-        // focus/blur 不冒泡，绑在组件根 div 上无法捕获子元素焦点 → 改用冒泡版
-        // focusin/focusout。maotu 0.6.x 直接绑 focus/blur（bundle:49739），
-        // 在 2D 图元无输入控件的前提下同样不触发；此处是可用的对齐+修正。
-        [toDomEventName(event_key)]: () => dynamicEvent(event_obj[event_key])(item)
-      }
+export const eventToVOn = (item: IDoneJson, runtime?: ItemEventRuntime) => {
+  const byType: Record<string, IDoneJsonEventList[]> = {};
+  for (const event of item.events ?? []) {
+    (byType[event.type] ??= []).push(event);
+  }
+  const on_event: Record<string, (...args: unknown[]) => void> = {};
+  for (const event_key in byType) {
+    const events = byType[event_key];
+    on_event[toDomEventName(event_key)] = (...args: unknown[]) => {
+      runItemEvents(events, item, args, runtime ?? windowRuntime());
     };
   }
   return on_event;
-};
-/**
- * 创建动态事件，可以根据$item_info获取当前图形信息
- * @param code_str
- * @returns
- */
-const dynamicEvent = (code_str: string) => {
-  try {
-    return new Function('$item_info', code_str);
-  } catch (error) {
-    console.error(error);
-    return new Function('$item_info', `console.error('${error}')`);
-  }
 };
