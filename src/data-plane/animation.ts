@@ -13,7 +13,8 @@
  * - **执行器自补**：meta2d 的 Frame.timingFunction 声明但未实现（全库 grep 仅声明一处），
  *   本实现提供 linear/easeIn/easeOut/easeInOut 四种 easing。
  * - 执行器为 rAF 循环写响应式 binfo（仅播放中的图元每帧触发 patch）；
- *   rAF 注入式（构造参数），便于测试与未来 Worker 化。
+ *   rAF 注入式（构造参数），便于测试与未来 Worker 化；注入 raf 时应配对注入 cancel
+ *   （未注入则按环境默认：有 rAF 用 cancelAnimationFrame，否则 clearTimeout）。
  */
 
 /** 单帧：属性差分 + 过渡标记 */
@@ -111,8 +112,20 @@ export function interpolateState(
   return out
 }
 
+const hasRaf = () => typeof requestAnimationFrame === 'function'
+
 const rafDefault = (cb: (t: number) => void): number =>
-  typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : (setTimeout(() => cb(performance.now()), 16) as unknown as number)
+  hasRaf() ? requestAnimationFrame(cb) : (setTimeout(() => cb(performance.now()), 16) as unknown as number)
+
+/**
+ * 与 rafDefault 配对的清理：按调度时用的机制清理。
+ * rAF id 与 timer id 是两套独立计数的命名空间——拿 rAF id 去 clearTimeout，清掉的是
+ * 恰好同号的别人的定时器（审查 M6）。
+ */
+const cancelDefault = (id: number): void => {
+  if (hasRaf()) cancelAnimationFrame(id)
+  else clearTimeout(id)
+}
 
 /**
  * 动画执行器：一个图元一份实例。
@@ -126,7 +139,9 @@ export class AnimationRunner {
   private initial: AnimatableState
   private apply: (state: AnimatableState) => void
   private raf: (cb: (t: number) => void) => number
-  private rafId = 0
+  private cancel: (id: number) => void
+  /** 未决的调度句柄；null = 没有在途的帧请求 */
+  private rafId: number | null = null
   private startTime = 0
   private cycleCount = 0
   private current: IAnimation | null = null
@@ -139,11 +154,13 @@ export class AnimationRunner {
     initial: AnimatableState,
     apply: (state: AnimatableState) => void,
     raf: (cb: (t: number) => void) => number = rafDefault,
+    cancel: (id: number) => void = cancelDefault,
   ) {
     this.animMap = new Map(animations.filter((a) => a?.frames?.length).map((a) => [a.name, a]))
     this.initial = { ...initial }
     this.apply = apply
     this.raf = raf
+    this.cancel = cancel
   }
 
   play(name: string): void {
@@ -163,10 +180,11 @@ export class AnimationRunner {
   stop(): void {
     this.stopped = true
     this.current = null
-    if (this.rafId) {
-      cancelAnimationFrame(this.rafId)
-      clearTimeout(this.rafId)
-      this.rafId = 0
+    // 只按句柄的实际类型清理一次（0 也是合法句柄）
+    if (this.rafId !== null) {
+      const id = this.rafId
+      this.rafId = null
+      this.cancel(id)
     }
   }
 
@@ -175,6 +193,8 @@ export class AnimationRunner {
   }
 
   private tick = (now: number): void => {
+    // 本帧的句柄已经触发，不再是在途请求（自然播完时 stop 不会去清一个已触发的句柄）
+    this.rafId = null
     if (this.stopped || !this.current) return
     if (this.startTime < 0) {
       // 首次回调：记录 t0 并启动首轮，本 tick 不做状态计算（elapsed=0 即初始态）

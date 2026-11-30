@@ -178,3 +178,103 @@ describe('B2 AnimationRunner（rAF 生命周期）', () => {
     expect(applied).toHaveLength(0)
   })
 })
+
+/**
+ * 审查 M6（review-2026-12-01）：stop() 对同一个 id 既 cancelAnimationFrame 又 clearTimeout。
+ * 浏览器里 rAF id 与 timer id 是两套独立计数的命名空间——clearTimeout(rAF id) 清掉的是
+ * 「恰好同号的别人的定时器」（宿主的防抖、hmi-core 自己的动作定时器都可能中招）；
+ * 没有 rAF 的环境（回退 setTimeout）里则因无条件调用 cancelAnimationFrame 而抛 TypeError。
+ */
+describe('M6 AnimationRunner.stop：按句柄类型清理，且只清理一次', () => {
+  const init = { left: 0, top: 0, width: 10, height: 10, angle: 0, opacity: 1 }
+  const anims = (): IAnimation[] => [{ name: 'a', cycle: 0, frames: [F({ duration: 1000, properties: { left: 9 }, transitional: { left: true } })] }]
+
+  /** 记录 clearTimeout 的调用并照常执行（不清空实现，避免干扰 fake timers） */
+  function spyClearTimeout(seen: unknown[]) {
+    const orig = (globalThis as unknown as { clearTimeout: (id: unknown) => void }).clearTimeout
+    return vi.spyOn(globalThis as unknown as { clearTimeout: (id: unknown) => void }, 'clearTimeout').mockImplementation((id) => {
+      seen.push(id)
+      orig(id)
+    })
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('默认调度器 + 有 rAF：只调 cancelAnimationFrame，绝不对 rAF id 调 clearTimeout；重复 stop 不重复清理', () => {
+    const cA: number[] = []
+    const cT: unknown[] = []
+    vi.stubGlobal('requestAnimationFrame', () => 777)
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { cA.push(id) })
+    spyClearTimeout(cT)
+    const runner = new AnimationRunner(anims(), init, () => {})
+    runner.play('a')
+    runner.stop()
+    runner.stop()
+    expect(runner.playing).toBe(false)
+    expect(cA).toEqual([777])
+    expect(cT).toEqual([]) // 修复前：[777]
+  })
+
+  it('默认调度器 + 无 rAF（回退 setTimeout）：stop 只 clearTimeout，不抛错', () => {
+    const cT: unknown[] = []
+    vi.stubGlobal('requestAnimationFrame', undefined)
+    vi.stubGlobal('cancelAnimationFrame', undefined)
+    const cA = vi.fn()
+    vi.stubGlobal('__neverCancelAF', cA)
+    spyClearTimeout(cT)
+    const runner = new AnimationRunner(anims(), init, () => {})
+    runner.play('a')
+    expect(() => runner.stop()).not.toThrow() // 修复前：cancelAnimationFrame is not a function
+    expect(cT).toHaveLength(1)
+    vi.advanceTimersByTime(5000)
+    expect(runner.playing).toBe(false)
+  })
+
+  it('注入调度器时可配对注入 cancel：stop 只调它一次，参数是最后一次调度的句柄', () => {
+    const cA = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {})
+    const cT: unknown[] = []
+    spyClearTimeout(cT)
+    let nextId = 1
+    const scheduled: number[] = []
+    const cancel = vi.fn()
+    const runner = new AnimationRunner(
+      anims(), init, () => {},
+      (cb) => { const id = nextId++; scheduled.push(id); setTimeout(() => cb(performance.now()), 16); return id },
+      cancel,
+    )
+    runner.play('a')
+    vi.advanceTimersByTime(64) // 中间又调度了若干帧
+    runner.stop()
+    expect(scheduled.length).toBeGreaterThan(1)
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(cancel).toHaveBeenCalledWith(scheduled[scheduled.length - 1])
+    expect(cA).not.toHaveBeenCalled()  // 修复前：被调用了
+    expect(cT).toEqual([])
+  })
+
+  it('未注入 cancel 时沿用默认清理（第 4 个参数仍可单独使用，向后兼容）', () => {
+    const cA: number[] = []
+    vi.stubGlobal('requestAnimationFrame', () => 5)
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { cA.push(id) })
+    const runner = new AnimationRunner(anims(), init, () => {}, () => 42)
+    runner.play('a')
+    runner.stop()
+    expect(cA).toEqual([42])
+  })
+
+  it('调度器返回 0 号句柄也会被清理（0 是合法 id）', () => {
+    const cancel = vi.fn()
+    const runner = new AnimationRunner(anims(), init, () => {}, () => 0, cancel)
+    runner.play('a')
+    runner.stop()
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(cancel).toHaveBeenCalledWith(0)
+  })
+})
