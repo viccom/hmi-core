@@ -1,14 +1,24 @@
 /**
  * 深度比对驱动：对两个实现（hmi-core vs maotu 0.6.5）跑同一操作序列，输出快照 JSON。
  * 用法：node deep-compare.mjs <baseURL> <implLabel>
+ *
+ * 依赖解析（审查低危项：此前硬编码了 hmi-studio 的 pnpm 路径，换机即失效）：
+ *   - playwright：从本仓 devDependencies 解析；未装则提示安装命令
+ *   - 浏览器：CHROME_PATH 环境变量优先，否则用 Playwright 自带 chromium
  */
-import { chromium } from '/home/ncpe/iot-git/hmi-studio/node_modules/.pnpm/playwright@1.64.1/node_modules/playwright/index.mjs'
-
 const BASE = process.argv[2]
 const IMPL = process.argv[3] || 'unknown'
-const CHROME = '/home/ncpe/.local/bin/chromium'
 
-const browser = await chromium.launch({ headless: true, executablePath: CHROME })
+let chromium
+try {
+  ;({ chromium } = await import('playwright'))
+} catch {
+  console.error('缺少 playwright：npm i -D playwright（或在含 playwright 的工作区运行）')
+  process.exit(1)
+}
+
+const CHROME = process.env.CHROME_PATH
+const browser = await chromium.launch({ headless: true, ...(CHROME ? { executablePath: CHROME } : {}) })
 const page = await browser.newPage()
 const consoleErrors = []
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160)) })

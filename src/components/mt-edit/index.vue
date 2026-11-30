@@ -290,6 +290,14 @@ const setImportJson = (exportJson: IExportJson) => {
   globalStore.eventList = eventList as never;
   globalStore.eventFlow = eventFlow as never;
   globalStore.setGlobalStoreDoneJson(importDoneJson);
+  // 审查低危项（globalStore 单例残留）：换文档时把编辑器的瞬态状态一并重置——
+  // 否则同一实例连续打开两个画面会沿用上个画面的绘制意图/拖入模板/选中/锁定，
+  // 拖入新图元用的还是旧模板；复制缓存也要清，免得把上个画面的图元粘到新画面。
+  globalStore.setIntention('none');
+  globalStore.setCreateItemInfo(null);
+  globalStore.setSelectItems([]);
+  globalStore.lock = false;
+  cacheStore.setCopy([]);
   // 批次 A1：导入重置整个历史栈（旧实现直改 history[0]，有历史时会留下不一致快照链）
   cacheStore.reset(importDoneJson);
   return true;

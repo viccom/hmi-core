@@ -1,7 +1,7 @@
 var pM = Object.defineProperty;
 var YM = (k, W, A) => W in k ? pM(k, W, { enumerable: !0, configurable: !0, writable: !0, value: A }) : k[W] = A;
 var Rs = (k, W, A) => YM(k, typeof W != "symbol" ? W + "" : W, A);
-import { reactive as Cg, defineComponent as us, computed as Ns, ref as ns, openBlock as F, createElementBlock as Ms, Fragment as ks, renderList as Gs, normalizeStyle as Ks, createElementVNode as ts, renderSlot as Dg, watch as rg, unref as Q, createVNode as H, withCtx as x, createCommentVNode as ms, withModifiers as tg, normalizeClass as Ss, createBlock as cs, nextTick as pg, mergeProps as Yg, createTextVNode as ys, toDisplayString as vs, useCssVars as Ng, useSlots as Xg, onMounted as xg, resolveDynamicComponent as ZI, onUnmounted as oI, inject as yM, getCurrentInstance as nI, toHandlers as wI, withDirectives as gI, vShow as II, markRaw as kM, capitalize as GM, h as WM, createSlots as PI, provide as BM } from "vue";
+import { reactive as Cg, defineComponent as us, computed as Ns, ref as ls, openBlock as F, createElementBlock as Ms, Fragment as ks, renderList as Gs, normalizeStyle as Ks, createElementVNode as ts, renderSlot as Dg, watch as rg, unref as Q, createVNode as H, withCtx as x, createCommentVNode as ms, withModifiers as tg, normalizeClass as Ss, createBlock as cs, nextTick as pg, mergeProps as Yg, createTextVNode as ys, toDisplayString as vs, useCssVars as Ng, useSlots as Xg, onMounted as xg, resolveDynamicComponent as ZI, onUnmounted as oI, inject as yM, getCurrentInstance as nI, toHandlers as wI, withDirectives as gI, vShow as II, markRaw as kM, capitalize as GM, h as WM, createSlots as PI, provide as BM } from "vue";
 import { useDark as lI, useFullscreen as UM, useToggle as QM, useLocalStorage as pI } from "@vueuse/core";
 import { ElImage as Vg, ElText as Js, ElButton as zs, ElIcon as ps, ElButtonGroup as Bg, ElDivider as _s, ElPopover as $I, ElTag as MI, ElInput as yg, ElScrollbar as mg, ElCollapse as cI, ElCollapseItem as vg, ElTooltip as YI, ElDialog as kg, ElCheckbox as VM, ElTree as _I, ElUpload as qI, ElMessage as Xs, ElCard as vM, ElTabs as DI, ElTabPane as bg, ElForm as Gg, ElFormItem as Ys, ElSelect as Ps, ElOptionGroup as yI, ElInputNumber as Ig, ElOption as Bs, ElColorPicker as dI, ElSwitch as Mg, ElDrawer as aI, ElPopconfirm as kI, ElEmpty as OM, ElLink as GI, ElContainer as WI, ElHeader as HM, ElAside as BI, ElMain as EM, ElFooter as XM, ElMessageBox as xM } from "element-plus";
 import { renderToString as RM } from "vue/server-renderer";
@@ -235,7 +235,7 @@ const KM = (k, W) => Math.sqrt(k * k + W * W), zI = (k) => k * Math.PI / 180, Qs
         (M) => M.start <= e && M.end > e
       );
       return g ? g.cursor + "-resize" : "nw-resize";
-    }, m = W, r = ns({ ...A.itemInfo }), i = (t, e) => {
+    }, m = W, r = ls({ ...A.itemInfo }), i = (t, e) => {
       t.stopPropagation(), r.value = { ...A.itemInfo };
       const { clientX: g, clientY: M } = dg(t), { width: I, height: s, left: C, top: N } = A.itemInfo, c = C + I / 2, l = N + s / 2, Z = {
         width: I,
@@ -296,7 +296,7 @@ const KM = (k, W) => Math.sqrt(k * k + W * W), zI = (k) => k * Math.PI / 180, Qs
   },
   emits: ["update:itemInfo", "onRotateDone", "onRotateMove"],
   setup(k, { emit: W }) {
-    const A = k, o = W, y = ns({ ...A.itemInfo }), p = ns(!1), m = (r) => {
+    const A = k, o = W, y = ls({ ...A.itemInfo }), p = ls(!1), m = (r) => {
       if (r.stopPropagation(), !A.targetDom) {
         console.error("target_dom is null");
         return;
@@ -396,7 +396,7 @@ const QI = /* @__PURE__ */ Ls(se, [["render", Ie]]), Me = ["id"], ee = { key: 0 
     "onRotateMove"
   ],
   setup(k, { emit: W }) {
-    const A = k, o = W, y = ns(), p = UI(16), m = ns({ ...A.modelValue }), r = ns({
+    const A = k, o = W, y = ls(), p = UI(16), m = ls({ ...A.modelValue }), r = ls({
       ...A.modelValue
     }), i = (Z) => {
       const { width: u, height: a, left: n, top: T, angle: d } = Z;
@@ -626,7 +626,7 @@ const QI = /* @__PURE__ */ Ls(se, [["render", Ie]]), Me = ["id"], ee = { key: 0 
   setup(k, { emit: W }) {
     const A = k, o = W, y = lI({
       selector: "#mt-edit"
-    }), { isFullscreen: p, toggle: m } = UM(), r = QM(y), i = ns(!1), t = ns(!1), e = () => {
+    }), { isFullscreen: p, toggle: m } = UM(), r = QM(y), i = ls(!1), t = ls(!1), e = () => {
       o("onGroupClick");
     }, g = () => {
       o("onUngroupClick");
@@ -1525,8 +1525,8 @@ function Og(k, W, A) {
   let y = k;
   for (let p = 0; p < o.length - 1; p++) {
     if (y == null || typeof y != "object") return !1;
-    const m = o[p];
-    (y[m] == null || typeof y[m] != "object") && (y[m] = {}), y = y[m];
+    const m = o[p], r = y;
+    (r[m] == null || typeof r[m] != "object") && (r[m] = {}), y = r[m];
   }
   return y == null || typeof y != "object" ? !1 : (y[o[o.length - 1]] = A, !0);
 }
@@ -1610,8 +1610,7 @@ function be(k, W, A) {
         for (const e of m.triggers ?? []) {
           if (m.exclusive && t) break;
           const g = e.rule;
-          if (g != null && g.operator != null && g.value !== null && g.value !== void 0) {
-            if (!g) continue;
+          if (g != null && g.operator != null && g.value !== null && g.value !== void 0 && g && g.operator != null) {
             let I = i;
             if (g.trigger_id && g.trigger_attr) {
               const s = ag(k, g.trigger_id);
@@ -2252,11 +2251,11 @@ const eM = (k) => new Promise(function(W, A) {
   setup(k) {
     const W = k, A = lI({
       selector: "#mt-edit"
-    }), o = ns(), y = pI("mt-disable-classify", []), p = pI("mt-local-file", []);
+    }), o = ls(), y = pI("mt-disable-classify", []), p = pI("mt-local-file", []);
     W.leftAsideConfig.set("本地文件", p.value);
-    const m = ns(), r = Cg({}), i = ns([]), t = ns(), e = ns(!1), g = ns([]), M = ns(null), I = Ns(
+    const m = ls(), r = Cg({}), i = ls([]), t = ls(), e = ls(!1), g = ls([]), M = ls(null), I = Ns(
       () => [...W.leftAsideConfig.keys()].map((b) => ({ label: b }))
-    ), s = ns(
+    ), s = ls(
       I.value.filter((b) => !y.value.includes(b.label)).map((b) => b.label)
     ), C = new Set(s.value);
     rg(
@@ -2266,7 +2265,7 @@ const eM = (k) => new Promise(function(W, A) {
           C.has(j) || (C.add(j), y.value.includes(j) || s.value.push(j));
       }
     );
-    const N = ns(), c = Ns({
+    const N = ls(), c = Ns({
       get: () => I.value.length == s.value.length,
       set: (b) => {
         var j;
@@ -3063,7 +3062,7 @@ const eM = (k) => new Promise(function(W, A) {
     Ns(
       () => !A.grid.align || !A.grid.enabled ? 1 : A.grid.size
     );
-    const p = ns(), m = (i, t, e, g) => {
+    const p = ls(), m = (i, t, e, g) => {
       if (A.lockState)
         return;
       if (i.stopPropagation(), A.mode === "line-edit" && e == "edit" && t !== 0 && t !== A.itemJson.props.point_position.val.length - 1) {
@@ -3381,7 +3380,7 @@ const eM = (k) => new Promise(function(W, A) {
 }), YC = /* @__PURE__ */ Ls(pC, [["__scopeId", "data-v-febf1597"]]), yC = ["src"], kC = /* @__PURE__ */ us({
   __name: "index",
   setup(k) {
-    const W = ns(""), A = Xg(), o = async () => {
+    const W = ls(""), A = Xg(), o = async () => {
       const y = A.default ? A.default() : [], p = await RM(y[0]);
       W.value = MM(p);
     };
@@ -3408,7 +3407,7 @@ const eM = (k) => new Promise(function(W, A) {
     itemJson: {}
   },
   setup(k) {
-    const W = k, A = ns({
+    const W = k, A = ls({
       width: Jg,
       height: Pg,
       scale: 1,
@@ -3419,7 +3418,7 @@ const eM = (k) => new Promise(function(W, A) {
       adsorp_diff: 3,
       transform_origin: { x: 0, y: 0 },
       drag_offset: { x: 0, y: 0 }
-    }), o = ns({ enabled: !1, align: !1, size: 10 }), y = ns([]), p = (e) => {
+    }), o = ls({ enabled: !1, align: !1, size: 10 }), y = ls([]), p = (e) => {
       var s, C;
       const g = Array.isArray(e) ? { json: e } : e ?? {}, M = ((s = g.canvasCfg) == null ? void 0 : s.width) ?? Jg, I = ((C = g.canvasCfg) == null ? void 0 : C.height) ?? Pg;
       A.value.width = M, A.value.height = I, y.value = Array.isArray(g.json) ? g.json : [];
@@ -3562,7 +3561,7 @@ function vC(k) {
     eg = W;
     return;
   }
-  ls.historyIndex < ls.history.length && ls.history.splice(ls.historyIndex), ls.history.push({ changes: A, orderBefore: o, orderAfter: y }), eg = W, ls.historyIndex = ls.history.length, ls.history.length > QC && (ls.history.shift(), ls.historyIndex = ls.history.length);
+  ns.historyIndex < ns.history.length && ns.history.splice(ns.historyIndex), ns.history.push({ changes: A, orderBefore: o, orderAfter: y }), eg = W, ns.historyIndex = ns.history.length, ns.history.length > QC && (ns.history.shift(), ns.historyIndex = ns.history.length);
 }
 function XI(k, W) {
   const A = new Map(eg.map((y) => [y.id, y]));
@@ -3572,18 +3571,18 @@ function XI(k, W) {
   }
   return eg = (W === "undo" ? k.orderBefore : k.orderAfter).map((y) => A.get(y)).filter((y) => !!y), fs(eg);
 }
-const ls = Cg({
+const ns = Cg({
   boundingBox: [],
   setBoundingBox: (k) => {
-    ls.boundingBox = k;
+    ns.boundingBox = k;
   },
   adsorbPoint: [],
   setAdsorbPoint(k) {
-    ls.adsorbPoint = k;
+    ns.adsorbPoint = k;
   },
   copy: [],
   setCopy(k) {
-    ls.copy = k;
+    ns.copy = k;
   },
   history: [],
   historyIndex: 0,
@@ -3593,17 +3592,17 @@ const ls = Cg({
     })), Qg;
   },
   undo() {
-    if ($g(), ls.historyIndex <= 0) return;
-    const k = ls.history[ls.historyIndex - 1];
-    return ls.historyIndex -= 1, XI(k, "undo");
+    if ($g(), ns.historyIndex <= 0) return;
+    const k = ns.history[ns.historyIndex - 1];
+    return ns.historyIndex -= 1, XI(k, "undo");
   },
   redo() {
-    if ($g(), ls.historyIndex >= ls.history.length) return;
-    const k = ls.history[ls.historyIndex];
-    return ls.historyIndex += 1, XI(k, "redo");
+    if ($g(), ns.historyIndex >= ns.history.length) return;
+    const k = ns.history[ns.historyIndex];
+    return ns.historyIndex += 1, XI(k, "redo");
   },
   reset(k) {
-    wg = null, eg = iM(k), ls.history.splice(0, ls.history.length), ls.historyIndex = 0;
+    wg = null, eg = iM(k), ns.history.splice(0, ns.history.length), ns.historyIndex = 0;
   },
   getCurrentState() {
     return fs(eg);
@@ -3691,7 +3690,7 @@ const ls = Cg({
     }
   },
   setup(k) {
-    const W = k, A = ns(/* @__PURE__ */ new Date()), o = ns(), y = Ns(() => {
+    const W = k, A = ls(/* @__PURE__ */ new Date()), o = ls(), y = Ns(() => {
       const r = A.value.getFullYear(), i = A.value.getMonth() + 1, t = A.value.getDate();
       return r.toString() + "年" + i.toString() + "月" + t.toString() + "日";
     }), p = Ns(() => {
@@ -3858,7 +3857,7 @@ const ls = Cg({
     var T;
     const A = yM(IM, null), o = Ns(() => A == null ? void 0 : A.value), y = nI(), p = Object.keys((T = y == null ? void 0 : y.appContext) == null ? void 0 : T.components);
     p.includes("text-vue") || y == null || y.appContext.app.component("text-vue", AM), p.includes("card-vue") || y == null || y.appContext.app.component("card-vue", tM), p.includes("now-time-vue") || y == null || y.appContext.app.component("now-time-vue", NM), p.includes("kv-vue") || y == null || y.appContext.app.component("kv-vue", oM), p.includes("sys-button-vue") || y == null || y.appContext.app.component("sys-button-vue", nM);
-    const m = k, r = W, i = ns([]), t = (d, h) => {
+    const m = k, r = W, i = ls([]), t = (d, h) => {
       i.value = v.done_json.filter((Y) => Y.id !== d.id).map((Y) => ({
         id: Y.id,
         left: Y.binfo.left,
@@ -3951,7 +3950,7 @@ const ls = Cg({
       r("onItemRightClick", d, h);
     }, n = () => {
       setTimeout(() => {
-        ls.addHistory(v.done_json);
+        ns.addHistory(v.done_json);
       }, 1e3);
     };
     return (d, h) => (F(!0), Ms(ks, null, Gs(m.doneJson, (Y, b) => (F(), cs(ie, {
@@ -4125,7 +4124,7 @@ const ls = Cg({
       v4ea033d2: p.value.top + "px",
       v23204a47: p.value.left + "px"
     }));
-    const o = k, y = A, p = ns({
+    const o = k, y = A, p = ls({
       width: 0,
       height: 0,
       top: 0,
@@ -4442,7 +4441,7 @@ const ls = Cg({
       v1c120a8a: Q(v).guideCfg.y.display ? "block" : "none",
       v7af50ffa: Q(v).guideCfg.y.left + "px"
     }));
-    const A = k, o = ns(), y = ns(), p = ns(), m = ns(), r = ns(!0);
+    const A = k, o = ls(), y = ls(), p = ls(), m = ls(), r = ls(!0);
     let i = !1;
     const t = Cg(v.canvasCfg.drag_offset), e = Ns(
       () => !v.gridCfg.align || !v.gridCfg.enabled ? 1 : v.gridCfg.size
@@ -4490,7 +4489,7 @@ const ls = Cg({
       tag: M.id,
       common_animations: M.common_animations,
       events: []
-    }, s = ns(fs(I)), C = (K, ss) => {
+    }, s = ls(fs(I)), C = (K, ss) => {
       var hs, Zs, Us, sg, hg, jI;
       if (Os(), v.lock && v.intention === "create") {
         Xs.error("画布已锁定，请先解锁！");
@@ -4561,11 +4560,11 @@ const ls = Cg({
         const Fs = JSON.parse(JSON.stringify(ws)), Fg = Es(ds / v.canvasCfg.scale, e.value), wM = Es(Ts / v.canvasCfg.scale, e.value);
         Fs.id = es.id + "-" + $s(), Fs.binfo = { ...Fs.binfo, left: Fg, top: wM }, Fs.active = !0, Fs.hide = !1, vI([Fs], (bI) => bI === Fs ? Fs.id : `${bI.id}-${$s()}`);
         const mI = [...v.done_json, Fs];
-        v.setGlobalStoreDoneJson(mI), v.setSingleSelect(Fs.id), v.setIntention("none"), v.setCreateItemInfo(null), ls.addHistory(mI);
+        v.setGlobalStoreDoneJson(mI), v.setSingleSelect(Fs.id), v.setIntention("none"), v.setCreateItemInfo(null), ns.addHistory(mI);
         return;
       }
       const js = [...v.done_json];
-      js.push(rs), v.setGlobalStoreDoneJson(js), v.setSingleSelect(rs.id), v.setIntention("none"), v.setCreateItemInfo(null), ls.addHistory(js);
+      js.push(rs), v.setGlobalStoreDoneJson(js), v.setSingleSelect(rs.id), v.setIntention("none"), v.setCreateItemInfo(null), ns.addHistory(js);
     }, N = (K) => {
       K.preventDefault();
     }, c = (K, ss) => {
@@ -4584,7 +4583,7 @@ const ls = Cg({
               bottom: rs
             };
           });
-          ls.setBoundingBox(As);
+          ns.setBoundingBox(As);
         }
         if (ss.ctrlKey) {
           if (ss.ctrlKey && !K.lock) {
@@ -4651,7 +4650,7 @@ const ls = Cg({
       ), es = [...v.done_json].filter(
         (J) => !v.selected_items_id.includes(J.id)
       );
-      es.push(As), v.setGlobalStoreDoneJson(es), v.setSingleSelect(As.id), ls.addHistory(v.done_json);
+      es.push(As), v.setGlobalStoreDoneJson(es), v.setSingleSelect(As.id), ns.addHistory(v.done_json);
     }, a = () => {
       if (v.selected_items_id.length != 1) {
         Xs.error("只能解除组合组件!");
@@ -4676,13 +4675,13 @@ const ls = Cg({
       ), As = [...v.done_json].filter(
         (es) => !v.selected_items_id.includes(es.id)
       );
-      v.setGlobalStoreDoneJson([...As, ...ss]), v.setSelectItems(ss.map((es) => es.id)), ls.addHistory(v.done_json);
+      v.setGlobalStoreDoneJson([...As, ...ss]), v.setSelectItems(ss.map((es) => es.id)), ns.addHistory(v.done_json);
     }, n = ({ move_item_bounding_info: K, move_binfo: ss }) => {
       var Cs;
       const As = (Cs = o.value) == null ? void 0 : Cs.getBoundingClientRect();
       if (v.canvasCfg.adsorp || v.canvasCfg.guide) {
-        let Is = ls.boundingBox;
-        v.selected_items_id.length > 1 && K.length > 1 && (Is = ls.boundingBox.filter(
+        let Is = ns.boundingBox;
+        v.selected_items_id.length > 1 && K.length > 1 && (Is = ns.boundingBox.filter(
           (hs) => !v.selected_items_id.includes(hs.id)
         ));
         const ds = K, { y_info: Ts, move_x: rs } = Ve(
@@ -4719,7 +4718,7 @@ const ls = Cg({
         ss
       );
     }, T = () => {
-      v.guideCfg.x.display = !1, v.guideCfg.y.display = !1, ls.addHistory(v.done_json);
+      v.guideCfg.x.display = !1, v.guideCfg.y.display = !1, ns.addHistory(v.done_json);
     }, d = (K) => {
       const { topLeft: ss, topRight: As, bottomLeft: es, bottomRight: J } = eI(K.binfo), { topCenter: Cs, bottomCenter: Is, leftCenter: ds, rightCenter: Ts } = CI(
         ss,
@@ -4733,7 +4732,7 @@ const ls = Cg({
         ws,
         js
       ), Us = qs(ds.x, ds.y, rs, ws, js), sg = qs(Ts.x, Ts.y, rs, ws, js);
-      ls.setAdsorbPoint([
+      ns.setAdsorbPoint([
         {
           type: "tc",
           x: hs.x,
@@ -4762,7 +4761,7 @@ const ls = Cg({
     }, h = (K, ss) => {
       ss.type != "sys-line" && d(ss);
     }, Y = (K, ss) => {
-      v.intention == "adsorbStart" || v.intention == "adsorbEnd" || ls.setAdsorbPoint([]);
+      v.intention == "adsorbStart" || v.intention == "adsorbEnd" || ns.setAdsorbPoint([]);
     }, b = (K) => {
       v.setIntention(K);
     }, j = (K) => {
@@ -4811,7 +4810,7 @@ const ls = Cg({
         v.done_json,
         o.value,
         v.canvasCfg.scale
-      ), ls.addHistory(v.done_json);
+      ), ns.addHistory(v.done_json);
     }, w = (K) => {
       const ss = v.done_json.filter(
         (As) => {
@@ -4824,7 +4823,7 @@ const ls = Cg({
         v.done_json,
         o.value,
         v.canvasCfg.scale
-      ), ls.addHistory(v.done_json);
+      ), ns.addHistory(v.done_json);
     }, G = (K) => {
       const ss = v.done_json.filter(
         (As) => v.selected_items_id.includes(As.id)
@@ -4835,7 +4834,7 @@ const ls = Cg({
         o.value,
         v.canvasCfg.scale,
         v.done_json
-      ), ls.addHistory(v.done_json);
+      ), ns.addHistory(v.done_json);
     }, B = () => {
       t.x = v.canvasCfg.drag_offset.x, t.y = v.canvasCfg.drag_offset.y;
     }, U = (K, ss) => {
@@ -4849,7 +4848,7 @@ const ls = Cg({
       if (v.intention == "endDragCanvas")
         return;
       const ss = [];
-      ls.copy.length > 0 && ss.push("paste"), v.done_json.length > 0 && ss.push("selectAll"), gg.setDisplayItem(ss), gg.setMenuInfo({
+      ns.copy.length > 0 && ss.push("paste"), v.done_json.length > 0 && ss.push("selectAll"), gg.setDisplayItem(ss), gg.setMenuInfo({
         ...gg.menuInfo,
         left: K.clientX,
         top: K.clientY
@@ -4866,7 +4865,7 @@ const ls = Cg({
     }, f = () => {
       v.setSelectItems(v.done_json.map((K) => K.id));
     }, X = () => {
-      v.selected_items_id.length < 1 || (ls.setCopy(
+      v.selected_items_id.length < 1 || (ns.setCopy(
         v.done_json.filter((K) => v.selected_items_id.includes(K.id))
       ), Xs.success("复制成功"));
     }, R = (K) => {
@@ -4881,9 +4880,9 @@ const ls = Cg({
       };
       return ss(K), K;
     }, S = (K, ss) => {
-      if (ls.copy.length < 1)
+      if (ns.copy.length < 1)
         return;
-      const As = R(fs(ls.copy)).map((es) => ({
+      const As = R(fs(ns.copy)).map((es) => ({
         ...es,
         binfo: {
           ...es.binfo,
@@ -4891,9 +4890,9 @@ const ls = Cg({
           top: es.binfo.top - ss
         }
       }));
-      v.setGlobalStoreDoneJson([...v.done_json, ...As]), v.setSelectItems(As.map((es) => es.id)), ls.addHistory(v.done_json);
+      v.setGlobalStoreDoneJson([...v.done_json, ...As]), v.setSelectItems(As.map((es) => es.id)), ns.addHistory(v.done_json);
     }, L = () => {
-      v.selected_items_id.length < 1 || (v.deleteSelectedItems(), ls.addHistory(v.done_json));
+      v.selected_items_id.length < 1 || (v.deleteSelectedItems(), ns.addHistory(v.done_json));
     }, $ = () => {
       v.selected_items_id.length < 2 || u();
     }, q = () => {
@@ -4905,7 +4904,7 @@ const ls = Cg({
       v.setGlobalStoreDoneJson([
         ...v.done_json.filter((ss) => ss.id !== K.id),
         K
-      ]), ls.addHistory(v.done_json);
+      ]), ns.addHistory(v.done_json);
     }, is = () => {
       if (v.selected_items_id.length !== 1)
         return;
@@ -4913,7 +4912,7 @@ const ls = Cg({
       v.setGlobalStoreDoneJson([
         K,
         ...v.done_json.filter((ss) => ss.id !== K.id)
-      ]), ls.addHistory(v.done_json);
+      ]), ns.addHistory(v.done_json);
     }, P = () => {
       if (v.selected_items_id.length !== 1)
         return;
@@ -4923,7 +4922,7 @@ const ls = Cg({
         return;
       }
       const ss = v.done_json[K];
-      v.done_json[K] = v.done_json[K + 1], v.done_json[K + 1] = ss, v.setGlobalStoreDoneJson(v.done_json), ls.addHistory(v.done_json);
+      v.done_json[K] = v.done_json[K + 1], v.done_json[K + 1] = ss, v.setGlobalStoreDoneJson(v.done_json), ns.addHistory(v.done_json);
     }, gs = () => {
       if (v.selected_items_id.length !== 1)
         return;
@@ -4933,12 +4932,12 @@ const ls = Cg({
         return;
       }
       const ss = v.done_json[K];
-      v.done_json[K] = v.done_json[K - 1], v.done_json[K - 1] = ss, v.setGlobalStoreDoneJson(v.done_json), ls.addHistory(v.done_json);
+      v.done_json[K] = v.done_json[K - 1], v.done_json[K - 1] = ss, v.setGlobalStoreDoneJson(v.done_json), ns.addHistory(v.done_json);
     }, os = () => {
-      const K = ls.undo();
+      const K = ns.undo();
       K && (v.setGlobalStoreDoneJson(K), v.setSelectItems([]));
     }, as = () => {
-      const K = ls.redo();
+      const K = ns.redo();
       K && (v.setGlobalStoreDoneJson(K), v.setSelectItems([]));
     }, Ds = (K, ss) => {
       var As;
@@ -4950,14 +4949,14 @@ const ls = Cg({
           X();
           break;
         case "paste": {
-          if (ls.copy.length < 1)
+          if (ns.copy.length < 1)
             return;
           const { realityX: es, realityY: J } = cg(ss, (As = o.value) == null ? void 0 : As.getBoundingClientRect()), Cs = Es(es / v.canvasCfg.scale, 1), Is = Es(J / v.canvasCfg.scale, 1);
           let ds = "", Ts = 1 / 0;
-          ls.copy.forEach((hs) => {
+          ns.copy.forEach((hs) => {
             hs.binfo.top < Ts && (Ts = hs.binfo.top, ds = hs.id);
           });
-          const rs = ls.copy.find((hs) => hs.id === ds), ws = rs.binfo.left - Cs, js = rs.binfo.top - Is;
+          const rs = ns.copy.find((hs) => hs.id === ds), ws = rs.binfo.left - Cs, js = rs.binfo.top - Is;
           S(ws, js);
           break;
         }
@@ -5011,7 +5010,7 @@ const ls = Cg({
           v.done_json,
           o.value,
           v.canvasCfg.scale
-        ), ls.addHistory(v.done_json);
+        ), ns.addHistory(v.done_json);
       }
     }, Hs = (K) => {
       if (K.ctrlKey) {
@@ -5031,7 +5030,7 @@ const ls = Cg({
       r.value = !0;
     }, Lg = (K) => {
       const ss = [...v.done_json], As = { ...K, id: K.tag + "-" + $s() };
-      ss.push(As), v.setGlobalStoreDoneJson(ss), v.setSingleSelect(As.id), v.setIntention("none"), ls.addHistory(ss);
+      ss.push(As), v.setGlobalStoreDoneJson(ss), v.setSingleSelect(As.id), v.setIntention("none"), ns.addHistory(ss);
     };
     return xg(() => {
       Os();
@@ -5117,7 +5116,7 @@ const ls = Cg({
             [II, Q(v).intention == "drawSysLineStart"]
           ]),
           Q(v).intention == "adsorbStart" || Q(v).intention == "adsorbEnd" ? (F(), Ms("div", Ti, [
-            (F(!0), Ms(ks, null, Gs(Q(ls).adsorbPoint, (es) => (F(), Ms("div", {
+            (F(!0), Ms(ks, null, Gs(Q(ns).adsorbPoint, (es) => (F(), Ms("div", {
               key: es.type,
               class: "adsorb-point touch-none",
               style: Ks({ left: es.x + "px", top: es.y + "px" }),
@@ -5145,7 +5144,7 @@ const ls = Cg({
   },
   emits: ["update:canvasCfg", "update:gridCfg"],
   setup(k, { emit: W }) {
-    const A = k, o = W, y = ns("page"), p = ns(), m = Ns({
+    const A = k, o = W, y = ls("page"), p = ls(), m = Ns({
       get: () => `${A.canvasCfg.width}*${A.canvasCfg.height}`,
       set: (T) => {
         const [d, h] = T.split("*");
@@ -5251,7 +5250,7 @@ const ls = Cg({
           color: T
         });
       }
-    }), s = ns(!1), C = ns([]), N = Ns({
+    }), s = ls(!1), C = ls([]), N = Ns({
       get: () => A.gridCfg.enabled,
       set: (T) => {
         o("update:gridCfg", {
@@ -18691,7 +18690,7 @@ const fI = [
   },
   emits: ["update:contentObj"],
   setup(k, { emit: W }) {
-    const A = k, o = ns(!1), y = W, p = ns(JSON.stringify(A.contentObj, null, 2)), m = () => {
+    const A = k, o = ls(!1), y = W, p = ls(JSON.stringify(A.contentObj, null, 2)), m = () => {
       y("update:contentObj", JSON.parse(p.value)), o.value = !1;
     };
     return (r, i) => (F(), Ms("div", null, [
@@ -18830,7 +18829,7 @@ const fI = [
   },
   emits: ["update:modelValue"],
   setup(k, { emit: W }) {
-    const A = k, o = W, y = Ns(() => A.modelValue), p = ns(!1), m = ns("进入"), r = ns(null), i = [
+    const A = k, o = W, y = Ns(() => A.modelValue), p = ls(!1), m = ls("进入"), r = ls(null), i = [
       {
         label: "进入",
         children: [
@@ -20696,7 +20695,7 @@ const cA = { class: "flex justify-between items-center w-1/1" }, DA = /* @__PURE
     ], m = Ns(() => A.doneJson.map((D) => ({
       label: D.title,
       value: D.id
-    }))), r = ns([]), i = Ns(() => A.itemEvents), t = ns(0), e = ns(!1), g = ns("属性更改配置"), M = ns([]), I = ns(!1), s = ns("自定义代码编写"), C = ns(""), N = () => {
+    }))), r = ls([]), i = Ns(() => A.itemEvents), t = ls(0), e = ls(!1), g = ls("属性更改配置"), M = ls([]), I = ls(!1), s = ls("自定义代码编写"), C = ls(""), N = () => {
       i.value.push({
         id: $s(),
         type: "click",
@@ -21246,7 +21245,7 @@ const cA = { class: "flex justify-between items-center w-1/1" }, DA = /* @__PURE
   },
   emits: ["update:itemJson", "addHistory"],
   setup(k, { emit: W }) {
-    const A = ns("config"), o = ns(["1"]), y = k, p = W, m = Xg(), r = Ns(() => {
+    const A = ls("config"), o = ls(["1"]), y = k, p = W, m = Xg(), r = Ns(() => {
       var T;
       return ((T = y.itemJson) == null ? void 0 : T.type) === "sys-line";
     }), i = Ns({
@@ -21674,7 +21673,7 @@ const cA = { class: "flex justify-between items-center w-1/1" }, DA = /* @__PURE
   __name: "index",
   setup(k) {
     const W = Xg(), A = Ns(() => v.done_json.findIndex((p) => p.id == v.selected_items_id[0])), o = () => {
-      ls.addHistory(v.done_json);
+      ns.addHistory(v.done_json);
     }, y = Ns(() => !!W.deviceBind);
     return (p, m) => (F(), Ms("div", aA, [
       Q(v).selected_items_id.length == 1 ? (F(), cs(dA, {
@@ -21913,7 +21912,7 @@ const mA = /* @__PURE__ */ us({
 }), bA = /* @__PURE__ */ us({
   __name: "index",
   setup(k, { expose: W }) {
-    const A = ns("");
+    const A = ls("");
     return W({
       onImport: () => new Promise((y) => {
         try {
@@ -21962,7 +21961,7 @@ const mA = /* @__PURE__ */ us({
       const U = (B = nI()) == null ? void 0 : B.appContext.app;
       U && zM(U);
     }
-    const o = k, y = A, p = Xg(), m = ns(), r = ns(), i = Cg({
+    const o = k, y = A, p = Xg(), m = ls(), r = ls(), i = Cg({
       left_show: !0,
       right_show: !0
     }), t = Ns(() => !!p.deviceBind), e = Ns(() => v.selected_items_id.length > 0), g = Ns(() => v.selected_items_id.length > 1), M = Ns(() => {
@@ -21973,8 +21972,8 @@ const mA = /* @__PURE__ */ us({
       return !1;
     }), I = Ns(() => v.done_json.filter(
       (V) => v.selected_items_id.includes(V.id) && V.type !== "sys-line"
-    ).length > 1), s = ns(!1), C = ns(!1), N = ns(!1), c = ns(!1), l = () => {
-      v.deleteSelectedItems(), ls.addHistory(v.done_json);
+    ).length > 1), s = ls(!1), C = ls(!1), N = ls(!1), c = ls(!1), l = () => {
+      v.deleteSelectedItems(), ns.addHistory(v.done_json);
     }, Z = () => {
       var U;
       s.value = !0, (U = m.value) == null || U.stopListenerKeyDown();
@@ -21999,7 +21998,7 @@ const mA = /* @__PURE__ */ us({
       (U = m.value) == null || U.onUndo();
     }, b = async () => {
       var V;
-      await ((V = r.value) == null ? void 0 : V.onImport()) ? (s.value = !1, ls.addHistory(v.done_json)) : Xs.error("导入失败,请检查数据格式");
+      await ((V = r.value) == null ? void 0 : V.onImport()) ? (s.value = !1, ns.addHistory(v.done_json)) : Xs.error("导入失败,请检查数据格式");
     }, j = () => {
       const { exportJson: U } = tI(
         v.canvasCfg,
@@ -22030,7 +22029,7 @@ const mA = /* @__PURE__ */ us({
           Ag,
           (R) => console.warn("[hmi-core]", R)
         );
-        return v.canvasCfg = V, v.gridCfg = O, v.eventList = f, v.eventFlow = X, v.setGlobalStoreDoneJson(E), ls.reset(E), !0;
+        return v.canvasCfg = V, v.gridCfg = O, v.eventList = f, v.eventFlow = X, v.setGlobalStoreDoneJson(E), v.setIntention("none"), v.setCreateItemInfo(null), v.setSelectItems([]), v.lock = !1, ns.setCopy([]), ns.reset(E), !0;
       }
     }), (U, V) => (F(), Ms("div", ZA, [
       H(Q(WI), { class: "h-1/1" }, {
@@ -22060,8 +22059,8 @@ const mA = /* @__PURE__ */ us({
                   "un-group-enabled": M.value,
                   "align-enabled": I.value,
                   "delete-enabled": e.value,
-                  "undo-enabled": Q(ls).historyIndex > 0,
-                  "redo-enabled": Q(ls).historyIndex < Q(ls).history.length,
+                  "undo-enabled": Q(ns).historyIndex > 0,
+                  "redo-enabled": Q(ns).historyIndex < Q(ns).history.length,
                   "real-time-data": Q(v).real_time_data,
                   "use-thumbnail": o.useThumbnail,
                   onOnGroupClick: (O = m.value) == null ? void 0 : O.createGroupItem,
@@ -22223,7 +22222,7 @@ const mA = /* @__PURE__ */ us({
       }, 8, ["modelValue"])
     ]));
   }
-}), FA = /* @__PURE__ */ Ls(wA, [["__scopeId", "data-v-676d7972"]]);
+}), FA = /* @__PURE__ */ Ls(wA, [["__scopeId", "data-v-2699a8f1"]]);
 function hM(k) {
   if (!k) return;
   const W = k.value;
@@ -22232,8 +22231,8 @@ function hM(k) {
 function uM(k) {
   return k ? !!(k.trigger_id && k.trigger_attr && k.value !== void 0 && k.value !== null && k.operator) : !1;
 }
-function jM(k, W, A, o, y) {
-  const p = {
+function jM(k, W, A, o) {
+  const y = {
     eventId: k.id,
     type: k.type,
     matched: !0,
@@ -22241,13 +22240,13 @@ function jM(k, W, A, o, y) {
     customCodes: []
   };
   if (k.action === "changeAttr")
-    for (const m of k.change_attr ?? []) {
-      if (!m.target_id || !m.target_attr || m.target_value === void 0) continue;
-      const r = ag(A, m.target_id);
-      r && Og(r, m.target_attr, m.target_value) && p.changes.push({ pelId: m.target_id, path: m.target_attr, value: m.target_value });
+    for (const p of k.change_attr ?? []) {
+      if (!p.target_id || !p.target_attr || p.target_value === void 0) continue;
+      const m = ag(W, p.target_id);
+      m && Og(m, p.target_attr, p.target_value) && y.changes.push({ pelId: p.target_id, path: p.target_attr, value: p.target_value });
     }
-  else k.action === "customCode" && k.custom_code && (p.customCodes.push(k.custom_code), y == null || y(k.custom_code, o));
-  return p;
+  else k.action === "customCode" && k.custom_code && (y.customCodes.push(k.custom_code), o == null || o(k.custom_code, A));
+  return y;
 }
 function pA(k, W) {
   const A = k.trigger_rule;
@@ -22264,7 +22263,7 @@ function YA(k, W) {
   return Tg(y, A.operator, p);
 }
 function yA(k, W, A, o) {
-  return pA(k, W) ? jM(k, W.val, A, W, o) : { eventId: k.id, type: k.type, matched: !1, changes: [], customCodes: [] };
+  return pA(k, W) ? jM(k, A, W, o) : { eventId: k.id, type: k.type, matched: !1, changes: [], customCodes: [] };
 }
 function kA(k, W, A, o) {
   if (!(k != null && k.length)) return [];
@@ -22283,7 +22282,7 @@ function GA(k, W, A) {
       continue;
     }
     const p = { id: "", key: "", val: void 0 };
-    o.push(jM(y, void 0, W, p, A));
+    o.push(jM(y, W, p, A));
   }
   return o;
 }
@@ -22488,7 +22487,7 @@ const HA = { style: { height: "100vh" } }, EA = /* @__PURE__ */ us({
       v977009c8: r.value.color,
       v58780ac8: "url(" + r.value.img + ")"
     }));
-    const o = k, y = A, p = Ns(() => o.mode !== "thumbnail"), m = ns(), r = ns({
+    const o = k, y = A, p = Ns(() => o.mode !== "thumbnail"), m = ls(), r = ls({
       width: 1920,
       height: 1080,
       scale: 1,
@@ -22505,11 +22504,11 @@ const HA = { style: { height: "100vh" } }, EA = /* @__PURE__ */ us({
         x: 0,
         y: 0
       }
-    }), i = ns({
+    }), i = ls({
       enabled: !0,
       align: !0,
       size: 10
-    }), t = ns([]), e = ns([]), g = ns(""), M = ns(), I = ns(), s = Cg({
+    }), t = ls([]), e = ls([]), g = ls(""), M = ls(), I = ls(), s = Cg({
       begin_left: 0,
       begin_top: 0,
       left: 0,
