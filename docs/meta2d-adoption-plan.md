@@ -60,17 +60,37 @@ hmi-core 是 Vue3 + DOM/SVG 组态内核（maotu 0.6.x 兼容 API）；meta2d.js
 | B1 | `actions?: IPenAction[]`（{type,target,payload,timeout}），先做 6 种：`link`/`navigate`/`setProps`/`emit`/`dialog`/`js`；库派发结构化事件（`onAction`），Link/Navigator 由宿主决定是否消费 | 动作 dispatcher 单测（含 timeout）；v2 e2e：emit → onEventCallBack 通道 |
 | B2 | `animations?: IAnimation[]`（{name,frames[{properties,transitional,duration}],cycle,next}）+ preview rAF 插值执行器 + easing 库（linear/easeIn/easeOut/easeInOut）+ play 状态（autoPlay） | 帧插值单测（属性差分/过渡标记/cycle）；v2 e2e：加载即动画位移断言 |
 
-### 批次 C（高风险，独立立项待批）—— 不在本次范围
+### 批次 C（连线系统）—— **降级为按需立项**（2026-11-30 复核）
 
-连线系统三期重构（锚点连接模型 → curve 保形 → orthogonal 重路由）。
-立项前提：批次 A/B 出口全绿 + 单独方案评审（含现有连线画面清单与逐屏回归脚本）。
+**立项前提已被实测推翻**：28 个真实画面（rs-iot 全量）sys-line 使用量 = **0**——
+现有画面用 `ah-pipe` 工艺管线图元（ISA-5.1 粗实线 + 流向箭头）表达流向，已整体绕过连线体系。
+风险等级从「高」（改坏现有画面）降为「中低」（无存量依赖），但**价值同样下降**
+（无真实需求方）。触发条件：任一画面/生成器需要动态连线（图元移动跟随、正交布线）时
+再按三期方案立项（锚点模型 → curve 保形 → orthogonal 重路由，技术方案已在
+批次 C 原文与 meta2d 深盘报告中备好）。
 
-### 批次 D（低风险）—— 视验收排期
+### 批次 E（轻量补齐，建议下一批）—— 待批准
 
-D1 嵌套图纸（`model` 类型渲染，深度上限 1）；D2 图元资产 CSS 变量化改造指引落地
-（hmi-studio 侧）。
+| 项 | 内容 | 估量 | 依据 |
+|---|---|---|---|
+| E1 | **timer 动作**：动作表新增 `timer`/`clearTimer`（interval/timeout 触发动作序列复跑，sign 互斥、组件卸载清理） | ~150 行 | 覆盖事件流 timer/clear-timer 节点场景（l6 §4 契约已逆向）；maotu D-8（全局单槽互踩）/D-10（参数错位）修正版 |
+| E2 | **嵌套图纸**（原 D1）：`model` 类型渲染，`model_json` 子画面递归渲染，**深度上限 1**；`normalizeDocument` 补 model 展开 | ~300 行 | 四层兼容第 2 层缺口（A6）；类型契约已含 `model_json`；10 台设备面板的子画面复用价值 |
 
-## 5. 不做清单（明确边界）
+批次 E 出口：A–F 8/8 + 单测新增 + v2 全量门禁 + CHANGES 登记。
+
+### 批次 D 余项
+
+D2 图元资产 CSS 变量化改造（hmi-studio 侧，`--mt-hp-*` 已就绪）——属资产层改造，另行排期。
+
+## 5. 不做清单（明确边界；2026-11-30 复核后正式关闭三项）
+
+**永久关闭（实测无需求，不再复查）**：
+- 设备绑定面板 UI——hmi-studio `BindPanel.vue` 官方插槽方案已替代（A8 关闭）；
+- 老数据兼容函数（`createGroupInfoOld`/`cancelGroupOld`）——0.3.1 基线本就无此包袱，
+  这是 0.6.x 为更老数据打的补丁（关闭）；
+- drawio SVG 导入链路（`cleanDrawioSVG`）——hmi-studio 全仓零 drawio 使用（A7 关闭）。
+
+**维持不做**：
 
 - 不换渲染引擎；不移植 4-Worker/OffscreenCanvas/网格拾取（Canvas 专属）。
 - 不移植库内通信（MQTT/SQL 等）——hmi-core 定位是内核不做 IO，宿主实现数据桥。

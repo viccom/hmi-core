@@ -69,19 +69,27 @@
 | utils 缺口 | ✅ 已补关键项 | `getObjValByKey` / `flatTree` / `getCanSetPropsById` / `setItemAttrByPath`；`setItemAttr`/`getItemAttr` 去 eval |
 | group 子图元属性设置 | ✅ 顺带修复 | 原 `find` 只查顶层；现按 flatTree 查找（对齐 maotu） |
 
-### 5.2 仍未实现
+### 5.2 仍未实现（2026-11-30 复核更新）
 
-| 项 | 影响 |
-|---|---|
-| 事件流 UI（30 模块 / x6） | 未实现；`eventFlow` 仅透传不执行 |
-| 事件流执行器（9 节点 / 递归） | 未实现；需独立立项（maotu 自身有 D-2~D-10 共 9 条缺陷） |
-| 设备绑定面板 | 未实现；hmi-studio 的 `BindPanel.vue` 直接写 store 仍可用 |
-| `model` 类型渲染 | 未实现；`reg-combin` 拖入展开已实现 |
-| drawio SVG 导入链路 | 未实现（缺 `cleanDrawioSVG`） |
-| 老数据兼容函数 | 未实现（`createGroupInfoOld` / `cancelGroupOld`） |
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 事件流 UI（30 模块 / x6） | 维持不做 | 生成器 `eventFlow` 全部空数组，无需求方；轻量替代见下 |
+| 事件流执行器 | **轻量替代已覆盖** | timer/分支/动作场景由 B1 动作表 + A2 exclusive 状态表 + timeout 原语承担；剩余 timer 循环复跑由批次 E1 补齐；x6 编排 UI 永久不做 |
+| `model` 类型渲染 | 批次 E2 计划 | `reg-combin` 拖入展开已实现；model_json 契约已备 |
+| 连线系统重构 | 批次 C 按需立项 | **实测 28 画面 sys-line 使用量 = 0**——流向由 `ah-pipe`（ISA-5.1 箭头）表达，无存量依赖 |
+| 设备绑定面板 | **永久关闭** | hmi-studio `BindPanel.vue` 官方插槽方案已替代 |
+| drawio SVG 导入 | **永久关闭** | hmi-studio 全仓零 drawio 使用 |
+| 老数据兼容函数 | **永久关闭** | 0.3.1 基线无此包袱（0.6.x 为更老数据的补丁） |
+
+### 5.3 v0.3.0 已补齐（meta2d 采纳批次 A/B）
+
+delta 历史栈（20 快照→影子+delta，深度 200）/ `exclusive` 状态表 + in/notIn / `--mt-hp-*`
+主题变量族 / 声明式动作表（6 种 + timeout，v2 ViewView 已消费）/ 帧动画引擎
+（binfo 差分插值 + easing + rAF）。详见 `docs/meta2d-adoption-plan.md`。
 
 ## 6. 结论
 
-**四层兼容中 1–3 层 P0 达标；第 4 层保留主要锚点，仅 footer 待确认。**
-批次 1 补齐了事件与数据面的实用功能缺口；事件流仍是最大的未实现项（独立立项）。
+**四层兼容中 1–3 层达标；第 4 层主要锚点保留（仅 footer 待确认）。**
+对标 maotu 0.6.6-beta.3 的实用功能缺口已全部关闭（实现 / 轻量替代 / 永久关闭三态）；
+剩余 E1（timer 动作）/ E2（model 渲染）为低风险轻量补齐，批次 C 待真实需求触发。
 hmi-studio 正式切换前，须用其 e2e 全套（不改选择器）跑绿作为最终判据。
