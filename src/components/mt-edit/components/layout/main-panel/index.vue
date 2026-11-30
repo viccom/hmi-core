@@ -88,17 +88,18 @@ import PatternGrid from '@/components/mt-edit/components/pattern-grid/index.vue'
 import { computed, ref, reactive, onMounted, onUnmounted } from 'vue';
 import {
   alignToGrid,
-  getRealityXY,
-  randomString,
-  objectDeepClone,
-  createGroupInfo,
-  cancelGroup,
-  calculateGuideY,
   calculateGuideX,
-  rotatePoint,
-  getRectCoordinate,
+  calculateGuideY,
+  cancelGroup,
+  createGroupInfo,
+  getRealityXY,
   getRectCenterCoordinate,
-  handleAlign
+  getRectCoordinate,
+  handleAlign,
+  objectDeepClone,
+  randomString,
+  remapItemIds,
+  rotatePoint
 } from '@/components/mt-edit/utils';
 import type {
   AdsorbPointType,
@@ -291,44 +292,10 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
     tpl.binfo = { ...tpl.binfo, left: drop_left, top: drop_top };
     tpl.active = true;
     tpl.hide = false;
-    // 旧 id → 新 id 映射，供跨子图元的 change_attr.target_id / trigger_id 同步改写
-    const id_map = new Map<string, string>();
-    const renumber_children = (children?: IDoneJson[]) => {
-      children?.forEach((child) => {
-        const old_id = child.id;
-        child.id = child.id + '-' + randomString();
-        id_map.set(old_id, child.id);
-        child.binds?.forEach((bind) => {
-          bind.pel_id = child.id;
-        });
-        renumber_children(child.children);
-      });
-    };
-    renumber_children(tpl.children);
-    // 引用改写：事件 change_attr.target_id / 绑定 trigger_id 指向被重编号的图元时同步更新
-    const remap_refs = (item: IDoneJson) => {
-      item.events?.forEach((ev) => {
-        ev.change_attr?.forEach((ca) => {
-          const mapped = id_map.get(ca.target_id);
-          if (mapped) ca.target_id = mapped;
-        });
-      });
-      item.binds?.forEach((bind) => {
-        bind.triggers?.forEach((tr) => {
-          const rule = tr.rule as { trigger_id?: string };
-          if (rule.trigger_id) {
-            const mapped_trigger = id_map.get(rule.trigger_id);
-            if (mapped_trigger) rule.trigger_id = mapped_trigger;
-          }
-          tr.change_attr?.forEach((ca) => {
-            const mapped_target = id_map.get(ca.target_id);
-            if (mapped_target) ca.target_id = mapped_target;
-          });
-        });
-      });
-      item.children?.forEach(remap_refs);
-    };
-    remap_refs(tpl);
+    // 子图元重编号 + 全部引用同步（审查 M1：与粘贴共用同一实现）。
+    // 根节点一并纳入：它的 events/binds 里对子图元的引用、以及 binds.pel_id（根 id 刚被
+    // 改写）都要同步；根 id 本身保持上面已生成的值。子图元沿用「原id-随机串」的既有约定。
+    remapItemIds([tpl], (item) => (item === tpl ? tpl.id : `${item.id}-${randomString()}`));
     const done_json_combin = [...globalStore.done_json, tpl];
     globalStore.setGlobalStoreDoneJson(done_json_combin);
     globalStore.setSingleSelect(tpl.id);
@@ -908,17 +875,22 @@ const onContextMenuCopy = () => {
   ElMessage.success('复制成功');
 };
 const handlePasteData = (data: IDoneJson[]) => {
-  data.forEach((f) => {
-    f.id = f.tag + '-' + randomString();
-    if (f.type == 'sys-line') {
-      f.props.bind_anchors.val = {
-        start: null,
-        end: null
-      };
-    } else if (f.type == 'group' && f.children) {
-      f.children = handlePasteData(f.children);
-    }
-  });
+  // 审查 M1：重编号并同步全部跨图元引用（binds.pel_id / target_id / trigger_id / 动作 target）
+  remapItemIds(data);
+  // 连线不保留锚点（粘贴出的线不再连着原图元）
+  const clearAnchors = (list: IDoneJson[]) => {
+    list.forEach((f) => {
+      if (f.type == 'sys-line') {
+        f.props.bind_anchors.val = {
+          start: null,
+          end: null
+        };
+      } else if (f.type == 'group' && f.children) {
+        clearAnchors(f.children);
+      }
+    });
+  };
+  clearAnchors(data);
   return data;
 };
 /**

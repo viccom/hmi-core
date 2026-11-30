@@ -899,6 +899,79 @@ export const setItemAttrByPath = (item: IDoneJson, key: string, val: any): boole
 };
 
 /**
+ * 为一组图元重新生成 id，并同步全部跨图元引用（审查 M1，review-2026-12-01）。
+ *
+ * 用于「把一份图元复制成新的一份」的场景：粘贴、组合模板（reg-combin）展开。
+ * 此前粘贴只改 `f.id`：binds[].pel_id、事件/触发器的 target_id、trigger_id 仍指向原图元——
+ * 粘贴出来的泵不随自己的绑定变色，反而去改原泵；events/binds 的自身 id 还与原件重复。
+ *
+ * 同步范围：children 递归；binds.pel_id；events[].change_attr.target_id；
+ * events[].trigger_rule.trigger_id；events[].actions 中 setProps.target；
+ * binds[].triggers[].rule.trigger_id 与 change_attr.target_id。
+ * 同时重新生成 events / binds / triggers / change_attr 的自身 id。
+ * 引用了不在本次范围内的图元（如画布上已有的）保持原样。
+ *
+ * 就地修改并返回同一数组——调用方负责传入克隆。
+ *
+ * @param items 待重编号的图元
+ * @param idOf 新 id 生成器，缺省 `<tag>-<随机串>`（粘贴的既有约定）
+ */
+export const remapItemIds = (items: IDoneJson[], idOf?: (item: IDoneJson, oldId: string) => string): IDoneJson[] => {
+  const idMap = new Map<string, string>();
+  const newId = idOf ?? ((item) => `${item.tag ?? 'item'}-${randomString()}`);
+  const renumber = (list?: IDoneJson[]) => {
+    list?.forEach((item) => {
+      const oldId = item.id;
+      item.id = newId(item, oldId);
+      idMap.set(oldId, item.id);
+      item.events?.forEach((ev) => {
+        ev.id = randomString();
+        ev.change_attr?.forEach((ca) => {
+          ca.id = randomString();
+        });
+      });
+      item.binds?.forEach((bind) => {
+        bind.id = randomString();
+        bind.pel_id = item.id;
+        bind.triggers?.forEach((tr) => {
+          tr.id = randomString();
+          tr.change_attr?.forEach((ca) => {
+            ca.id = randomString();
+          });
+        });
+      });
+      renumber(item.children);
+    });
+  };
+  renumber(items);
+  const mapped = (id: string | undefined): string | undefined => (id ? (idMap.get(id) ?? id) : id);
+  const remapRefs = (list?: IDoneJson[]) => {
+    list?.forEach((item) => {
+      item.events?.forEach((ev) => {
+        ev.change_attr?.forEach((ca) => {
+          ca.target_id = mapped(ca.target_id) ?? ca.target_id;
+        });
+        if (ev.trigger_rule?.trigger_id) ev.trigger_rule.trigger_id = mapped(ev.trigger_rule.trigger_id);
+        ev.actions?.forEach((a) => {
+          if (a.type === 'setProps' && a.target) a.target = mapped(a.target) ?? a.target;
+        });
+      });
+      item.binds?.forEach((bind) =>
+        bind.triggers?.forEach((tr) => {
+          if (tr.rule.trigger_id) tr.rule.trigger_id = mapped(tr.rule.trigger_id);
+          tr.change_attr?.forEach((ca) => {
+            ca.target_id = mapped(ca.target_id) ?? ca.target_id;
+          });
+        })
+      );
+      remapRefs(item.children);
+    });
+  };
+  remapRefs(items);
+  return items;
+};
+
+/**
  * 设置图形属性
  * @param id
  * @param key
