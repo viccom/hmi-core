@@ -39,6 +39,7 @@ export declare const cancelGroup: (selected_item: IDoneJson, canvas_dom: HTMLEle
     y_mirror?: boolean;
     alt_move?: boolean;
     _original_binfo?: IDoneJsonBinfo;
+    animations?: import('../../..').IAnimation[];
 }[];
 export declare const svgToSymbol: (svgStr: string, id: string) => {
     symbol_str: string;

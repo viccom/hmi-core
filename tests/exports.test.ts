@@ -34,6 +34,12 @@ describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
     expect(typeof (core as Record<string, unknown>).runPenActions).toBe('function')
   })
 
+  it('帧动画引擎导出存在（B2 新增，章程 C3 登记）', () => {
+    for (const name of ['AnimationRunner', 'easing', 'findFrame', 'interpolateState']) {
+      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
+    }
+  })
+
   it('leftAsideStore 具备 registerConfig + config（注册通道契约）', () => {
     const store = (core as Record<string, any>).leftAsideStore
     expect(typeof store.registerConfig).toBe('function')
@@ -92,6 +98,9 @@ import type {
   IPenAction,
   ActionContext,
   ActionExecutionResult,
+  IAnimation,
+  IAnimationFrame,
+  AnimatableState,
 } from '../src/index'
 
 export type AssertAll = [
@@ -109,6 +118,7 @@ export type AssertAll = [
   IEventFlowFormalParameter, IDoneJsonBindTrigger,
   AttrChangeContext, CustomCodeRunner, PageEventResult,
   IPenAction, ActionContext, ActionExecutionResult,
+  IAnimation, IAnimationFrame, AnimatableState,
 ]
 
 // 语义断言：IDoneJsonPort 形状对齐 maotu（审查 B3 回归）

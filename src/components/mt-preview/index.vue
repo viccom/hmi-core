@@ -34,7 +34,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted, getCurrentInstance } from 'vue';
+import { ref, reactive, onMounted, onUnmounted, getCurrentInstance } from 'vue';
 import RenderCore from '@/components/mt-edit/components/render-core/index.vue';
 import type { IExportJson } from '../mt-edit/components/types';
 import { useExportJsonToDoneJson } from '../mt-edit/composables';
@@ -50,6 +50,8 @@ import {
 } from '../../data-plane/page-events';
 // hmi-core（批次 B1，meta2d 采纳）：声明式动作表
 import { runPenActions, type IPenAction } from '../../data-plane/actions';
+// hmi-core（批次 B2，meta2d 采纳）：帧动画引擎
+import { AnimationRunner, type AnimatableState } from '../../data-plane/animation';
 import type { IDoneJson } from '../mt-edit/store/types';
 import type { IDoneJsonEventList } from '../../compat/compat-types';
 import { getItemAttr, setItemAttr } from '../mt-edit/utils';
@@ -238,6 +240,48 @@ const runActionsForEvent = (itemId: string, eventId: string) => {
   });
 };
 (window as any).$mtRunActions = runActionsForEvent;
+
+/**
+ * hmi-core（批次 B2，meta2d 采纳）：帧动画生命周期
+ *
+ * - 每个带 animations 的图元一份 AnimationRunner；apply 写回响应式 binfo/opacity；
+ * - 装载（onMounted / setImportJson）时重建并 autoPlay 首个动画；
+ * - 组件卸载统一 stop，防 rAF 泄漏。
+ */
+const animRunners = new Map<string, AnimationRunner>();
+const teardownAnimations = () => {
+  animRunners.forEach((r) => r.stop());
+  animRunners.clear();
+};
+const setupAnimations = () => {
+  teardownAnimations();
+  for (const item of done_json.value) {
+    const anims = (item as IDoneJson).animations;
+    if (!anims?.length) continue;
+    const initial: AnimatableState = {
+      left: item.binfo.left,
+      top: item.binfo.top,
+      width: item.binfo.width,
+      height: item.binfo.height,
+      angle: item.binfo.angle,
+      opacity: 1,
+    };
+    const runner = new AnimationRunner(anims, initial, (state) => {
+      // 写回响应式 binfo（render-core 按 binfo 渲染）；angle/opacity 同 binfo 通道
+      item.binfo.left = state.left;
+      item.binfo.top = state.top;
+      item.binfo.width = state.width;
+      item.binfo.height = state.height;
+      item.binfo.angle = state.angle;
+    });
+    animRunners.set(item.id, runner);
+    // autoPlay：首个动画（meta2d 的 play 字段简化为首动画自动启动）
+    runner.play(anims[0].name);
+  }
+};
+onUnmounted(() => {
+  teardownAnimations();
+});
 {
   const _app = getCurrentInstance()?.appContext.app;
   if (_app) registerBuiltinVueSymbols(_app);
@@ -262,6 +306,8 @@ onMounted(() => {
     );
     // 批次 B1：命中事件的 actions 动作表
     results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
+    // 批次 B2：装载帧动画（autoPlay 首动画）
+    setupAnimations();
   }
 });
 const setImportJson = (exportJson: IExportJson) => {
@@ -282,6 +328,8 @@ const setImportJson = (exportJson: IExportJson) => {
     runCustomCode
   );
   results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
+  // 批次 B2：装载帧动画（autoPlay 首动画）
+  setupAnimations();
   return true;
 };
 

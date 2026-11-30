@@ -136,6 +136,11 @@ export interface IDoneJson {
     alt_move?: boolean;
     /** 组合图元：组合前的精确绝对像素 binfo（取消组合反算用） */
     _original_binfo?: IDoneJsonBinfo;
+    /**
+     * 帧动画（hmi-core 扩展，meta2d 采纳）：Animation[]；只插值 binfo + opacity，
+     * 与绑定数据面（props）互不干扰。可选字段，旧画面 JSON 无此字段照常工作。
+     */
+    animations?: import('../../../data-plane/animation').IAnimation[];
 }
 export interface IDoneJsonBinfo {
     left: number;

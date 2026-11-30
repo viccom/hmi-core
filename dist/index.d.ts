@@ -13,3 +13,5 @@ export { dispatchMountedEvents, dispatchPageEvents, matchMountedEvent, matchPage
 export type { AttrChangeContext, CustomCodeRunner, PageEventResult, } from './data-plane/page-events';
 export { runPenActions } from './data-plane/actions';
 export type { IPenAction, ActionContext, ActionExecutionResult } from './data-plane/actions';
+export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
+export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';

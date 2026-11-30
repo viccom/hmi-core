@@ -100,3 +100,14 @@
 
 **边界**：内核不做 IO 与导航——window.open/路由跳转/弹窗由宿主消费 onAction 实现。
 **验证**：typecheck 0 / test 75 passed（新增 actions 9 项 + exports 登记）/ build + 产物门禁全过。
+
+## meta2d 采纳批次 B2（2026-11-30，帧动画）
+
+| # | 文件 | 改动 | 来源条目 |
+|---|---|---|---|
+| M-11 | `data-plane/animation.ts`（新增） | `IAnimation{name,cycle,next,frames[]}` / `IAnimationFrame{properties,transitional,duration,timing_function}` 数据结构；`easing`（linear/easeIn/easeOut/easeInOut，meta2d 声明未实现此处补齐）；`findFrame` 帧推进状态机；`interpolateState` 属性差分插值；`AnimationRunner` rAF 执行器（cycle 计次 / next 链式 / 播完恢复 initial / stop 防泄漏） | meta2d Animation/Frame（models/pen/pen.ts:234-255）设计参考 |
+| M-12 | `store/types.ts` | `IDoneJson.animations?` 可选字段 | 配套 |
+| M-13 | `mt-preview/index.vue` | 动画生命周期：装载（onMounted/setImportJson）时按图元建 runner 并 autoPlay 首动画；onUnmounted 统一 stop；apply 写回响应式 binfo | 配套 |
+
+**约束**：只插值 binfo（left/top/width/height/angle），不碰 props——props 归绑定数据面，避免动画与数据直写互相覆盖（计划文档批次 B2 风险条目）。
+**验证**：typecheck 0 / test 88 passed（新增 animation 12 项 + exports 登记）/ build + 产物门禁全过。
