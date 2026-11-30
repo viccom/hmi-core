@@ -49,7 +49,7 @@ import {
   type AttrChangeContext
 } from '../../data-plane/page-events';
 // hmi-core（批次 B1，meta2d 采纳）：声明式动作表
-import { runPenActions, type IPenAction } from '../../data-plane/actions';
+import { runPenActions, ActionTimerRegistry, type IPenAction } from '../../data-plane/actions';
 // hmi-core（批次 B2，meta2d 采纳）：帧动画引擎
 import { AnimationRunner, type AnimatableState } from '../../data-plane/animation';
 import type { IDoneJson } from '../mt-edit/store/types';
@@ -152,6 +152,7 @@ const dispatchPageActions = (eventList: IDoneJsonEventList[], eventId: string) =
   if (!event?.actions?.length) return;
   runPenActions(event.actions, {
     doneJson: done_json.value as unknown as IDoneJson[],
+    timers: actionTimers,
     emit: (type, payload) => {
       if (type === 'onAction') emits('onAction', payload);
     },
@@ -225,6 +226,7 @@ const runActionsForEvent = (itemId: string, eventId: string) => {
   runPenActions(event.actions, {
     doneJson: done_json.value as unknown as IDoneJson[],
     item: item as IDoneJson | undefined,
+    timers: actionTimers,
     emit: (type, payload) => {
       if (type === 'onAction') emits('onAction', payload);
     },
@@ -248,6 +250,8 @@ const runActionsForEvent = (itemId: string, eventId: string) => {
  * - 装载（onMounted / setImportJson）时重建并 autoPlay 首个动画；
  * - 组件卸载统一 stop，防 rAF 泄漏。
  */
+/** E1：动作表定时器注册表（组件卸载 dispose，防泄漏） */
+const actionTimers = new ActionTimerRegistry();
 const animRunners = new Map<string, AnimationRunner>();
 const teardownAnimations = () => {
   animRunners.forEach((r) => r.stop());
@@ -281,6 +285,7 @@ const setupAnimations = () => {
 };
 onUnmounted(() => {
   teardownAnimations();
+  actionTimers.dispose();
 });
 {
   const _app = getCurrentInstance()?.appContext.app;

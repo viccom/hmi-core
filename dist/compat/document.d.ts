@@ -18,6 +18,7 @@ export interface RegisteredConfig {
  * 与 0.3.1 一致的部分：按 tag 查注册项 → 用注册 props 默认值补齐 → 导入值覆盖。
  * 与 0.6.x 一致的部分：group 类型免注册透传；返回 eventList/previewSign/eventFlow。
  * 有意修正（D-1）：未注册属性不再静默丢弃，而是以 `{title:key, type:'input', val:导入值}` 兜底。
+ * 批次 E2：model 图元的 model_json 子画面同样归一化（宽容解析两种形态，深度上限 1）。
  */
 export declare function normalizeDocument(doc: BaseIExportJson & {
     eventList?: unknown[];

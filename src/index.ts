@@ -69,8 +69,8 @@ export type {
   PageEventResult,
 } from './data-plane/page-events';
 // 声明式动作表（批次 B1，meta2d 采纳）：宿主经 MtPreview 的 onAction 事件消费上抛动作
-export { runPenActions } from './data-plane/actions';
-export type { IPenAction, ActionContext, ActionExecutionResult } from './data-plane/actions';
+export { runPenActions, ActionTimerRegistry } from './data-plane/actions';
+export type { IPenAction, ITimerPayload, ActionContext, ActionExecutionResult } from './data-plane/actions';
 // 帧动画引擎（批次 B2，meta2d 采纳）：IAnimation/IAnimationFrame 数据结构 + AnimationRunner 执行器
 export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
 export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';

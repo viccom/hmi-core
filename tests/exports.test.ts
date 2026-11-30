@@ -96,6 +96,7 @@ import type {
   CustomCodeRunner,
   PageEventResult,
   IPenAction,
+  ITimerPayload,
   ActionContext,
   ActionExecutionResult,
   IAnimation,
@@ -117,7 +118,7 @@ export type AssertAll = [
   IContextMenu, CacheBoundingBox, AdsorbPointType,
   IEventFlowFormalParameter, IDoneJsonBindTrigger,
   AttrChangeContext, CustomCodeRunner, PageEventResult,
-  IPenAction, ActionContext, ActionExecutionResult,
+  IPenAction, ITimerPayload, ActionContext, ActionExecutionResult,
   IAnimation, IAnimationFrame, AnimatableState,
 ]
 

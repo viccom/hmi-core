@@ -111,3 +111,17 @@
 
 **约束**：只插值 binfo（left/top/width/height/angle），不碰 props——props 归绑定数据面，避免动画与数据直写互相覆盖（计划文档批次 B2 风险条目）。
 **验证**：typecheck 0 / test 88 passed（新增 animation 12 项 + exports 登记）/ build + 产物门禁全过。
+
+## meta2d 采纳批次 E（2026-11-30，timer 动作 + model 嵌套图纸）
+
+| # | 文件 | 改动 | 来源条目 |
+|---|---|---|---|
+| E-1 | `data-plane/actions.ts` | `timer`/`clearTimer` 动作（`ITimerPayload{interval,mode,actions}`；interval 循环 / timeout 单次自动注销；`ActionTimerRegistry` 按 sign 互斥，宿主持有、卸载 dispose） | maotu 事件流 timer/clear-timer 节点（l6 §4）修正版：D-8 全局单槽互踩→按 sign 注册表；D-10 递归参数错位→直接复跑动作序列不复用递归流程；子序列内 timer 忽略防成环 |
+| E-2 | `mt-preview/index.vue` | `actionTimers` 注册表接线（图元/页级动作通道）；onUnmounted dispose | 配套 |
+| E-3 | `compat/document.ts` | `model_json` 子画面归一化（宽容解析 `{canvasCfg?,json}` / 裸数组两形态；深度上限 1：内层 model 数据保留不展开）；顶层/子画面共用 `normalizeItems` | 四层兼容第 2 层缺口（A6）关闭 |
+| E-4 | `components/model-render/index.vue`（新增）+ `render-item/index.vue` | model 渲染分支：子画面 RenderCore 缩放映射到图元 binfo 区域（X/Y 各自拉伸），overflow 裁剪 | meta2d vector bbox→penRect 映射思路 |
+| E-5 | `src/index.ts` | 导出 `ActionTimerRegistry` / `ITimerPayload` | 章程 C3 |
+
+**验证**：typecheck 0 / test 100 passed（新增 timer 7 + model 5 + exports 登记）/ build + 产物门禁全过（见下）。
+**事件流最终形态**：触发器门控 + 动作表（8 种）+ timeout + timer/clearTimer 全部就位——
+maotu 事件流的运行时能力以声明式 JSON 全覆盖；x6 编排 UI 永久不做（实测零需求）。

@@ -48,6 +48,8 @@
       @set-intention="(val) => emits('setIntention', val)"
       @line-mouse-up="emits('lineMouseUp')"
     ></line-render>
+    <!-- 批次 E2：model 嵌套图纸（子画面缩放映射；深度上限 1） -->
+    <model-render v-else-if="item_json.type === 'model'" :item-json="item_json"></model-render>
   </div>
 </template>
 <script setup lang="ts">
@@ -62,6 +64,8 @@ import GroupRender from '@/components/mt-edit/components/group-render/index.vue'
 import { prosToVBind } from '@/components/mt-edit/utils';
 import LineRender from '@/components/mt-edit/components/line-render/index.vue';
 import CustomSvgRender from '@/components/mt-edit/components/custom-svg-render/index.vue';
+// 批次 E2：model 嵌套图纸渲染
+import ModelRender from '@/components/mt-edit/components/model-render/index.vue';
 import { computed } from 'vue';
 type RenderItemProps = {
   itemJson: IDoneJson;

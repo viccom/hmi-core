@@ -37,34 +37,49 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-/**
- * 导入归一化：把保存态（props 为平面值）还原为运行时态（props.<key>.val 描述符）。
- *
- * 与 0.3.1 一致的部分：按 tag 查注册项 → 用注册 props 默认值补齐 → 导入值覆盖。
- * 与 0.6.x 一致的部分：group 类型免注册透传；返回 eventList/previewSign/eventFlow。
- * 有意修正（D-1）：未注册属性不再静默丢弃，而是以 `{title:key, type:'input', val:导入值}` 兜底。
- */
-export function normalizeDocument(
-  doc: BaseIExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
-  registry: RegisteredConfig,
-  warn: (message: string) => void = () => {},
-): NormalizeResult {
-  const initConfigs: ILeftAsideConfigItem[] = []
-  for (const items of registry.config.values()) {
-    if (items.length > 0) initConfigs.push(...items)
+/** E2：子画面 items 归一化（model 图元的 model_json）。depth≥1 时不再展开内层 model。 */
+function normalizeModelJson(
+  modelJson: unknown,
+  initConfigs: ILeftAsideConfigItem[],
+  warn: (message: string) => void,
+  depth: number,
+): { canvasCfg?: { width: number; height: number }; json: IDoneJson[] } {
+  // 宽容解析：{canvasCfg?, json:[]} 或直接 items[]
+  const raw = (Array.isArray(modelJson) ? { json: modelJson } : (modelJson ?? {})) as {
+    canvasCfg?: { width: number; height: number }
+    json?: unknown[]
   }
+  const items = Array.isArray(raw.json) ? raw.json : []
+  if (depth >= 1) {
+    // 深度上限：内层 model_json 原样保留（数据不破坏），展开终止
+    return { canvasCfg: raw.canvasCfg, json: clone(items) as IDoneJson[] }
+  }
+  return {
+    canvasCfg: raw.canvasCfg,
+    json: normalizeItems(items as Record<string, unknown>[], initConfigs, warn, depth + 1),
+  }
+}
 
-  // 对齐 maotu Jr() 语义：不做运行时态探测，按 tag 逐图元处理。
-  // （此前的 isRuntimeDoc 启发式是让探针通过的权宜——maotu 无此概念，见审查 §3 M1。）
-  const importDoneJson = doc.json.map((item) => {
-    const raw = item as unknown as Record<string, unknown>
+/** 逐图元归一化（顶层与 model 子画面共用） */
+function normalizeItems(
+  items: Record<string, unknown>[],
+  initConfigs: ILeftAsideConfigItem[],
+  warn: (message: string) => void,
+  depth = 0,
+): IDoneJson[] {
+  return items.map((raw) => {
     const tag = raw.tag as string | undefined
     const registered = initConfigs.find((entry) => entry?.id === tag)
 
     if (!registered && tag !== 'group') {
       warn(`未找到 tag(${tag}) 的注册项，按原样透传`)
       // 对齐 maotu：浅展开（props/binds/events 与输入共享引用），不 clone
-      return { ...(raw as object) } as unknown as IDoneJson
+      const passthrough = { ...(raw as object) } as Record<string, unknown>
+      // E2：model 图元的子画面仍需规整（即使 tag 未注册）
+      if (raw.type === 'model') {
+        passthrough.model_json = normalizeModelJson(raw.model_json, initConfigs, warn, depth)
+      }
+      return passthrough as unknown as IDoneJson
     }
 
     let props: ILeftAsideConfigItemPublicProps = {}
@@ -83,8 +98,36 @@ export function normalizeDocument(
     }
 
     const symbol = registered?.symbol
-    return { ...raw, props, symbol } as unknown as IDoneJson
-  }) as IDoneJson[]
+    const out = { ...raw, props, symbol } as Record<string, unknown>
+    // E2：model 图元的子画面归一化（深度上限 1 由 normalizeModelJson 保证）
+    if (raw.type === 'model') {
+      out.model_json = normalizeModelJson(raw.model_json, initConfigs, warn, depth)
+    }
+    return out as unknown as IDoneJson
+  })
+}
+
+/**
+ * 导入归一化：把保存态（props 为平面值）还原为运行时态（props.<key>.val 描述符）。
+ *
+ * 与 0.3.1 一致的部分：按 tag 查注册项 → 用注册 props 默认值补齐 → 导入值覆盖。
+ * 与 0.6.x 一致的部分：group 类型免注册透传；返回 eventList/previewSign/eventFlow。
+ * 有意修正（D-1）：未注册属性不再静默丢弃，而是以 `{title:key, type:'input', val:导入值}` 兜底。
+ * 批次 E2：model 图元的 model_json 子画面同样归一化（宽容解析两种形态，深度上限 1）。
+ */
+export function normalizeDocument(
+  doc: BaseIExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
+  registry: RegisteredConfig,
+  warn: (message: string) => void = () => {},
+): NormalizeResult {
+  const initConfigs: ILeftAsideConfigItem[] = []
+  for (const items of registry.config.values()) {
+    if (items.length > 0) initConfigs.push(...items)
+  }
+
+  // 对齐 maotu Jr() 语义：不做运行时态探测，按 tag 逐图元处理。
+  // （此前的 isRuntimeDoc 启发式是让探针通过的权宜——maotu 无此概念，见审查 §3 M1。）
+  const importDoneJson = normalizeItems(doc.json as unknown as Record<string, unknown>[], initConfigs, warn)
 
   return {
     canvasCfg: doc.canvasCfg,
