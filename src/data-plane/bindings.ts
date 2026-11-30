@@ -15,13 +15,30 @@
  */
 import type { CompareOperator, IDoneJson, IDoneJsonBindList } from '../compat/compat-types'
 
+/**
+ * 路径段黑名单（审查 H1，review-2026-12-01）
+ *
+ * 路径全部来自画面 JSON（bind_attr / change_attr.target_attr / 动作 setProps.key），
+ * 而后端写画面接口不校验内容——属不完全可信输入。`__proto__` 段会让写入落到
+ * Object.prototype 上（全站对象被污染）；`constructor`/`prototype` 是同类入口。
+ */
+const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/** 路径含禁止段则拒绝（空路径同样拒绝） */
+export function isSafePath(path: string): boolean {
+  if (!path) return false
+  return !path.split('.').some((part) => FORBIDDEN_SEGMENTS.has(part))
+}
+
 /** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
 export function readPath(obj: unknown, path: string): unknown {
-  if (!path) return undefined
+  if (!isSafePath(path)) return undefined
   const parts = path.split('.')
   let cur: unknown = obj
   for (const part of parts) {
     if (cur == null || typeof cur !== 'object') return undefined
+    // 只读自有属性：不沿原型链取值（如 toString / 被污染的键）
+    if (!Object.prototype.hasOwnProperty.call(cur, part)) return undefined
     cur = (cur as Record<string, unknown>)[part]
   }
   return cur
@@ -29,7 +46,7 @@ export function readPath(obj: unknown, path: string): unknown {
 
 /** 按点分路径写值；返回是否成功 */
 export function writePath(obj: unknown, path: string, value: unknown): boolean {
-  if (!path) return false
+  if (!isSafePath(path)) return false
   const parts = path.split('.')
   let cur: unknown = obj
   for (let i = 0; i < parts.length - 1; i++) {

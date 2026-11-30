@@ -7,7 +7,7 @@ import type {
 } from '../store/types';
 import { useUpdateSysLine } from '@/components/mt-edit/composables/sys-line';
 // hmi-core：比较语义统一到 data-plane（9 操作符），避免 utils 与 bindings 两套实现漂移
-import { compare } from '@/data-plane/bindings';
+import { compare, isSafePath } from '@/data-plane/bindings';
 export const createGroupInfo = (
   selected_items: IDoneJson[],
   canvas_dom: HTMLElement,
@@ -793,11 +793,14 @@ export const handleAlign = (
  * @returns 命中返回值；未命中返回 undefined
  */
 export const getObjValByKey = <T = unknown>(obj: unknown, key: string): T | undefined => {
-  if (!key) return undefined;
+  // 审查 H1：拒绝原型链段（画面 JSON 可控的路径）
+  if (!isSafePath(key)) return undefined;
   const parts = key.split('.');
   let cur: unknown = obj;
   for (const part of parts) {
     if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+    // 只读自有属性，不沿原型链取值
+    if (!Object.prototype.hasOwnProperty.call(cur, part)) return undefined;
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur as T | undefined;
@@ -877,7 +880,8 @@ export const getCanSetPropsById = (
  * @returns 是否写入成功
  */
 export const setItemAttrByPath = (item: IDoneJson, key: string, val: any): boolean => {
-  if (!key) return false;
+  // 审查 H1：拒绝原型链段（画面 JSON 可控的路径）
+  if (!isSafePath(key)) return false;
   const parts = key.split('.');
   let cur: Record<string, any> = item as unknown as Record<string, any>;
   for (let i = 0; i < parts.length - 1; i++) {
