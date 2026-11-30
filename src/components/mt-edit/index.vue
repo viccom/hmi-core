@@ -110,6 +110,7 @@ import HeaderPanel from '@/components/mt-edit/components/layout/header-panel/ind
 import LeftAside from '@/components/mt-edit/components/layout/left-aside/index.vue';
 import MainPanel from '@/components/mt-edit/components/layout/main-panel/index.vue';
 import RightAside from '@/components/mt-edit/components/layout/right-aside/index.vue';
+import { registerBuiltinVueSymbols } from '@/components/custom-components/register';
 import FooterPanel from '@/components/mt-edit/components/layout/footer-panel/index.vue';
 import { leftAsideStore } from '@/components/mt-edit/store/left-aside';
 import {
@@ -124,7 +125,7 @@ import {
   ElMessage
 } from 'element-plus';
 import { globalStore } from '@/components/mt-edit/store/global';
-import { computed, reactive, ref, useSlots } from 'vue';
+import { computed, reactive, ref, useSlots, getCurrentInstance } from 'vue';
 import DoneTree from '@/components/mt-edit/components/done-tree/index.vue';
 import { cacheStore } from './store/cache';
 import ExportJson from '@/components/mt-edit/components/export-json/index.vue';
@@ -149,6 +150,10 @@ export interface IDeviceInfo {
   label: string;
   value: string;
   children?: IDeviceInfo[];
+}
+{
+  const _app = getCurrentInstance()?.appContext.app;
+  if (_app) registerBuiltinVueSymbols(_app);
 }
 const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   useThumbnail: false,

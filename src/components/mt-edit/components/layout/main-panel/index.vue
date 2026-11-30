@@ -264,7 +264,11 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
     props: deep_find_cfg.props,
     tag: deep_find_cfg.id,
     common_animations: deep_find_cfg.common_animations,
-    events: []
+    // 对齐 maotu 0.6.x：注册项预设的 events/ports/alt_move 必须随拖入保留
+    // （否则 nav-button 的默认 click→nav 事件模板丢失，按钮保存后不可跳转）
+    events: (deep_find_cfg as unknown as { events?: IDoneJson['events'] }).events ?? [],
+    ports: (deep_find_cfg as unknown as { ports?: IDoneJson['ports'] }).ports ?? [],
+    alt_move: (deep_find_cfg as unknown as { alt_move?: boolean }).alt_move
   };
   if (deep_find_cfg.type === 'svg') {
     create_item.symbol = deep_find_cfg.symbol;
@@ -287,10 +291,13 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
     tpl.binfo = { ...tpl.binfo, left: drop_left, top: drop_top };
     tpl.active = true;
     tpl.hide = false;
+    // 旧 id → 新 id 映射，供跨子图元的 change_attr.target_id / trigger_id 同步改写
+    const id_map = new Map<string, string>();
     const renumber_children = (children?: IDoneJson[]) => {
       children?.forEach((child) => {
+        const old_id = child.id;
         child.id = child.id + '-' + randomString();
-        // 组合内绑定的 pel_id 跟随图元 id 重编号
+        id_map.set(old_id, child.id);
         child.binds?.forEach((bind) => {
           bind.pel_id = child.id;
         });
@@ -298,6 +305,30 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
       });
     };
     renumber_children(tpl.children);
+    // 引用改写：事件 change_attr.target_id / 绑定 trigger_id 指向被重编号的图元时同步更新
+    const remap_refs = (item: IDoneJson) => {
+      item.events?.forEach((ev) => {
+        ev.change_attr?.forEach((ca) => {
+          const mapped = id_map.get(ca.target_id);
+          if (mapped) ca.target_id = mapped;
+        });
+      });
+      item.binds?.forEach((bind) => {
+        bind.triggers?.forEach((tr) => {
+          const rule = tr.rule as { trigger_id?: string };
+          if (rule.trigger_id) {
+            const mapped_trigger = id_map.get(rule.trigger_id);
+            if (mapped_trigger) rule.trigger_id = mapped_trigger;
+          }
+          tr.change_attr?.forEach((ca) => {
+            const mapped_target = id_map.get(ca.target_id);
+            if (mapped_target) ca.target_id = mapped_target;
+          });
+        });
+      });
+      item.children?.forEach(remap_refs);
+    };
+    remap_refs(tpl);
     const done_json_combin = [...globalStore.done_json, tpl];
     globalStore.setGlobalStoreDoneJson(done_json_combin);
     globalStore.setSingleSelect(tpl.id);

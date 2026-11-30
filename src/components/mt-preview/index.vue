@@ -34,7 +34,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, getCurrentInstance } from 'vue';
 import RenderCore from '@/components/mt-edit/components/render-core/index.vue';
 import type { IExportJson } from '../mt-edit/components/types';
 import { useExportJsonToDoneJson } from '../mt-edit/composables';
@@ -48,12 +48,14 @@ import { getItemAttr, setItemAttr } from '../mt-edit/utils';
 import { compare } from '../../data-plane/bindings';
 import { ElScrollbar, ElMessage, ElMessageBox } from 'element-plus';
 import DragCanvas from '@/components/mt-edit/components/drag-canvas/index.vue';
+import { registerBuiltinVueSymbols } from '@/components/custom-components/register';
 type MtPreviewProps = {
   exportJson?: IExportJson;
   canZoom?: boolean;
   canDrag?: boolean;
   showPopover?: boolean;
 };
+
 const mtPreviewProps = withDefaults(defineProps<MtPreviewProps>(), {
   canDrag: true,
   canZoom: true,
@@ -152,6 +154,10 @@ const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
 (window as any).$previewCompareVal = (val1: unknown, operator: string, val2: unknown) => compare(val1, operator, val2);
 (window as any).$mtEventCallBack = (type: string, item_id: string, ...args: any[]) =>
   emits('onEventCallBack', type, item_id, ...args);
+{
+  const _app = getCurrentInstance()?.appContext.app;
+  if (_app) registerBuiltinVueSymbols(_app);
+}
 onMounted(() => {
   if (mtPreviewProps.exportJson) {
     // hmi-core：统一走扩展归一化层
