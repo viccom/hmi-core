@@ -133,10 +133,11 @@ describe('A1 历史栈：delta 语义', () => {
       if (!s) break
       state = s
     }
-    // 影子与返回状态一致：再 addHistory 不产生错误 delta
+    // 影子与返回状态一致：无变化的 addHistory 不产生步骤（审查 M5a）
+    const lenBefore = cacheStore.history.length
     await cacheStore.addHistory(state.map((f) => ({ ...f })))
     await nextTick()
-    expect(cacheStore.history[cacheStore.history.length - 1].changes).toHaveLength(0)
+    expect(cacheStore.history).toHaveLength(lenBefore)
   })
 
   it('reset 重置整个栈（导入场景，替代旧 history[0] 直改）', async () => {
@@ -154,15 +155,90 @@ describe('A1 历史栈：delta 语义', () => {
     expect(cacheStore.undo()![0].binfo.left).toBe(9)
   })
 
-  it('无变化的 addHistory 产生空 delta（幂等，不撑栈）', async () => {
+  it('无变化的 addHistory 不记步（审查 M5a：此前留一个空步，让第一次 undo 等于没撤）', async () => {
     cacheStore.reset([item('a', 1)])
     await nextTick()
     await cacheStore.addHistory([item('a', 1)])
     await nextTick()
+    expect(cacheStore.history).toHaveLength(0)
+    expect(cacheStore.historyIndex).toBe(0)
+    expect(cacheStore.undo()).toBeUndefined()
+  })
+
+  it('同一 tick 多次 addHistory 合并为一步（多个 @change 同时触发的真实形态）', async () => {
+    cacheStore.reset([item('a', 1)])
+    await nextTick()
+    const doc = [item('a', 5)]
+    cacheStore.addHistory(doc)
+    cacheStore.addHistory(doc)
+    cacheStore.addHistory(doc)
+    await nextTick()
+    await nextTick()
     expect(cacheStore.history).toHaveLength(1)
-    expect(cacheStore.history[0].changes).toHaveLength(0)
-    // 空delta 的 undo 恢复出相同状态
-    const s = cacheStore.undo()!
-    expect(s[0].binfo.left).toBe(1)
+    const afterUndo = cacheStore.undo()!
+    expect(afterUndo[0].binfo.left).toBe(1) // 撤销一次即生效
+  })
+
+  it('仅改变选中态（active）不记步', async () => {
+    cacheStore.reset([item('a', 1)])
+    await nextTick()
+    const sel = [item('a', 1)]
+    sel[0].active = true
+    cacheStore.addHistory(sel)
+    await nextTick()
+    await nextTick()
+    expect(cacheStore.history).toHaveLength(0)
+    expect(cacheStore.getCurrentState()[0].active).toBe(false)
+  })
+
+  it('撤销/重做不会把旧的选中态带回来（active 不进 delta）', async () => {
+    cacheStore.reset([item('a', 1)])
+    await nextTick()
+    // 选中 + 移动：快照里 active=true
+    const moved = [item('a', 5)]
+    moved[0].active = true
+    cacheStore.addHistory(moved)
+    await nextTick()
+    await nextTick()
+    // 取消选中后再改一次
+    const moved2 = [item('a', 9)]
+    moved2[0].active = false
+    cacheStore.addHistory(moved2)
+    await nextTick()
+    await nextTick()
+    expect(cacheStore.history).toHaveLength(2)
+    const undone = cacheStore.undo()!
+    expect(undone[0].binfo.left).toBe(5)
+    expect(undone[0].active).toBe(false) // 快照时 active=true，但不随 undo 恢复
+    const redone = cacheStore.redo()!
+    expect(redone[0].binfo.left).toBe(9)
+    expect(redone[0].active).toBe(false)
+  })
+
+  it('同 tick 内 addHistory 后立即 undo：撤销的就是这次编辑（调用点不 await 也不会错位到上一步）', () => {
+    cacheStore.reset([item('a', 1)])
+    cacheStore.addHistory([item('a', 5)]) // 尚未 flush
+    const state = cacheStore.undo()
+    expect(state![0].binfo.left).toBe(1)
+    expect(cacheStore.redo()![0].binfo.left).toBe(5)
+  })
+
+  it('reset 丢弃同 tick 内尚未落盘的 addHistory（导入后不会留下指向旧文档的步骤）', async () => {
+    cacheStore.reset([item('a', 1)])
+    cacheStore.addHistory([item('a', 5)]) // 尚未 flush
+    cacheStore.reset([item('x', 9)]) // 同 tick 内载入新文档
+    await nextTick()
+    await nextTick()
+    expect(cacheStore.history).toHaveLength(0)
+    expect(cacheStore.undo()).toBeUndefined()
+  })
+
+  it('仅顺序变化仍然记步（moveTop/拖拽重排）', async () => {
+    cacheStore.reset([item('a', 1), item('b', 2)])
+    await nextTick()
+    cacheStore.addHistory([item('b', 2), item('a', 1)])
+    await nextTick()
+    await nextTick()
+    expect(cacheStore.history).toHaveLength(1)
   })
 })
