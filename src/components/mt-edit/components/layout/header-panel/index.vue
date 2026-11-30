@@ -229,7 +229,7 @@
             <svg-analysis name="help"></svg-analysis>
           </el-icon>
         </el-button>
-        <el-button text circle size="small" @click="toggle">
+        <el-button v-if="headerPanelProps.useFullScreen" text circle size="small" @click="toggle">
           <el-icon title="全屏" :size="20">
             <svg-analysis :name="isFullscreen ? 'exit-full-screen' : 'full-screen'"></svg-analysis>
           </el-icon>
@@ -241,7 +241,7 @@
           </el-icon>
         </el-button>
         <el-divider direction="vertical"></el-divider>
-        <el-button text circle size="small" class="mr-10px">
+        <el-button v-if="headerPanelProps.useThemeToggle" text circle size="small" class="mr-10px">
           <el-icon
             :title="isDark ? '切换到日间模式' : '切换到夜间模式'"
             :size="20"
@@ -282,11 +282,17 @@ type HeaderPanelProps = {
   redoEnabled: boolean;
   realTimeData: IRealTimeData;
   useThumbnail?: boolean;
+  /** hmi-core（审查 H3）：隐藏自带主题切换（hmi-studio 传 false 防双主题源） */
+  useThemeToggle?: boolean;
+  /** hmi-core（审查 H3）：隐藏自带全屏按钮 */
+  useFullScreen?: boolean;
 };
 const headerPanelProps = withDefaults(defineProps<HeaderPanelProps>(), {
   leftAside: true,
   rightAside: true,
   useThumbnail: false,
+  useThemeToggle: true,
+  useFullScreen: true,
   selectedItemsId: () => []
 });
 const emits = defineEmits([

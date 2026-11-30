@@ -43,7 +43,9 @@ import { normalizeDocument } from '../../compat/document';
 import { leftAsideStore } from '../mt-edit/store/left-aside';
 import { applyPoint } from '../../data-plane/bindings';
 import type { IDoneJson } from '../mt-edit/store/types';
-import { getItemAttr, previewCompareVal, setItemAttr } from '../mt-edit/utils';
+import { getItemAttr, setItemAttr } from '../mt-edit/utils';
+// hmi-core（审查 H4）：$previewCompareVal 升级为 9 操作符（maotu 0.6.x 语义）
+import { compare } from '../../data-plane/bindings';
 import { ElScrollbar, ElMessage, ElMessageBox } from 'element-plus';
 import DragCanvas from '@/components/mt-edit/components/drag-canvas/index.vue';
 type MtPreviewProps = {
@@ -147,7 +149,7 @@ const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
 (window as any).$setItemAttrByID = (id: string, key: string, val: any) =>
   setItemAttrByIDAsync(id, key, val);
 (window as any).$getItemAttrByID = getItemAttrByID;
-(window as any).$previewCompareVal = previewCompareVal;
+(window as any).$previewCompareVal = (val1: unknown, operator: string, val2: unknown) => compare(val1, operator, val2);
 (window as any).$mtEventCallBack = (type: string, item_id: string, ...args: any[]) =>
   emits('onEventCallBack', type, item_id, ...args);
 onMounted(() => {

@@ -30,9 +30,10 @@ export interface RegisteredConfig {
   config: Map<string, ILeftAsideConfigItem[]>
 }
 
-/** 深拷贝：优先 structuredClone，回退 JSON（保持 0.3.1 objectDeepClone 的行为） */
+/** 深拷贝：JSON 序列化（与 maotu 0.3.1 objectDeepClone 行为一致）。
+ * 不用 structuredClone：它对 Vue reactive Proxy 抛 DataCloneError
+ * （审查 B1；hmi-studio src/lib/dev-context.ts:22-24 同坑实录）。 */
 function clone<T>(value: T): T {
-  if (typeof structuredClone === 'function') return structuredClone(value)
   return JSON.parse(JSON.stringify(value)) as T
 }
 
@@ -53,27 +54,8 @@ export function normalizeDocument(
     if (items.length > 0) initConfigs.push(...items)
   }
 
-  // 0.6.x 兼容：传入文档若已是运行时态（props 值为 {title,type,val} 描述符），
-  // MtPreview 会直接持有该对象引用，setItemAttrByID 的修改可被宿主观察到。
-  // 0.3.1 基线的 useExportJsonToDoneJson 总是深拷贝——这里对齐 0.6.x 行为。
-  const isRuntimeDoc = doc.json.some((item) => {
-    const props = (item as unknown as Record<string, unknown>).props
-    if (!props || typeof props !== 'object') return false
-    return Object.values(props as Record<string, unknown>).some(
-      (v) => v != null && typeof v === 'object' && 'val' in (v as object),
-    )
-  })
-  if (isRuntimeDoc) {
-    return {
-      canvasCfg: doc.canvasCfg,
-      gridCfg: doc.gridCfg,
-      eventList: doc.eventList ?? [],
-      importDoneJson: doc.json as unknown as IDoneJson[],
-      previewSign: doc.previewSign ?? '',
-      eventFlow: doc.eventFlow ?? [],
-    }
-  }
-
+  // 对齐 maotu Jr() 语义：不做运行时态探测，按 tag 逐图元处理。
+  // （此前的 isRuntimeDoc 启发式是让探针通过的权宜——maotu 无此概念，见审查 §3 M1。）
   const importDoneJson = doc.json.map((item) => {
     const raw = item as unknown as Record<string, unknown>
     const tag = raw.tag as string | undefined
@@ -81,7 +63,8 @@ export function normalizeDocument(
 
     if (!registered && tag !== 'group') {
       warn(`未找到 tag(${tag}) 的注册项，按原样透传`)
-      return clone(raw) as unknown as IDoneJson
+      // 对齐 maotu：浅展开（props/binds/events 与输入共享引用），不 clone
+      return { ...(raw as object) } as unknown as IDoneJson
     }
 
     let props: ILeftAsideConfigItemPublicProps = {}

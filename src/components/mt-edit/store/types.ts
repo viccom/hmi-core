@@ -1,3 +1,5 @@
+import type { IDoneJsonPort, IDoneJsonBindList } from '../../../compat/compat-types';
+
 export type ILeftAsideConfig = Map<string, ILeftAsideConfigItem[]>;
 export type ILeftAsideConfigItemPublicPropsType =
   | 'input'
@@ -18,7 +20,8 @@ export type ILeftAsideConfigItemPublicProps = Record<
     disabled?: boolean; //如果禁用了将不会显示到右侧属性面板里，但是仍然可以通过代码修改属性
   }
 >;
-export type ILeftAsideConfigItemPublicType = 'svg' | 'vue' | 'img' | 'custom-svg';
+// hmi-core 扩展（审查 B4）：补 0.6.x 的 model（引用子画面）与 reg-combin（注册组合）
+export type ILeftAsideConfigItemPublicType = 'svg' | 'vue' | 'img' | 'custom-svg' | 'model' | 'reg-combin';
 export type ILeftAsideConfigItemPrivateType = 'group' | 'sys-line';
 export interface ILeftAsideConfigItemPublic {
   id: string; //图形的标识 值必须唯一
@@ -27,6 +30,14 @@ export interface ILeftAsideConfigItemPublic {
   thumbnail: string; //显示到左侧时候的缩略图
   svg?: string; //图形的svg代码
   props: ILeftAsideConfigItemPublicProps;
+  // ── hmi-core 扩展（对齐 maotu 0.6.5，审查 M16）──
+  events?: IDoneJsonEventList[];
+  ports?: IDoneJsonPort[];
+  width?: number;
+  height?: number;
+  model_json?: { canvasCfg: unknown; gridCfg: unknown; json: unknown[] } // IExportJson 结构（避免跨文件循环）
+  combin_json?: IDoneJson;
+  alt_move?: boolean;
 }
 export interface ILeftAsideConfigItemPrivateSymbol {
   symbol_id: string;
@@ -87,26 +98,37 @@ export interface IGlobalStoreGridCfg {
   align: boolean;
   size: number;
 }
-export type DoneJsonEventListType = 'click' | 'dblclick' | 'mouseover' | 'mouseout';
-export type DoneJsonEventListAction = 'changeAttr' | 'customCode';
 export interface IDoneJsonActionChangeAttr {
   id: string;
   target_id: string;
   target_attr: string | undefined;
   target_value: any;
 }
+// hmi-core 扩展（对齐 maotu 0.6.5）：事件类型扩充 + eventFlow 挂载点
+export type DoneJsonEventListType =
+  | 'click' | 'dblclick' | 'mouseover' | 'mouseout'
+  | 'setItemAttrByID' | 'focus' | 'blur' | 'input' | 'change' | 'mounted';
+export type DoneJsonEventListAction = 'changeAttr' | 'customCode' | 'eventFlow';
 export interface IDoneJsonEventList {
   id: string;
-  type: DoneJsonEventListType; // 事件类型
-  action: DoneJsonEventListAction; // 事件行为
-  change_attr: IDoneJsonActionChangeAttr[]; //属性更改
+  type: DoneJsonEventListType;
+  action: DoneJsonEventListAction;
+  change_attr: IDoneJsonActionChangeAttr[];
   custom_code: string;
   trigger_rule: {
-    trigger_id?: string; //触发图形的id
-    trigger_attr?: string; //触发图形的属性
-    operator?: string; //运算符
-    value?: any; //期望值
+    trigger_id?: string;
+    trigger_attr?: string;
+    operator?: string;
+    value?: any;
   };
+  /** 事件流挂载（0.6.x） */
+  event_flow_ids?: string[];
+  /** 事件流形参（0.6.x） */
+  event_flow_formal_parameter?: Array<{
+    id: string;
+    node_title: string;
+    node_cfg: Array<{ id: string; alias: string; val: any }>;
+  }>;
 }
 export interface IDoneJson {
   id: string; //必须唯一
@@ -126,6 +148,16 @@ export interface IDoneJson {
   tag?: string;
   thumbnail?: string;
   events: IDoneJsonEventList[];
+  // ── hmi-core 扩展（对齐 maotu 0.6.5 IDoneJson，审查 B5）──
+  ports?: IDoneJsonPort[];
+  separate?: boolean;
+  is_ghost?: boolean;
+  binds?: IDoneJsonBindList[];
+  x_mirror?: boolean;
+  y_mirror?: boolean;
+  alt_move?: boolean;
+  /** 组合图元：组合前的精确绝对像素 binfo（取消组合反算用） */
+  _original_binfo?: IDoneJsonBinfo;
 }
 //图形边界信息
 export interface IDoneJsonBinfo {
@@ -178,6 +210,10 @@ export interface IGlobalStore {
   intention: GlobalStoreIntention;
   create_item_info: IGlobalStoreCreateItemInfo | null;
   done_json: IDoneJson[];
+  /** 页级事件（hmi-core 对齐 maotu 0.6.x，审查 H2） */
+  eventList: IDoneJsonEventList[];
+  /** 事件流配置（0.6.x；P1 执行器） */
+  eventFlow: Array<{ id: string; name: string; flow_cfg: unknown }>;
   selected_items_id: string[];
   canvasCfg: IGlobalStoreCanvasCfg;
   gridCfg: IGlobalStoreGridCfg;
@@ -236,4 +272,20 @@ export interface IContextMenu {
   menuInfo: IContextMenuDetail;
   setMenuInfo: (val: IContextMenuDetail) => void;
   setDisplayItem: (val: ContextMenuInfoType[]) => void;
+}
+
+// ── hmi-core 补齐（审查 M11/M12）：maotu 0.6.5 store/types.d.ts:278-284 等 ──
+export interface ITriggerRule {
+  trigger_id?: string;
+  trigger_attr?: string;
+  operator?: string; // CompareOperator（9 种，见 compat/compat-types）
+  value?: any;
+}
+export interface ISetItemAttrOptions {
+  deep?: boolean;
+}
+export interface IBatchSetDataByIndex {
+  index: number;
+  attr: string;
+  val: any;
 }

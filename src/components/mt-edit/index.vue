@@ -11,6 +11,8 @@
           v-model:rightAside="aside_state.right_show"
           v-model:lock-state="globalStore.lock"
           :selected-items-id="globalStore.selected_items_id"
+          :use-theme-toggle="mtEidtProps.useThemeToggle"
+          :use-full-screen="mtEidtProps.useFullScreen"
           :group-enabled="header_group_enabled"
           :un-group-enabled="header_un_group_enabled"
           :align-enabled="header_align_enabled"
@@ -128,15 +130,34 @@ import { cacheStore } from './store/cache';
 import ExportJson from '@/components/mt-edit/components/export-json/index.vue';
 import ImportJson from '@/components/mt-edit/components/import-json/index.vue';
 import { objectDeepClone } from './utils';
-import { genExportJson, useExportJsonToDoneJson } from './composables';
+import { genExportJson } from './composables';
+import { normalizeDocument, serializeDocument } from '../../compat/document';
 import type { IExportJson } from './components/types';
+// hmi-core 扩展（审查 H3/M7）：对齐 maotu 0.6.5 MtEditProps
 type MtEditProps = {
   useThumbnail?: boolean;
+  /** 隐藏自带主题切换按钮（hmi-studio 用自有主题链，须传 false 防双源分叉） */
+  useThemeToggle?: boolean;
+  /** 隐藏自带全屏按钮 */
+  useFullScreen?: boolean;
+  /** 设备树（喂给右侧绑定面板；当前内置面板未实现，仅透传给 #deviceBind 上下文） */
+  deviceInfo?: IDeviceInfo[];
+  /** 组合编辑模式（0.6.x） */
+  groupEditMode?: boolean;
 };
+export interface IDeviceInfo {
+  label: string;
+  value: string;
+  children?: IDeviceInfo[];
+}
 const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
-  useThumbnail: false
+  useThumbnail: false,
+  useThemeToggle: true,
+  useFullScreen: true,
+  deviceInfo: () => [],
+  groupEditMode: false
 });
-const emits = defineEmits(['onPreviewClick', 'onReturnClick', 'onSaveClick', 'onThumbnailClick']);
+const emits = defineEmits(['onPreviewClick', 'onReturnClick', 'onSaveClick', 'onThumbnailClick', 'onItemResizeDone', 'canvasChange']);
 const slots = useSlots();
 const mainPanelRef = ref<InstanceType<typeof MainPanel>>();
 const importJsonRef = ref<InstanceType<typeof ImportJson>>();
@@ -232,11 +253,13 @@ const onPreviewClick = () => {
   emits('onPreviewClick', exportJson);
 };
 const onSaveClick = () => {
-  // 获取导出json
-  const { exportJson } = genExportJson(
+  // hmi-core（审查 H2）：走 serializeDocument，payload 带 eventList/eventFlow（对齐 maotu 0.6.5）
+  const { exportJson } = serializeDocument(
     globalStore.canvasCfg,
     globalStore.gridCfg,
-    globalStore.done_json
+    globalStore.done_json,
+    globalStore.eventList ?? [],
+    globalStore.eventFlow ?? []
   );
   emits('onSaveClick', exportJson);
 };
@@ -247,9 +270,17 @@ const onDrawLineClick = (val: boolean) => {
   line_append_enable.value = val;
 };
 const setImportJson = (exportJson: IExportJson) => {
-  const { canvasCfg, gridCfg, importDoneJson } = useExportJsonToDoneJson(exportJson);
+  // hmi-core（审查 H1）：走 normalizeDocument，回填 eventList/eventFlow（对齐 maotu 0.6.5）；
+  // 未注册属性兜底保留（修正 D-1），不再抛 TypeError
+  const { canvasCfg, gridCfg, importDoneJson, eventList, eventFlow } = normalizeDocument(
+    exportJson as IExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
+    leftAsideStore as unknown as import('../../compat/document').RegisteredConfig,
+    (msg) => console.warn('[hmi-core]', msg)
+  );
   globalStore.canvasCfg = canvasCfg;
   globalStore.gridCfg = gridCfg;
+  globalStore.eventList = eventList as never;
+  globalStore.eventFlow = eventFlow as never;
   globalStore.setGlobalStoreDoneJson(importDoneJson);
   cacheStore.history[0] = importDoneJson;
   return true;

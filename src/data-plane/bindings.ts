@@ -125,14 +125,20 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
       // 通道 2：离散 trigger 求值
       for (const trigger of bind.triggers ?? []) {
         const rule = trigger.rule
-        if (!rule || rule.operator == null) continue
-        // trigger 的比较对象：点位值 vs 规则 value；trigger_id/trigger_attr 存在时改读图元属性
-        let subject: unknown = value
-        if (rule.trigger_id && rule.trigger_attr) {
-          const sourcePel = findPel(doc, rule.trigger_id)
-          subject = sourcePel ? readPath(sourcePel, rule.trigger_attr) : undefined
+        // 审查 H7（对齐 maotu）：规则不全（无 operator）→ 放行，无条件执行。
+        // maotu 绑定面板新建 trigger 的默认值就是 {operator: undefined, value: null}。
+        const gated = rule != null && rule.operator != null
+        if (gated) {
+          if (!rule) continue
+          // trigger 的比较对象：点位值 vs 规则 value（maotu bind trigger 只比较来值，审查 M6：
+          // trigger_id/trigger_attr 是误标字段，这里保留兼容但不作为主路径）
+          let subject: unknown = value
+          if (rule.trigger_id && rule.trigger_attr) {
+            const sourcePel = findPel(doc, rule.trigger_id)
+            subject = sourcePel ? readPath(sourcePel, rule.trigger_attr) : undefined
+          }
+          if (!compare(subject, rule.operator, rule.value)) continue
         }
-        if (!compare(subject, rule.operator, rule.value)) continue
 
         for (const ca of trigger.change_attr ?? []) {
           const target = findPel(doc, ca.target_id)

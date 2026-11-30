@@ -1,26 +1,27 @@
 import { describe, it, expect } from 'vitest'
+import { reactive } from 'vue'
 import { normalizeDocument, serializeDocument } from '../src/compat/document'
 import type { RegisteredConfig } from '../src/compat/document'
 import type { IExportJson } from '../src/components/mt-edit/components/types'
 
-/** 构造一个已注册图元：props 描述符 + symbol */
-function registry(): RegisteredConfig {
-  return {
-    config: new Map([
-      ['测试组', [{
-        id: 'pump',
-        title: '泵',
-        type: 'svg' as const,
-        thumbnail: '',
-        props: {
-          fill: { title: '填充', type: 'color' as const, val: '#52c41a' },
-          status: { title: '状态', type: 'switch' as const, val: false },
-          cnt: { title: '计数', type: 'number' as const, val: 0 },
-        },
-        symbol: { symbol_id: 's1', symbol_str: '<svg/>', width: '64', height: '64' },
-      }] as never],
-    ]),
-  }
+/** 构造一个已注册图元：props 描述符 + symbol。
+ * @param reactiveStore 用 Vue reactive 包裹（复现真实 leftAsideStore 形态，审查 B1 回归） */
+function registry(reactiveStore = false): RegisteredConfig {
+  const entry = [{
+    id: 'pump',
+    title: '泵',
+    type: 'svg' as const,
+    thumbnail: '',
+    props: {
+      fill: { title: '填充', type: 'color' as const, val: '#52c41a' },
+      status: { title: '状态', type: 'switch' as const, val: false },
+      cnt: { title: '计数', type: 'number' as const, val: 0 },
+    },
+    symbol: { symbol_id: 's1', symbol_str: '<svg/>', width: '64', height: '64' },
+  }] as never
+  const map = new Map([['测试组', entry]])
+  // 真实的 leftAsideStore 是 reactive({config: Map})——config 里的对象全是 Proxy
+  return reactiveStore ? ({ config: reactive(map) } as RegisteredConfig) : { config: map }
 }
 
 function savedDoc(extra: Record<string, unknown> = {}): IExportJson & Record<string, unknown> {
@@ -83,5 +84,22 @@ describe('归一化 / 序列化兼容层', () => {
     const r2 = normalizeDocument(exportJson as never, registry())
     expect((r2.importDoneJson[0] as Record<string, any>).props.fill.val).toBe('#ff0000')
     expect((r2.importDoneJson[0] as Record<string, any>).binds[0].bind_id).toBe('dev.tag')
+  })
+})
+
+describe('审查 B1 回归：reactive 注册表（真实 leftAsideStore 形态）', () => {
+  it('reactive 注册表 + 已注册 tag + 保存态文档：不抛 DataCloneError 且归一化正确', () => {
+    const r = normalizeDocument(savedDoc(), registry(true))
+    const pel = r.importDoneJson[0] as Record<string, any>
+    expect(pel.props.fill.val).toBe('#ff0000')
+    expect(pel.symbol.symbol_id).toBe('s1')
+  })
+
+  it('reactive 注册表 + 序列化：ref/reactive 数组不抛', () => {
+    const r = normalizeDocument(savedDoc(), registry(true))
+    const { exportJson } = serializeDocument(
+      r.canvasCfg, r.gridCfg, reactive(r.importDoneJson as never), r.eventList, r.eventFlow,
+    )
+    expect((exportJson.json[0] as Record<string, any>).props.fill).toBe('#ff0000')
   })
 })

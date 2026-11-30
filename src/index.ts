@@ -1,12 +1,14 @@
 /**
  * hmi-core 唯一公共出口
  *
- * 兼容目标：maotu 0.6.5 的导出面（4 值 + 8 类型），使 hmi-studio 的 29 个 import 文件零改动。
+ * 兼容目标：maotu 0.6.5 的导出面（4 值 + 40 类型），使 hmi-studio 的 29 个 import 文件零改动。
  * 派生说明：组件与基础类型来自 maotu-webtopo 0.3.1（LGPL-3.0）；
- *           扩展类型为本仓原创补齐，依据逆向契约结论，见 CHANGES.md。
+ *           扩展类型为本仓原创补齐，依据逆向契约结论，见 CHANGES.md 与 docs/review-2026-11-30.md。
  */
 import 'element-plus/dist/index.css';
 import 'animate.css';
+import 'virtual:uno.css';
+import 'virtual:svg-icons-register';
 import '@/assets/css-vars.css';
 import '@/components/mt-edit/assets/css/custom_ani.css';
 
@@ -17,15 +19,17 @@ import MtPreview from '@/components/mt-preview';
 import { leftAsideStore } from '@/components/mt-edit/store/left-aside';
 export { MtDzr, MtEdit, MtPreview, leftAsideStore };
 
-// ── 0.3.1 基础类型（原样重导出）────────────────────────────────
-export type {
-  IExportJson as BaseIExportJson,
-  IExportDoneJson as BaseIExportDoneJson,
-} from '@/components/mt-edit/components/types';
+// ── 基础类型（原样重导出；store/types 已含 hmi-core 补齐的类型）──
+export type { MouseTouchEvent } from '@/components/mt-edit/components/types';
 export * from '@/components/mt-edit/store/types';
 
-// ── 0.6.x 兼容类型（本仓补齐）──────────────────────────────────
-// 注意：同名类型覆盖基础导出——IDoneJson / IDoneJsonEventList / ILeftAsideConfigItemPublic
+// IExportJson / IExportDoneJson 以本名导出（审查 B2：此前误用 Base* 别名）
+export type {
+  IExportJson,
+  IExportDoneJson,
+} from '@/components/mt-edit/components/types';
+
+// ── 0.6.x 兼容类型（本仓补齐；同名覆盖基础形状：IDoneJson/IDoneJsonEventList/ILeftAsideConfigItemPublic）──
 export type {
   CompareOperator,
   IDoneJsonPort,
@@ -36,7 +40,6 @@ export type {
   IDoneJsonEventList,
   IDoneJson,
   ILeftAsideConfigItemPublic,
-  IExportDocShape,
 } from './compat/compat-types';
 
 // ── hmi-core 自有能力（团队演进入口；不影响 maotu 兼容）─────────

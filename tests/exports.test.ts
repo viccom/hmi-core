@@ -24,3 +24,79 @@ describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
     expect(store.config).toBeInstanceOf(Map)
   })
 })
+
+// ── 审查门禁（review-2026-11-30 §7）：类型导出编译期断言 ──
+// hmi-studio 消费的 8 个类型 + maotu 0.6.5 其余导出类型。
+// 这些 import 在 typecheck 期即验证；任一缺失将使本文件编译失败。
+import type {
+  IExportJson,
+  IExportDoneJson,
+  IDoneJson,
+  IDoneJsonBindList,
+  IDoneJsonEventList,
+  ILeftAsideConfigItemPublic,
+  IDoneJsonPort,
+  CompareOperator,
+  ITriggerRule,
+  ISetItemAttrOptions,
+  IBatchSetDataByIndex,
+  IDoneJsonBindMappingCfg,
+  MouseTouchEvent,
+  IGlobalStoreCanvasCfg,
+  IGlobalStoreGridCfg,
+  IGlobalStore,
+  ILeftAside,
+  ILeftAsideConfigItem,
+  ILeftAsideConfigItemPrivate,
+  ILeftAsideConfigItemPrivateSymbol,
+  ILeftAsideConfigItemPublicProps,
+  ILeftAsideConfigItemPublicPropsType,
+  ILeftAsideConfigItemPublicType,
+  ILeftAsideConfigItemPrivateType,
+  ICommonAnimations,
+  IDoneJsonBinfo,
+  IDoneJsonActionChangeAttr,
+  GlobalStoreIntention,
+  DoneJsonEventListType,
+  DoneJsonEventListAction,
+  IContextMenuInfo,
+  ContextMenuInfoType,
+  IContextMenuDetail,
+  IRealTimeData,
+  ICache,
+  IConfig,
+  IContextMenu,
+  CacheBoundingBox,
+  AdsorbPointType,
+  IEventFlowFormalParameter,
+  IDoneJsonBindTrigger,
+} from '../src/index'
+
+export type AssertAll = [
+  IExportJson, IExportDoneJson, IDoneJson, IDoneJsonBindList, IDoneJsonEventList,
+  ILeftAsideConfigItemPublic, IDoneJsonPort, CompareOperator, ITriggerRule,
+  ISetItemAttrOptions, IBatchSetDataByIndex, IDoneJsonBindMappingCfg, MouseTouchEvent,
+  IGlobalStoreCanvasCfg, IGlobalStoreGridCfg, IGlobalStore, ILeftAside,
+  ILeftAsideConfigItem, ILeftAsideConfigItemPrivate, ILeftAsideConfigItemPrivateSymbol,
+  ILeftAsideConfigItemPublicProps, ILeftAsideConfigItemPublicPropsType,
+  ILeftAsideConfigItemPublicType, ILeftAsideConfigItemPrivateType, ICommonAnimations,
+  IDoneJsonBinfo, IDoneJsonActionChangeAttr, GlobalStoreIntention,
+  DoneJsonEventListType, DoneJsonEventListAction, IContextMenuInfo,
+  ContextMenuInfoType, IContextMenuDetail, IRealTimeData, ICache, IConfig,
+  IContextMenu, CacheBoundingBox, AdsorbPointType,
+  IEventFlowFormalParameter, IDoneJsonBindTrigger,
+]
+
+// 语义断言：IDoneJsonPort 形状对齐 maotu（审查 B3 回归）
+export type AssertPortShape = IDoneJsonPort extends { position: 'leftTop' | 'leftBottom' | 'rightTop' } ? true : false
+const _: [AssertPortShape] = [true]
+
+describe('类型导出（编译期门禁）', () => {
+  it('本文件编译通过 = 全部类型可解析（import 即断言）', () => {
+    expect(true).toBe(true)
+  })
+  it("'reg-combin'/'model' 在 ILeftAsideConfigItemPublicType union 中（B4 回归）", () => {
+    const t: ILeftAsideConfigItemPublic['type'] = 'reg-combin'
+    expect(t).toBe('reg-combin')
+  })
+})

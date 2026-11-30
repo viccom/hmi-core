@@ -11,6 +11,8 @@ export const globalStore: IGlobalStore = reactive({
   create_item_info: null,
   selected_items_id: [],
   done_json: [],
+  eventList: [],
+  eventFlow: [],
   canvasCfg: {
     width: 1920,
     height: 1080,

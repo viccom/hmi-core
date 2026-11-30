@@ -8,24 +8,27 @@
  *
  * 本文件是公共导出的一部分，所有新增字段均为可选，保证 0.3.1 文档可无损加载。
  */
-import type {
-  IDoneJson as BaseIDoneJson,
-  IDoneJsonEventList as BaseIDoneJsonEventList,
-  ILeftAsideConfigItemPublic as BaseILeftAsideConfigItemPublic,
-} from '../components/mt-edit/store/types'
 
 /** 比较操作符（0.6.x 的 9 种，0.3.1 仅为 string） */
 export type CompareOperator = '>' | '<' | '=' | '!=' | '>=' | '<=' | 'range' | 'includes' | 'excludes'
 
-/** 图元端口：0.6.x 新增，事件流与连线使用 */
+/** 图元端口：0.6.x 新增。形状对齐 maotu 0.6.5 store/types.d.ts:126-139（审查 B3） */
 export interface IDoneJsonPort {
-  id: string
-  [key: string]: unknown
+  type: string
+  position: 'leftTop' | 'leftBottom' | 'rightTop'
+  offset: {
+    x: { value: number; unit: 'px' | '%' }
+    y: { value: number; unit: 'px' | '%' }
+  }
 }
 
 /** 绑定条目：0.6.x 新增，是 hmi-studio 数据推送的基础 */
+/** 映射行形状对齐 maotu 0.6.5（审查 M13）：source 命中 → 值替换为 target；未命中跳过整条 bind */
 export interface IDoneJsonBindMappingCfg {
-  [key: string]: unknown
+  id: string
+  exp?: string
+  source: { type: string; val: unknown }
+  target: unknown
 }
 export interface IDoneJsonBindTrigger {
   id: string
@@ -61,36 +64,14 @@ export interface IEventFlowFormalParameter {
   node_cfg: Array<{ id: string; alias: string; val: unknown }>
 }
 
-/** 事件条目扩展：0.6.x 新增 eventFlow 挂载点与形参 */
-export interface IDoneJsonEventList extends BaseIDoneJsonEventList {
-  event_flow_ids?: string[]
-  event_flow_formal_parameter?: IEventFlowFormalParameter[]
-  // 0.6.x 把 trigger_rule 的 operator 收紧为 CompareOperator；此处保持 string 以兼容旧文档
-}
+// IDoneJsonEventList / IDoneJson / ILeftAsideConfigItemPublic 的 0.6.x 扩展形状
+// 已上移至 store/types.ts（单一事实源，审查 B5 修复）；此处 re-export 保持兼容。
+export type {
+  IDoneJsonEventList,
+  IDoneJson,
+  ILeftAsideConfigItemPublic,
+} from '../components/mt-edit/store/types'
 
-/** 画布项扩展：0.6.x 新增绑定/端口等字段 */
-export interface IDoneJson extends BaseIDoneJson {
-  ports?: IDoneJsonPort[]
-  separate?: boolean
-  is_ghost?: boolean
-  binds?: IDoneJsonBindList[]
-  x_mirror?: boolean
-  y_mirror?: boolean
-  alt_move?: boolean
-  _original_binfo?: BaseIDoneJson['binfo']
-  events: IDoneJsonEventList[]
-}
-
-/** 图元注册项扩展：0.6.x 新增组合/模型能力 */
-export interface ILeftAsideConfigItemPublic extends BaseILeftAsideConfigItemPublic {
-  events?: IDoneJsonEventList[]
-  ports?: IDoneJsonPort[]
-  width?: number
-  height?: number
-  model_json?: unknown
-  combin_json?: unknown
-  alt_move?: boolean
-}
 
 /** 画面文档扩展：0.6.x 新增 eventList / eventFlow */
 export interface IExportDocShape {

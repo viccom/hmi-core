@@ -45,3 +45,28 @@
 若上游 0.3.x 有新提交：比对 `src/components/**` 差异 → 更新本文件的锁定 commit →
 重放 C-1~C-9 → 跑 `pnpm typecheck && pnpm test` + A–F 探针（见 `README.md` 验证章）。
 不通过则停在旧 commit 并登记。
+
+
+## 修复批次 R1（2026-11-30 下午，响应 docs/review-2026-11-30.md）
+
+| # | 文件 | 改动 | 对应审查项 |
+|---|---|---|---|
+| R-1 | `src/compat/document.ts` | clone 改 JSON 序列化；删除 `isRuntimeDoc` 启发式；未注册 tag 改浅展开 | B1 / M1 |
+| R-2 | `package.json` | types 指向 `dist/index.d.ts`；exports 补 `"./*"`；types 条件前置 | B8 |
+| R-3 | `vite.config.ts` | 补 UnoCSS + vite-plugin-svg-icons + vite-plugin-dts（fast-glob）；CSS 产物命名 `style.css` | B6/B7 |
+| R-4 | `src/index.ts` | 补 `virtual:uno.css` / `virtual:svg-icons-register`；`IExportJson`/`IExportDoneJson` 以本名导出；补 `MouseTouchEvent` 重导出 | B2/B7 |
+| R-5 | `src/compat/compat-types.ts` | `IDoneJsonPort` 对齐真实形状（type/position 三锚位/offset）；`IDoneJsonBindMappingCfg` 对齐 {id,exp,source,target}；IDoneJson 等扩展形状上移 store/types（单一事实源） | B3/M13 |
+| R-6 | `src/components/mt-edit/store/types.ts` | IDoneJson 补 0.6.x 字段（ports/binds/separate/is_ghost/镜像/_original_binfo）；IDoneJsonEventList 扩 10 种事件类型 + event_flow_ids/形参；ILeftAsideConfigItemPublic 补 0.6.x 字段；union 加 model/reg-combin；补 ITriggerRule/ISetItemAttrOptions/IBatchSetDataByIndex | B4/B5/M11/M12 |
+| R-7 | `src/components/mt-edit/components/types.ts` | IExportJson 补 eventList/previewSign/eventFlow；IExportDoneJson 从扩展 IDoneJson 派生 | B5/H1 |
+| R-8 | `src/components/mt-edit/index.vue` | setImportJson 走 normalizeDocument（回填 eventList/eventFlow，D-1 不再抛）；onSaveClick 走 serializeDocument；props 补 useThemeToggle/useFullScreen/deviceInfo/groupEditMode；emits 补 onItemResizeDone/canvasChange | H1/H2/M7/M8 |
+| R-9 | `src/components/mt-edit/store/global.ts` + types | globalStore 补 eventList/eventFlow | H2 |
+| R-10 | `src/components/mt-edit/components/layout/header-panel/index.vue` | 主题/全屏按钮按 useThemeToggle/useFullScreen 条件渲染 | H3 |
+| R-11 | `src/components/mt-preview/index.vue` | `$previewCompareVal` 升级 9 操作符（走 data-plane compare） | H4 |
+| R-12 | `src/data-plane/bindings.ts` | 无 operator 的 trigger 放行（对齐 maotu；H7） | H7 |
+| R-13 | `src/components/mt-edit/components/layout/footer-panel/index.vue` | 补 el-footer 结构与 npm 外链锚点 | H8 |
+| R-14 | `tests/exports.test.ts` | 补 40 类型编译期断言 + reg-combin 语义断言 | 门禁 |
+| R-15 | `scripts/artifact-gate.sh` | 新增构建产物门禁（sprite>30/原子类/d.ts/footer 锚点） | 门禁 |
+
+**验证**：typecheck 0 错误；16 单测全绿；消费者侧 tsc（复刻 hmi-studio 消费形态）0 错误；产物门禁全过；A–F 探针 8/8；B1 修复后"已注册 tag + 保存态"路径实测与 maotu 语义一致（含布尔修正）。
+
+**仍未做（P1 续）**：H5 页级 eventList 消费、H6 group 子图元事件绑定、H5(映射) bind_mapping 执行、事件流执行器、设备绑定面板、model/reg-combin 拖入展开。
