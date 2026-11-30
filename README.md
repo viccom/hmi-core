@@ -103,8 +103,10 @@ node ../maotu-reverse/e2e/l5-probe.mjs http://127.0.0.1:5293 hmi-core
 
 | 文件 | 内容 |
 |---|---|
-| `AGENTS.md` | 工作区约定、唯一出口、四层契约、分期 |
-| `CHANGES.md` | 上游基线、派生来源、本地改动逐条登记 |
-| `docs/compat-matrix.md` | 与 maotu 0.6.5 的逐项兼容对照 |
+| `AGENTS.md` | 工作区约定、唯一出口、四层契约、分期、发版纪律 |
+| `CHANGES.md` | 上游基线、派生来源、本地改动逐条登记（含 meta2d MIT 来源） |
+| `docs/roadmap.md` | **路线图**：已完成里程碑 / 进行中 / 待排期 / 搁浅 / 永久关闭 |
+| `docs/compat-matrix.md` | 与 maotu 0.6.5 的逐项兼容对照（差异三态表） |
+| `docs/meta2d-adoption-plan.md` | meta2d.js 采纳计划（代价/风险/批次/验证记录） |
 | `docs/shared-data-plane.md` | 2D/3D 共用数据面设计（绑定/运行驱动/事件） |
 | `docs/charter.md` | 章程与风险登记（沿用 3D 工程模板） |
