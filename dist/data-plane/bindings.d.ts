@@ -1,0 +1,35 @@
+import { CompareOperator, IDoneJson } from '../compat/compat-types';
+/** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
+export declare function readPath(obj: unknown, path: string): unknown;
+/** 按点分路径写值；返回是否成功 */
+export declare function writePath(obj: unknown, path: string, value: unknown): boolean;
+/** 在 doneJson 中按 id 找图元（含 group children 递归） */
+export declare function findPel(doneJson: IDoneJson[], id: string): IDoneJson | undefined;
+/** 9 种比较运算（0.3.1 仅 4 种；range/includes/excludes 来自 0.6.x 契约） */
+export declare function compare(a: unknown, op: CompareOperator | string, b: unknown): boolean;
+/** 按目标属性描述符类型归一 trigger 值（修正布尔恒真缺陷） */
+export declare function normalizeTargetValue(targetAttr: string, raw: unknown, pel: IDoneJson | undefined): unknown;
+export interface PointWriteResult {
+    /** 连续量直通写入的属性路径 */
+    direct?: {
+        pelId: string;
+        path: string;
+        value: unknown;
+    };
+    /** trigger 命中后的变更 */
+    changes: Array<{
+        pelId: string;
+        path: string;
+        value: unknown;
+        triggerId: string;
+    }>;
+    /** customCode 片段（交由宿主执行；本层不执行任意代码） */
+    customCodes: string[];
+}
+/**
+ * 点推核心：把一个点位值写入 doneJson。
+ * @param doc 运行时 doneJson（就地修改）
+ * @param bindId 点位标识（如 rsiot.cpu_percent）
+ * @param value 点位值
+ */
+export declare function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): PointWriteResult;

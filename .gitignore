@@ -1,5 +1,5 @@
-# 构建产物
-dist/
+# 构建产物：dist/ **故意入库**（本仓作为 git 依赖被 hmi-studio-v2 消费，
+# clone 后需立即可用；改源码后请 npm run build 并提交 dist）
 node_modules/
 *.tsbuildinfo
 

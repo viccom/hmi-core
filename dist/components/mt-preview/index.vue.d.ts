@@ -1,0 +1,190 @@
+import { IExportJson } from '../mt-edit/components/types';
+type MtPreviewProps = {
+    exportJson?: IExportJson;
+    canZoom?: boolean;
+    canDrag?: boolean;
+    showPopover?: boolean;
+};
+declare const _default: import('vue').DefineComponent<MtPreviewProps, {
+    setItemAttrByID: (id: string, key: string, val: any) => Promise<unknown>;
+    setImportJson: (exportJson: IExportJson) => boolean;
+    setItemAttrs: (info: {
+        id: string;
+        key: string;
+        val: any;
+    }[]) => void;
+    setDevicePointByID: (bindId: string, val: unknown) => import('../../data-plane/bindings').PointWriteResult;
+}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    onEventCallBack: (...args: any[]) => void;
+}, string, import('vue').PublicProps, Readonly<MtPreviewProps> & Readonly<{
+    onOnEventCallBack?: (...args: any[]) => any;
+}>, {
+    showPopover: boolean;
+    canZoom: boolean;
+    canDrag: boolean;
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {
+    elScrollbarRef: {
+        $: import('vue').ComponentInternalInstance;
+        $data: {};
+        $props: {
+            readonly distance?: number;
+            readonly height?: number | string;
+            readonly maxHeight?: number | string;
+            readonly native?: boolean;
+            readonly wrapStyle?: import('vue').StyleValue;
+            readonly wrapClass?: import('element-plus/es/utils/typescript.mjs').ClassValue;
+            readonly viewClass?: import('element-plus/es/utils/typescript.mjs').ClassValue;
+            readonly viewStyle?: import('vue').StyleValue;
+            readonly noresize?: boolean;
+            readonly tag?: keyof HTMLElementTagNameMap | (string & {});
+            readonly always?: boolean;
+            readonly mask?: boolean | import('element-plus').ScrollbarDirection;
+            readonly minSize?: number;
+            readonly tabindex?: number | string;
+            readonly id?: string;
+            readonly role?: string;
+            readonly ariaLabel?: string;
+            readonly ariaOrientation?: "horizontal" | "vertical" | "undefined";
+            readonly onScroll?: ((args_0: {
+                scrollTop: number;
+                scrollLeft: number;
+            }) => any) | undefined;
+            readonly "onEnd-reached"?: ((direction: import('element-plus').ScrollbarDirection) => any) | undefined;
+        } & import('vue').VNodeProps & import('vue').AllowedComponentProps & import('vue').ComponentCustomProps;
+        $attrs: import('vue').Attrs;
+        $refs: {
+            [x: string]: unknown;
+        };
+        $slots: Readonly<{
+            [name: string]: import('vue').Slot<any>;
+        }>;
+        $root: import('vue').ComponentPublicInstance | null;
+        $parent: import('vue').ComponentPublicInstance | null;
+        $host: Element | null;
+        $emit: ((event: "scroll", args_0: {
+            scrollTop: number;
+            scrollLeft: number;
+        }) => void) & ((event: "end-reached", direction: import('element-plus').ScrollbarDirection) => void);
+        $el: any;
+        $options: import('vue').ComponentOptionsBase<Readonly<import('element-plus').ScrollbarProps> & Readonly<{
+            onScroll?: ((args_0: {
+                scrollTop: number;
+                scrollLeft: number;
+            }) => any) | undefined;
+            "onEnd-reached"?: ((direction: import('element-plus').ScrollbarDirection) => any) | undefined;
+        }>, {
+            wrapRef: import('vue').Ref<HTMLDivElement | undefined, HTMLDivElement | undefined>;
+            update: () => void;
+            scrollTo: {
+                (xCord: number, yCord?: number): void;
+                (options: ScrollToOptions): void;
+            };
+            setScrollTop: (value: number) => void;
+            setScrollLeft: (value: number) => void;
+            handleScroll: () => void;
+        }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+            scroll: (args_0: {
+                scrollTop: number;
+                scrollLeft: number;
+            }) => void;
+            "end-reached": (direction: import('element-plus').ScrollbarDirection) => void;
+        }, string, {
+            tabindex: string | number;
+            height: string | number;
+            mask: boolean | import('element-plus').ScrollbarDirection;
+            maxHeight: string | number;
+            tag: (string & {}) | keyof HTMLElementTagNameMap;
+            distance: number;
+            wrapStyle: string | false | import('vue').CSSProperties | import('vue').StyleValue[] | null;
+            wrapClass: string | false | Record<string, any> | import('element-plus/es/utils/typescript.mjs').ClassValue[] | null;
+            viewClass: string | false | Record<string, any> | import('element-plus/es/utils/typescript.mjs').ClassValue[] | null;
+            viewStyle: string | false | import('vue').CSSProperties | import('vue').StyleValue[] | null;
+            minSize: number;
+        }, {}, string, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, import('vue').ComponentProvideOptions> & {
+            beforeCreate?: (() => void) | (() => void)[];
+            created?: (() => void) | (() => void)[];
+            beforeMount?: (() => void) | (() => void)[];
+            mounted?: (() => void) | (() => void)[];
+            beforeUpdate?: (() => void) | (() => void)[];
+            updated?: (() => void) | (() => void)[];
+            activated?: (() => void) | (() => void)[];
+            deactivated?: (() => void) | (() => void)[];
+            beforeDestroy?: (() => void) | (() => void)[];
+            beforeUnmount?: (() => void) | (() => void)[];
+            destroyed?: (() => void) | (() => void)[];
+            unmounted?: (() => void) | (() => void)[];
+            renderTracked?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+            renderTriggered?: ((e: import('vue').DebuggerEvent) => void) | ((e: import('vue').DebuggerEvent) => void)[];
+            errorCaptured?: ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void) | ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void)[];
+        };
+        $forceUpdate: () => void;
+        $nextTick: typeof import('vue').nextTick;
+        $watch<T extends string | ((...args: any) => any)>(source: T, cb: T extends (...args: any) => infer R ? (...args: [R, R, import('@vue/reactivity').OnCleanup]) => any : (...args: [any, any, import('@vue/reactivity').OnCleanup]) => any, options?: import('vue').WatchOptions): import('vue').WatchStopHandle;
+    } & Readonly<{
+        tabindex: string | number;
+        height: string | number;
+        mask: boolean | import('element-plus').ScrollbarDirection;
+        maxHeight: string | number;
+        tag: (string & {}) | keyof HTMLElementTagNameMap;
+        distance: number;
+        wrapStyle: string | false | import('vue').CSSProperties | import('vue').StyleValue[] | null;
+        wrapClass: string | false | Record<string, any> | import('element-plus/es/utils/typescript.mjs').ClassValue[] | null;
+        viewClass: string | false | Record<string, any> | import('element-plus/es/utils/typescript.mjs').ClassValue[] | null;
+        viewStyle: string | false | import('vue').CSSProperties | import('vue').StyleValue[] | null;
+        minSize: number;
+    }> & Omit<Readonly<import('element-plus').ScrollbarProps> & Readonly<{
+        onScroll?: ((args_0: {
+            scrollTop: number;
+            scrollLeft: number;
+        }) => any) | undefined;
+        "onEnd-reached"?: ((direction: import('element-plus').ScrollbarDirection) => any) | undefined;
+    }>, "height" | "mask" | "tabindex" | "tag" | "distance" | "maxHeight" | "wrapStyle" | "wrapClass" | "viewClass" | "viewStyle" | "minSize" | "wrapRef" | "update" | "scrollTo" | "setScrollTop" | "setScrollLeft" | "handleScroll"> & {
+        wrapRef: HTMLDivElement;
+        update: () => void;
+        scrollTo: {
+            (xCord: number, yCord?: number): void;
+            (options: ScrollToOptions): void;
+        };
+        setScrollTop: (value: number) => void;
+        setScrollLeft: (value: number) => void;
+        handleScroll: () => void;
+    } & {} & import('vue').ComponentCustomProperties & {} & {
+        $slots: {
+            default?: (props: {}) => any;
+        };
+    };
+    canvasAreaRef: HTMLDivElement;
+    dragCanvasRef: import('vue').CreateComponentPublicInstanceWithMixins<Readonly<{
+        scaleRatio: number;
+    }> & Readonly<{
+        onDragCanvasMouseDown?: (...args: any[]) => any;
+        onDragCanvasMouseMove?: (...args: any[]) => any;
+        onDragCanvasMouseUp?: (...args: any[]) => any;
+    }>, {
+        onMouseDown: (de: import('../..').MouseTouchEvent) => void;
+    }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+        dragCanvasMouseDown: (...args: any[]) => void;
+        dragCanvasMouseMove: (...args: any[]) => void;
+        dragCanvasMouseUp: (...args: any[]) => void;
+    }, import('vue').PublicProps, {
+        scaleRatio: number;
+    }, false, {}, {}, import('vue').GlobalComponents, import('vue').GlobalDirectives, string, {}, HTMLDivElement, import('vue').ComponentProvideOptions, {
+        P: {};
+        B: {};
+        D: {};
+        C: {};
+        M: {};
+        Defaults: {};
+    }, Readonly<{
+        scaleRatio: number;
+    }> & Readonly<{
+        onDragCanvasMouseDown?: (...args: any[]) => any;
+        onDragCanvasMouseMove?: (...args: any[]) => any;
+        onDragCanvasMouseUp?: (...args: any[]) => any;
+    }>, {
+        onMouseDown: (de: import('../..').MouseTouchEvent) => void;
+    }, {}, {}, {}, {
+        scaleRatio: number;
+    }>;
+}, HTMLDivElement>;
+export default _default;

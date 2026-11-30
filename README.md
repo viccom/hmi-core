@@ -27,6 +27,12 @@ L6 缺陷 D-1（静默丢值）与布尔 trigger 值字符串化的修正。
 
 ---
 
+## 产物与发布形态
+
+`dist/` **随仓提交**：hmi-studio-v2 通过 `github:viccom/hmi-core` 依赖本仓，
+clone 后必须立即有构建产物。**修改 `src/` 后请执行 `npm run build` 并一并提交 `dist/`**，
+否则下游拿到的仍是旧库。`package.json` 的 `files: ["dist"]` 保证发布面只含产物。
+
 ## 目录
 
 ```
