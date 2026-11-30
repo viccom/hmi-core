@@ -58,7 +58,63 @@
 
 ## 🚧 进行中
 
-**当前无。** 各批次均已收官发版；下一批启动待需求或批准（见下）。
+**当前无。** 各批次均已收官发版。下一批（批次 F）已定案，**待指令启动**（见下）。
+
+---
+
+## 🎯 待启动批次 F：工业图元扩容（已定案，待指令）
+
+> 立项依据：2026-11-30 SCADA HMI 组态互联网/GitHub 研究（引擎 8 个 + 图元库 6 个逐一核实许可与活跃度）。
+> 结论：**引擎层无可替代品**（FUXA 是 Angular 平台非库；meta2d 已采纳）；
+> **图元层找到 MIT 高价值资产**——FUXA 的 112 个工艺设备图元 + Consigne 的 30 个 P&ID 符号。
+> hmi-studio 现有 22 个 svg 图元只覆盖水/电/气表与少数设备，**压缩机/破碎机/干燥器/换热器/离心机/搅拌器全缺**。
+
+### F.1 目标（可验证的成功标准）
+
+1. hmi-studio-v2 左面板新增「工艺设备（扩容）」组，含 **112 个 FUXA 工艺图元 + 30 个 Consigne P&ID 符号**
+2. 全部图元可拖入画布、渲染正确、参与组合/撤销/保存-加载往返（现有链路零改动）
+3. 配色遵循 HP-HMI 灰阶规范，且色值可被 `--mt-hp-*` 覆盖（承接 M3-A3 的主题变量地基）
+4. 许可合规：MIT 来源逐条署名登记，`git ls-files` 无 GPL/AGPL/无许可内容
+5. 既有门禁不破：单测 / build / artifact-gate / A–F 8/8 / v2 e2e 全绿
+
+### F.2 任务拆解
+
+| # | 任务 | 交付物 | 验收 |
+|---|---|---|---|
+| **F1** | **FUXA 图元提取脚本**：从 `proc-shapes.js` 的 `{name, content:[{type:'path',attr:{d}}]}` 生成 hmi-core 侧 symbol pack（`id` 前缀 `hp-<name>`、`title` 中文名映射表、`type:'svg'`、`symbol_str` 由 path 数组合成 SVG） | `scripts/import-fuxa-shapes.mjs` + 生成产物 `src/symbol-packs/proc-equipment.ts` | 脚本可复跑（幂等）；生成 112 个条目 |
+| **F2** | **配色与主题化**：path 无色定义 → 统一施加 `stroke=var(--mt-hp-line,#8A939D)` / `fill=none`；可填充图元用 `var(--mt-hp-static)`；不引入任何硬编码色值 | 生成器内的配色映射规则 | 抽样 10 个图元在深浅两种 `--mt-hp-*` 覆盖下目测正确 |
+| **F3** | **Consigne P&ID 符号补充**：30 个 `stroke="currentColor"` 符号（含 FUXA 缺的仪表符号）转写为 symbol pack，`currentColor` → `var(--mt-hp-ink)` 保主题联动 | 生成产物 `src/symbol-packs/pid-instrument.ts` | 30 个条目；仪表符号补齐 |
+| **F4** | **注册与分组**：新图元按工艺类别注册（泵/压缩机/离心机/破碎机/干燥器/换热器/罐/过滤器/管件/搅拌器/仪表），走 `leftAsideStore.registerConfig`；分组顺序与 hmi-studio `groups.ts` 约定一致 | `src/symbol-packs/index.ts`（分组导出） | hmi-studio-v2 左面板出现新组且可拖入 |
+| **F5** | **许可登记与门禁**：`CHANGES.md` 新增「第三方图元资产」节（MIT/frangoteam、MIT/Consigne，含源仓库 URL 与提取范围）；`symbol-lint` 校验（props 非空/无空串/type 合法）；快照基线更新 | CHANGES 条目 + lint 通过记录 | `git ls-files` 无违规许可文件；lint 0 错误 |
+
+### F.3 许可与边界（硬约束）
+
+| 来源 | 许可 | 处置 |
+|---|---|---|
+| FUXA `proc-*.js` 图元（112） | **MIT**（frangoteam） | ✅ 可移植，CHANGES 署名 |
+| Consigne pid-symbols（30） | **MIT** | ✅ 可移植，CHANGES 署名 |
+| webtopo-vue3-community | **无 LICENSE** | 🚫 一律不碰（保留所有权利） |
+| OpenWebHMI / OSHMI | AGPL-3.0 / GPL-3.0 | 🚫 传染性，不复制任何内容 |
+| Ignition 内置符号 / Symbol Factory | 专有 | 🚫 不可提取 |
+| FUXA 编辑器（Angular）/ 20+ 协议驱动 | MIT 但无必要 | 🚫 不引入（runtime 属 rs-iot 领域） |
+
+**不做**：不改 hmi-core 图元注册机制的对外契约（`registerConfig` 签名不变，新增只是数据）；
+不引入新运行时依赖；不复刻 FUXA 的 SVG-Edit 编辑交互。
+
+### F.4 风险
+
+| 风险 | 对策 |
+|---|---|
+| 112 个图元视觉质量参差（Inkscape 绘制，年代跨度大） | F1 先抽 10 个验证渲染，再批量；不合格的剔除并在清单标注 |
+| `symbol_str` 体积（112 × path 数据）增大库产物 | 实测增量后决定是否按组懒加载（`import()`）；单文件超 300KB 则拆包 |
+| 与现有 `ah-*` 图元命名/语义冲突 | 新前缀 `hp-`（process）/ `pi-`（instrument），与 `ah-` 隔离 |
+| 图元默认尺寸不一（24×24 / 40×40 / 48×48） | F1 统一归一化到 100×100 注册框（保持比例居中），由用户拖入后缩放 |
+
+### F.5 完成后状态
+
+- hmi-core 图元资产：**22（自研）+ 112（FUXA）+ 30（Consigne）= 164 个**
+- 版本：v0.5.0（图元包不改内核 API，语义版本 minor）
+- roadmap 本段迁入「✅ 已完成 M5」并记录度量
 
 ---
 
@@ -66,10 +122,11 @@
 
 | # | 项 | 触发条件 | 量级 | 备注 |
 |---|---|---|---|---|
-| P1 | **D2-L1 svg 图元资产变量化** | 深色 SCADA 主题 / 客户色板定制需求确认 | ~半天 | 22 个 svg 图元色值 → `var(--mt-hp-*)`；默认值=现值故像素级零变化；需机械更新 hmi-studio 6 个生成器快照基线一次 |
+| P1 | **D2-L1 svg 图元资产变量化** | 深色 SCADA 主题 / 客户色板定制需求确认 | ~半天 | 22 个 svg 图元色值 → `var(--mt-hp-*)`；默认值=现值故像素级零变化；需机械更新 hmi-studio 6 个生成器快照基线一次。**批次 F 的新图元从一开始就按变量配色，故 F 完成后本项只剩存量 22 个** |
 | P2 | **动画/timer/model 的编辑器 UI 支撑** | 需要在编辑器里可视化配置动画/定时动作时 | 中 | 引擎与 JSON 契约已就绪（v0.4.0），缺右侧属性面板的编辑入口；当前只能改画面 JSON |
 | P3 | **hmi-studio 正式切换依赖** | 决策放弃闭源 maotu 时 | 中 | 判据（charter 已定）：hmi-studio e2e 全套不改选择器跑绿 + 事件流/model 若有隐藏使用先补齐 |
 | P4 | **dialog 模态弹窗**（宿主侧） | 出现真实弹窗交互需求 | 小 | 当前 v2 把 dialog 简化为开新标签；模态 iframe 弹窗待 UI 立项 |
+| P5 | **hmilibrary.com 符号评估**（CC BY 4.0） | 批次 F 验收后、需要 ISA-101 扁平补充时 | 小 | 下载配额待人工确认（免费 5/月）；许可允许商用+署名 |
 
 ---
 
