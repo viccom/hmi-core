@@ -56,65 +56,24 @@
 
 ---
 
+### M5 · 批次 F 工业图元扩容（v0.5.0，2026-11-30）
+
+来源（研究立项 → MIT 资产锁定，见下方「来源研究」）：
+- **FUXA 112 工艺设备图元**（泵13/压缩机13/离心机4/破碎机7/干燥器5/换热器11/罐9/搅拌器4/管件13/管段7/杂项…）——
+  纯 path 几何无描边色，天然适配 HP-HMI 灰阶与 `--mt-hp-*` 变量
+- **Consigne 30 P&ID 符号**（阀8/仪表FT/LT/PT/TT/罐3/泵2/塔/换热/过滤…），剥 C2PA metadata
+
+工程化：`fuxa-lib.mjs`（bbox 保守超集——arc flags 污染配对实证修正）+ `svg-rewrite.mjs`
+（currentColor/hex → `var(--mt-hp-ink)`，对策 svgToSymbol 剥 currentColor）+ 幂等生成脚本 ×2；
+产物 `src/symbol-packs/`（id 前缀 `hp-`/`pi-` 与 `ah-` 隔离），thumbnail 自包含 data URI
+（缩略图恒灰阶、画布可换肤）；v2 左面板注册两组，e2e 4 项（拖入渲染/落库保真/变量覆盖继承链）。
+
+许可：双来源 MIT，`CHANGES.md`「第三方图元资产」逐条登记。
+验收：128 单测（+28）/ v2 823+27 e2e / A–F 8/8 / 产物 +119KB。
+
 ## 🚧 进行中
 
-**当前无。** 各批次均已收官发版。下一批（批次 F）已定案，**待指令启动**（见下）。
-
----
-
-## 🎯 待启动批次 F：工业图元扩容（已定案，待指令）
-
-> 立项依据：2026-11-30 SCADA HMI 组态互联网/GitHub 研究（引擎 8 个 + 图元库 6 个逐一核实许可与活跃度）。
-> 结论：**引擎层无可替代品**（FUXA 是 Angular 平台非库；meta2d 已采纳）；
-> **图元层找到 MIT 高价值资产**——FUXA 的 112 个工艺设备图元 + Consigne 的 30 个 P&ID 符号。
-> hmi-studio 现有 22 个 svg 图元只覆盖水/电/气表与少数设备，**压缩机/破碎机/干燥器/换热器/离心机/搅拌器全缺**。
-
-### F.1 目标（可验证的成功标准）
-
-1. hmi-studio-v2 左面板新增「工艺设备（扩容）」组，含 **112 个 FUXA 工艺图元 + 30 个 Consigne P&ID 符号**
-2. 全部图元可拖入画布、渲染正确、参与组合/撤销/保存-加载往返（现有链路零改动）
-3. 配色遵循 HP-HMI 灰阶规范，且色值可被 `--mt-hp-*` 覆盖（承接 M3-A3 的主题变量地基）
-4. 许可合规：MIT 来源逐条署名登记，`git ls-files` 无 GPL/AGPL/无许可内容
-5. 既有门禁不破：单测 / build / artifact-gate / A–F 8/8 / v2 e2e 全绿
-
-### F.2 任务拆解
-
-| # | 任务 | 交付物 | 验收 |
-|---|---|---|---|
-| **F1** | **FUXA 图元提取脚本**：从 `proc-shapes.js` 的 `{name, content:[{type:'path',attr:{d}}]}` 生成 hmi-core 侧 symbol pack（`id` 前缀 `hp-<name>`、`title` 中文名映射表、`type:'svg'`、`symbol_str` 由 path 数组合成 SVG） | `scripts/import-fuxa-shapes.mjs` + 生成产物 `src/symbol-packs/proc-equipment.ts` | 脚本可复跑（幂等）；生成 112 个条目 |
-| **F2** | **配色与主题化**：path 无色定义 → 统一施加 `stroke=var(--mt-hp-line,#8A939D)` / `fill=none`；可填充图元用 `var(--mt-hp-static)`；不引入任何硬编码色值 | 生成器内的配色映射规则 | 抽样 10 个图元在深浅两种 `--mt-hp-*` 覆盖下目测正确 |
-| **F3** | **Consigne P&ID 符号补充**：30 个 `stroke="currentColor"` 符号（含 FUXA 缺的仪表符号）转写为 symbol pack，`currentColor` → `var(--mt-hp-ink)` 保主题联动 | 生成产物 `src/symbol-packs/pid-instrument.ts` | 30 个条目；仪表符号补齐 |
-| **F4** | **注册与分组**：新图元按工艺类别注册（泵/压缩机/离心机/破碎机/干燥器/换热器/罐/过滤器/管件/搅拌器/仪表），走 `leftAsideStore.registerConfig`；分组顺序与 hmi-studio `groups.ts` 约定一致 | `src/symbol-packs/index.ts`（分组导出） | hmi-studio-v2 左面板出现新组且可拖入 |
-| **F5** | **许可登记与门禁**：`CHANGES.md` 新增「第三方图元资产」节（MIT/frangoteam、MIT/Consigne，含源仓库 URL 与提取范围）；`symbol-lint` 校验（props 非空/无空串/type 合法）；快照基线更新 | CHANGES 条目 + lint 通过记录 | `git ls-files` 无违规许可文件；lint 0 错误 |
-
-### F.3 许可与边界（硬约束）
-
-| 来源 | 许可 | 处置 |
-|---|---|---|
-| FUXA `proc-*.js` 图元（112） | **MIT**（frangoteam） | ✅ 可移植，CHANGES 署名 |
-| Consigne pid-symbols（30） | **MIT** | ✅ 可移植，CHANGES 署名 |
-| webtopo-vue3-community | **无 LICENSE** | 🚫 一律不碰（保留所有权利） |
-| OpenWebHMI / OSHMI | AGPL-3.0 / GPL-3.0 | 🚫 传染性，不复制任何内容 |
-| Ignition 内置符号 / Symbol Factory | 专有 | 🚫 不可提取 |
-| FUXA 编辑器（Angular）/ 20+ 协议驱动 | MIT 但无必要 | 🚫 不引入（runtime 属 rs-iot 领域） |
-
-**不做**：不改 hmi-core 图元注册机制的对外契约（`registerConfig` 签名不变，新增只是数据）；
-不引入新运行时依赖；不复刻 FUXA 的 SVG-Edit 编辑交互。
-
-### F.4 风险
-
-| 风险 | 对策 |
-|---|---|
-| 112 个图元视觉质量参差（Inkscape 绘制，年代跨度大） | F1 先抽 10 个验证渲染，再批量；不合格的剔除并在清单标注 |
-| `symbol_str` 体积（112 × path 数据）增大库产物 | 实测增量后决定是否按组懒加载（`import()`）；单文件超 300KB 则拆包 |
-| 与现有 `ah-*` 图元命名/语义冲突 | 新前缀 `hp-`（process）/ `pi-`（instrument），与 `ah-` 隔离 |
-| 图元默认尺寸不一（24×24 / 40×40 / 48×48） | F1 统一归一化到 100×100 注册框（保持比例居中），由用户拖入后缩放 |
-
-### F.5 完成后状态
-
-- hmi-core 图元资产：**22（自研）+ 112（FUXA）+ 30（Consigne）= 164 个**
-- 版本：v0.5.0（图元包不改内核 API，语义版本 minor）
-- roadmap 本段迁入「✅ 已完成 M5」并记录度量
+**当前无。**
 
 ---
 
@@ -153,10 +112,22 @@
 
 ---
 
-## 度量基线（v0.4.0）
+## 度量基线（v0.5.0）
 
 ```
-单测 100（10 文件）      v2 消费者 823 单测 + 23 e2e
+单测 128（12 文件）      图元资产 22 自研 + 142 第三方（MIT）
+v2 消费者 823 单测 + 27 e2e
 A–F 双跑 8/8             产物门禁 artifact-gate 全过
-typecheck 0              导出面 4 值 + ~55 类型 + 自有能力函数
+typecheck 0              导出面 4 值 + ~57 类型 + 自有能力 + 图元包
 ```
+
+
+---
+
+## 附：批次 F 来源研究摘要（2026-11-30）
+
+引擎 8 + 图元库 6 逐一核实许可证/活跃度：引擎层无可替代（FUXA=Angular 平台、
+WebTopo=maotu 前身无增量、OpenWebHMI/OSHMI=GPL 系排除、webtopo-vue3=无 LICENSE 排除）；
+ProtoForge（339★ MIT）是协议仿真器，属 `simulator/` 对标。图元层锁定双 MIT 来源（上文 M5）。
+标准参照：symdef（PyPI, MIT, ISA-5.1/IEC 60617 校验参照）、compasso（npm, MIT, P&ID 布局生成器）。
+Ignition 专有符号 / Wikimedia CC-BY-SA：不可用。
