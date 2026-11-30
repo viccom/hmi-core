@@ -64,12 +64,22 @@
 - **Consigne 30 P&ID 符号**（阀8/仪表FT/LT/PT/TT/罐3/泵2/塔/换热/过滤…），剥 C2PA metadata
 
 工程化：`fuxa-lib.mjs`（bbox 保守超集——arc flags 污染配对实证修正）+ `svg-rewrite.mjs`
-（currentColor/hex → `var(--mt-hp-ink)`，对策 svgToSymbol 剥 currentColor）+ 幂等生成脚本 ×2；
-产物 `src/symbol-packs/`（id 前缀 `hp-`/`pi-` 与 `ah-` 隔离），thumbnail 自包含 data URI
-（缩略图恒灰阶、画布可换肤）；v2 左面板注册两组，e2e 4 项（拖入渲染/落库保真/变量覆盖继承链）。
+（currentColor/hex → `var(--mt-hp-line)`，对策 svgToSymbol 剥 currentColor）+ 幂等生成脚本 ×2；
+产物 `src/symbol-packs/`（id 前缀 `hp-`/`pi-` 与 `ah-` 隔离），thumbnail 自包含 data URI；v2 左面板注册两组。
+
+**v0.5.1 修正**（LAN 自测截图发现：字符串级守恒全绿但真实渲染有缺陷——守恒未覆盖注册管线
+`registerConfig → svgToSymbol`）：P&ID 实心黑块（根 `<svg>` 展示属性被丢 → 下沉到内层 `<g>`）、
+板式换热器为空（全局正则误剥内层 rect 尺寸）、深底不可见（描边 ink→line、仪表底色 band→static）、
+bbox 强制方形（改按 SVG path 语法求真实 bbox）、笔宽随原生栅格缩放。
+新增闸门 `tests/symbol-pipeline.test.ts`：用真实 `svgToSymbol` 跑 142 图元（变异验证：缺陷产物 → 红）。
+
+**v0.6.0 图元可改色**（更正一项过度声明）：画布 svg 图元经 `<img>` data URI 渲染，
+**宿主页 CSS 变量到不了图内部**——此前写的「可被 `--mt-hp-*` 覆盖 / 宿主换肤」在画布上不成立
+（A3 实证的是内联 `<use>`），对应 e2e 只断言变量值未断言渲染，是空测试（已替换为像素断言）。
+真实通道：`--` 前缀 prop → `<use style>` → 继承进 symbol；每个图元带「线色/填充色」prop，可改色、可绑定。
 
 许可：双来源 MIT，`CHANGES.md`「第三方图元资产」逐条登记。
-验收：128 单测（+28）/ v2 823+27 e2e / A–F 8/8 / 产物 +119KB。
+验收：160 单测 / v2 e2e 含真实渲染像素断言 / A–F 8/8 / 深色与浅灰工业底双底目视通过。
 
 ## 🚧 进行中
 
@@ -81,7 +91,7 @@
 
 | # | 项 | 触发条件 | 量级 | 备注 |
 |---|---|---|---|---|
-| P1 | **D2-L1 svg 图元资产变量化** | 深色 SCADA 主题 / 客户色板定制需求确认 | ~半天 | 22 个 svg 图元色值 → `var(--mt-hp-*)`；默认值=现值故像素级零变化；需机械更新 hmi-studio 6 个生成器快照基线一次。**批次 F 的新图元从一开始就按变量配色，故 F 完成后本项只剩存量 22 个** |
+| P1 | **D2-L1 svg 图元资产变量化** | 深色 SCADA 主题 / 客户色板定制需求确认 | ~半天 | **方案需改**（v0.6.0 更正）：画布 svg 图元经 `<img>` data URI 渲染，把色值换成 `var(--mt-hp-*)` 在画布上**无任何可见效果**。正确做法 = 批次 F 的机制——给存量 22 个图元加颜色 prop + symbol 内 `var()` 引用（`--` 前缀 prop → `<use style>`）；需机械更新 hmi-studio 生成器快照基线一次 |
 | P2 | **动画/timer/model 的编辑器 UI 支撑** | 需要在编辑器里可视化配置动画/定时动作时 | 中 | 引擎与 JSON 契约已就绪（v0.4.0），缺右侧属性面板的编辑入口；当前只能改画面 JSON |
 | P3 | **hmi-studio 正式切换依赖** | 决策放弃闭源 maotu 时 | 中 | 判据（charter 已定）：hmi-studio e2e 全套不改选择器跑绿 + 事件流/model 若有隐藏使用先补齐 |
 | P4 | **dialog 模态弹窗**（宿主侧） | 出现真实弹窗交互需求 | 小 | 当前 v2 把 dialog 简化为开新标签；模态 iframe 弹窗待 UI 立项 |
