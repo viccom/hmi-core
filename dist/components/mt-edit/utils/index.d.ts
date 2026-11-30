@@ -1,5 +1,6 @@
 import { MoveItemBoundingInfo } from '../components/render-core/types';
-import { CacheBoundingBox, IDoneJson, IDoneJsonBinfo, ILeftAsideConfigItemPublicProps } from '../store/types';
+import { CacheBoundingBox, IDoneJson, IDoneJsonBinfo, ILeftAsideConfigItemPublicProps, IDoneJsonEventList } from '../store/types';
+import { ItemEventRuntime } from '../../../data-plane/item-events';
 export declare const createGroupInfo: (selected_items: IDoneJson[], canvas_dom: HTMLElement, scale_ratio: number) => IDoneJson;
 /**
  * 取消组合
@@ -30,7 +31,7 @@ export declare const cancelGroup: (selected_item: IDoneJson, canvas_dom: HTMLEle
     children?: IDoneJson[];
     tag?: string;
     thumbnail?: string;
-    events: import('../store/types').IDoneJsonEventList[];
+    events: IDoneJsonEventList[];
     ports?: import('../../..').IDoneJsonPort[];
     separate?: boolean;
     is_ghost?: boolean;
@@ -40,6 +41,7 @@ export declare const cancelGroup: (selected_item: IDoneJson, canvas_dom: HTMLEle
     alt_move?: boolean;
     _original_binfo?: IDoneJsonBinfo;
     animations?: import('../../..').IAnimation[];
+    opacity?: number;
 }[];
 export declare const svgToSymbol: (svgStr: string, id: string) => {
     symbol_str: string;
@@ -239,6 +241,25 @@ export declare const getCanSetPropsById: (doneJson: IDoneJson[], id: string) => 
  */
 export declare const setItemAttrByPath: (item: IDoneJson, key: string, val: any) => boolean;
 /**
+ * 为一组图元重新生成 id，并同步全部跨图元引用（审查 M1，review-2026-12-01）。
+ *
+ * 用于「把一份图元复制成新的一份」的场景：粘贴、组合模板（reg-combin）展开。
+ * 此前粘贴只改 `f.id`：binds[].pel_id、事件/触发器的 target_id、trigger_id 仍指向原图元——
+ * 粘贴出来的泵不随自己的绑定变色，反而去改原泵；events/binds 的自身 id 还与原件重复。
+ *
+ * 同步范围：children 递归；binds.pel_id；events[].change_attr.target_id；
+ * events[].trigger_rule.trigger_id；events[].actions 中 setProps.target；
+ * binds[].triggers[].rule.trigger_id 与 change_attr.target_id。
+ * 同时重新生成 events / binds / triggers / change_attr 的自身 id。
+ * 引用了不在本次范围内的图元（如画布上已有的）保持原样。
+ *
+ * 就地修改并返回同一数组——调用方负责传入克隆。
+ *
+ * @param items 待重编号的图元
+ * @param idOf 新 id 生成器，缺省 `<tag>-<随机串>`（粘贴的既有约定）
+ */
+export declare const remapItemIds: (items: IDoneJson[], idOf?: (item: IDoneJson, oldId: string) => string) => IDoneJson[];
+/**
  * 设置图形属性
  * @param id
  * @param key
@@ -258,8 +279,13 @@ export declare const previewCompareVal: (val1: any, operator: ">" | "<" | "=" | 
  */
 export declare const toDomEventName: (eventType: string) => string;
 /**
- * 将事件转换成v-on
- * @param item
- * @returns
+ * 将图元事件转换成 v-on 对象。
+ *
+ * 审查 H2：不再把事件数据拼成 JS 源码——按 DOM 事件类型归组，触发时走结构化解释器
+ * （data-plane/item-events）。值按原样传递（含单引号/换行的字符串不再导致整条事件失效）。
+ *
+ * @param item 图元
+ * @param runtime 事件运行时；缺省回退到 window 全局（$setItemAttrByID 等）。
+ *                MtPreview 会 provide 实例绑定的运行时，render-core 经 inject 传入（多实例互不串扰）。
  */
-export declare const eventToVOn: (item: IDoneJson) => {};
+export declare const eventToVOn: (item: IDoneJson, runtime?: ItemEventRuntime) => Record<string, (...args: unknown[]) => void>;

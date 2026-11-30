@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { IExportJson } from '@/components/mt-edit/components/types';
 import { useGenThumbnail } from '@/components/mt-edit/composables/thumbnail';
-import { MtEdit } from '@/export';
+import { MtEdit } from '@/index';
 import { useRouter } from 'vue-router';
 const router = useRouter();
 const onPreviewClick = (exportJson: IExportJson) => {

@@ -1,4 +1,6 @@
 import { CompareOperator, IDoneJson } from '../compat/compat-types';
+/** 路径含禁止段则拒绝（空路径同样拒绝） */
+export declare function isSafePath(path: string): boolean;
 /** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
 export declare function readPath(obj: unknown, path: string): unknown;
 /** 按点分路径写值；返回是否成功 */

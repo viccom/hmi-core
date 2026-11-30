@@ -1,9 +1,18 @@
 import { IExportJson } from '../mt-edit/components/types';
+/**
+ * mode（审查 H4，review-2026-12-01）：
+ * - `live`（缺省）：完整运行页——执行页级事件/动作/定时器/动画，注册 window 全局句柄；
+ * - `thumbnail`：只渲染。给列表页缩略图等场景用——不执行任何画面脚本、不启动定时器与动画、
+ *   不注册全局句柄、图元事件为空操作。此前缩略图也走完整逻辑：用户只是打开画面列表，
+ *   每张可见卡片的挂载脚本/定时器就会跑，同页十几个实例还会互相覆盖全局句柄。
+ */
+type MtPreviewMode = 'live' | 'thumbnail';
 type MtPreviewProps = {
     exportJson?: IExportJson;
     canZoom?: boolean;
     canDrag?: boolean;
     showPopover?: boolean;
+    mode?: MtPreviewMode;
 };
 declare const _default: import('vue').DefineComponent<MtPreviewProps, {
     setItemAttrByID: (id: string, key: string, val: any) => Promise<unknown>;
@@ -21,6 +30,7 @@ declare const _default: import('vue').DefineComponent<MtPreviewProps, {
     onOnAction?: (...args: any[]) => any;
     onOnEventCallBack?: (...args: any[]) => any;
 }>, {
+    mode: MtPreviewMode;
     showPopover: boolean;
     canZoom: boolean;
     canDrag: boolean;

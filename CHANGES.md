@@ -33,6 +33,7 @@
 | C-7 | `src/components/mt-preview/index.vue` | **修改**：`setImportJson`/`onMounted` 走扩展归一化层；新增 `setDevicePointByID` 到 `defineExpose` | maotu 组件 API 兼容 |
 | C-8 | `src/index.ts` | **新增**：统一公共出口（替代上游 `export.ts`） | 兼容 maotu 12 符号导出面；去掉 `virtual:uno.css` 等插件虚拟模块依赖 |
 | C-9 | `vite.config.ts` / `tsconfig.json` / `package.json` | **新增**：库构建配置（ES+UMD+CSS）、vitest、显式 TS 目标 | 工程化 |
+| C-10 | `src/export.ts`、`src/components/test/**`、`reference/` | **删除/改造**：上游脚手架（`export.ts` 早被 `src/index.ts` 取代；`components/test` 四个演示组件只被上游 demo 引用，零业务引用）随审查 M9 清理，`reference/` 改为 import `@/index` | 死依赖与死代码 |
 
 ## 未做的事（明确边界）
 

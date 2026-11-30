@@ -16,6 +16,7 @@ export interface IDzrProps {
         x: number;
         y: number;
     };
+    opacity?: number;
 }
 export interface IDzrPropsModelValue {
     left: number;

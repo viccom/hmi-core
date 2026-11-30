@@ -4,7 +4,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { MtEdit } from '@/export';
+import { MtEdit } from '@/index';
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 const router = useRouter();

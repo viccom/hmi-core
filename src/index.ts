@@ -4,8 +4,11 @@
  * 兼容目标：maotu 0.6.5 的导出面（4 值 + 40 类型），使 hmi-studio 的 29 个 import 文件零改动。
  * 派生说明：组件与基础类型来自 maotu-webtopo 0.3.1（LGPL-3.0）；
  *           扩展类型为本仓原创补齐，依据逆向契约结论，见 CHANGES.md 与 docs/review-2026-11-30.md。
+ *
+ * 样式：本出口只带本库自己的样式（animate.css + 组件样式 + UnoCSS 原子类 + SVG sprite）。
+ * Element Plus 是 peerDependency，其样式由宿主自行引入（须先于本库的 dist/style.css）——
+ * 审查 M11：此前在这里副作用导入全量 EP CSS，宿主自己又导一遍，加载两遍。
  */
-import 'element-plus/dist/index.css';
 import 'animate.css';
 import 'virtual:uno.css';
 import 'virtual:svg-icons-register';

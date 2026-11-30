@@ -13,7 +13,8 @@
  * - **执行器自补**：meta2d 的 Frame.timingFunction 声明但未实现（全库 grep 仅声明一处），
  *   本实现提供 linear/easeIn/easeOut/easeInOut 四种 easing。
  * - 执行器为 rAF 循环写响应式 binfo（仅播放中的图元每帧触发 patch）；
- *   rAF 注入式（构造参数），便于测试与未来 Worker 化。
+ *   rAF 注入式（构造参数），便于测试与未来 Worker 化；注入 raf 时应配对注入 cancel
+ *   （未注入则按环境默认：有 rAF 用 cancelAnimationFrame，否则 clearTimeout）。
  */
 /** 单帧：属性差分 + 过渡标记 */
 export interface IAnimationFrame {
@@ -76,6 +77,8 @@ export declare class AnimationRunner {
     private initial;
     private apply;
     private raf;
+    private cancel;
+    /** 未决的调度句柄；null = 没有在途的帧请求 */
     private rafId;
     private startTime;
     private cycleCount;
@@ -83,7 +86,7 @@ export declare class AnimationRunner {
     private frameStartState;
     private frameIndex;
     private stopped;
-    constructor(animations: IAnimation[], initial: AnimatableState, apply: (state: AnimatableState) => void, raf?: (cb: (t: number) => void) => number);
+    constructor(animations: IAnimation[], initial: AnimatableState, apply: (state: AnimatableState) => void, raf?: (cb: (t: number) => void) => number, cancel?: (id: number) => void);
     play(name: string): void;
     stop(): void;
     get playing(): boolean;

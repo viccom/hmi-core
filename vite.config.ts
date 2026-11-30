@@ -32,8 +32,21 @@ export default defineConfig(({ mode }) => ({
       cssFileName: 'style',
     },
     rollupOptions: {
-      external: ['vue'],
-      output: { globals: { vue: 'Vue' }, inlineDynamicImports: true },
+      // 框架运行时一律外置，由宿主提供且只此一份（对应 package.json 的 peerDependencies）。
+      // 审查 H5：此前只写 'vue'——custom-svg-render 引入的 vue/server-renderer 内部按包名
+      // 依赖 @vue/runtime-dom 与 @vue/shared，于是第二份完整 Vue 运行时（约 2.9MB）被打进产物。
+      external: [/^vue($|\/)/, /^@vue\//, /^element-plus($|\/)/, /^@vueuse\//],
+      output: {
+        // UMD（<script> 全局加载）对应的全局名。Vue 官方没有 server-renderer 的全局构建：
+        // UMD 下使用 custom-svg 型图元时，宿主需自行提供 window.VueServerRenderer。
+        globals: {
+          vue: 'Vue',
+          'vue/server-renderer': 'VueServerRenderer',
+          'element-plus': 'ElementPlus',
+          '@vueuse/core': 'VueUse',
+        },
+        inlineDynamicImports: true,
+      },
     },
   },
   test: {
