@@ -1,0 +1,67 @@
+# AGENTS.md —— hmi-core 工作区约定
+
+自研 Web 组态基础库。派生自 maotu-webtopo 0.3.1（LGPL-3.0），目标是在保持
+maotu 0.6.5 兼容 API 的前提下由团队自主演进。
+
+---
+
+## 1. 不可协商的底线
+
+1. **许可证义务**：本仓 LGPL-3.0。保留上游 `LICENSE`；所有派生文件在 `CHANGES.md` 登记来源与改动；不声明对上游内容的版权。
+2. **派生源唯一**：只能从 `maotu-reverse/work/upstream/0.3.1/` 迁入代码。
+   **严禁**把 `maotu-reverse/work/l6/`（格式化 bundle）、任何 0.6.x 反编译内容复制进本仓。
+3. **不碰兄弟仓**：本轮不改 hmi-studio / maotu-reverse 的任何已提交文件。
+4. **不谎报**：门禁未跑就不说通过；失败/跳过/不可达必须说明。
+
+---
+
+## 2. 唯一出口
+
+`src/index.ts` 是**唯一公共出口**。任何对 `src/components/**` 的直接 import
+只允许在 `src/index.ts` 与 `src/components/**` 内部发生。
+新增对外能力必须在该文件登记，并在 `tests/exports.test.ts` 加断言。
+
+---
+
+## 3. 兼容的四层契约（改任何一层都要跑 A–F 探针）
+
+| 层 | 内容 | 验证 |
+|---|---|---|
+| 导出名 | 4 值 + 12 类型同 maotu | `tests/exports.test.ts` |
+| 组件 API | `MtEdit`/`MtPreview` 的方法、事件、插槽 | A–F 探针 + hmi-studio 双跑 |
+| done_json schema + 归一化 | props 描述符↔平面值、binds/triggers、CompareOperator | `tests/document.test.ts` |
+| DOM/CSS | `#mtCanvasArea`/`#mt-edit`/`.break-words` 等锚点 | hmi-studio e2e（双跑阶段） |
+
+---
+
+## 4. 常用命令
+
+```bash
+pnpm install         # 或 npm install（本仓用 npm lock；工作区惯例 pnpm 亦可）
+pnpm typecheck       # vue-tsc --noEmit
+pnpm test            # vitest run
+pnpm build           # typecheck + vite build --mode lib
+
+# 双跑对照（A–F 探针）
+./node_modules/.bin/vite --config vite.verification.ts &     # :5293，把 maotu alias 到本仓
+node ../maotu-reverse/e2e/l5-probe.mjs http://127.0.0.1:5293 hmi-core
+```
+
+**验收底线**：typecheck / test / A–F 探针全绿；`git status` 无反编译产物。
+
+---
+
+## 5. 分期与停止点
+
+- **P0（本轮）**：兼容骨架 + 归一化层 + binds 求值器 + 双跑对照。**完成即停**，等用户验收。
+- **P1（后续立项）**：事件流插件（按 L6 缺陷清单做修正版）、设备绑定面板、model/reg-combin、hmi-studio 正式切换依赖。
+- 不在范围：改 hmi-studio 现有依赖、引入 x6 三件套、重写 0.6.x 全量 UI。
+
+---
+
+## 6. 证据来源
+
+逆向结论在 `/home/ncpe/iot-git/maotu-reverse/`（独立仓，只读参考）：
+- `maps/field-gap-0.3.1-vs-0.6.6.json` —— 字段缺口
+- `report/l6-implementation-notes.md` —— 实现级笔记与缺陷 D-1~D-10
+- `docs/maotu-0.6.6-reverse-findings.md` —— 结论摘要

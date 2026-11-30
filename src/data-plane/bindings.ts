@@ -1,0 +1,149 @@
+/**
+ * 绑定数据面求值器（hmi-core 核心能力）
+ *
+ * 语义基线（L5 A–F 已验证）：
+ * - bind_attr = 连续量直通：把点位原始值写进目标属性
+ * - triggers[] = 离散规则：operator/value 求值命中后执行 changeAttr / customCode
+ *
+ * 有意修正官方缺陷：
+ * - 0.3.1 previewCompareVal 仅 4 种操作符 → 本实现支持 9 种 CompareOperator
+ * - maotu 把布尔 target_value 字符串化导致恒真（hmi-studio trigger-value.ts 记录）
+ *   → 本实现按目标属性描述符 type 归一
+ * - 0.6.x L6 缺陷"异步 forEach 不 await" → 本实现全程同步/显式 await
+ *
+ * 这是原创实现，不含反编译代码。
+ */
+import type { CompareOperator, IDoneJson, IDoneJsonBindList } from '../compat/compat-types'
+
+/** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
+export function readPath(obj: unknown, path: string): unknown {
+  if (!path) return undefined
+  const parts = path.split('.')
+  let cur: unknown = obj
+  for (const part of parts) {
+    if (cur == null || typeof cur !== 'object') return undefined
+    cur = (cur as Record<string, unknown>)[part]
+  }
+  return cur
+}
+
+/** 按点分路径写值；返回是否成功 */
+export function writePath(obj: unknown, path: string, value: unknown): boolean {
+  if (!path) return false
+  const parts = path.split('.')
+  let cur: unknown = obj
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (cur == null || typeof cur !== 'object') return false
+    const key = parts[i]
+    if (cur[key] == null || typeof cur[key] !== 'object') (cur as Record<string, unknown>)[key] = {}
+    cur = (cur as Record<string, unknown>)[key]
+  }
+  if (cur == null || typeof cur !== 'object') return false
+  ;(cur as Record<string, unknown>)[parts[parts.length - 1]] = value
+  return true
+}
+
+/** 在 doneJson 中按 id 找图元（含 group children 递归） */
+export function findPel(doneJson: IDoneJson[], id: string): IDoneJson | undefined {
+  for (const item of doneJson) {
+    if (item.id === id) return item
+    if (item.children?.length) {
+      const found = findPel(item.children, id)
+      if (found) return found
+    }
+  }
+  return undefined
+}
+
+/** 9 种比较运算（0.3.1 仅 4 种；range/includes/excludes 来自 0.6.x 契约） */
+export function compare(a: unknown, op: CompareOperator | string, b: unknown): boolean {
+  switch (op) {
+    case '=': return String(a) === String(b)
+    case '!=': return String(a) !== String(b)
+    case '>': return Number(a) > Number(b)
+    case '<': return Number(a) < Number(b)
+    case '>=': return Number(a) >= Number(b)
+    case '<=': return Number(a) <= Number(b)
+    case 'range': {
+      if (!Array.isArray(b) || b.length < 2) return false
+      const n = Number(a)
+      return n >= Number(b[0]) && n <= Number(b[1])
+    }
+    case 'includes': return String(a).includes(String(b))
+    case 'excludes': return !String(a).includes(String(b))
+    default: return false
+  }
+}
+
+/** 按目标属性描述符类型归一 trigger 值（修正布尔恒真缺陷） */
+export function normalizeTargetValue(
+  targetAttr: string,
+  raw: unknown,
+  pel: IDoneJson | undefined,
+): unknown {
+  if (typeof raw !== 'string') return raw
+  const key = targetAttr.match(/^props\.([^.]+)\./)?.[1] ?? ''
+  const desc = (pel?.props as Record<string, { type?: string }> | undefined)?.[key]
+  if (desc?.type === 'switch') return raw === 'true'
+  if (desc?.type === 'number') {
+    const n = Number(raw)
+    return Number.isNaN(n) ? raw : n
+  }
+  return raw
+}
+
+export interface PointWriteResult {
+  /** 连续量直通写入的属性路径 */
+  direct?: { pelId: string; path: string; value: unknown }
+  /** trigger 命中后的变更 */
+  changes: Array<{ pelId: string; path: string; value: unknown; triggerId: string }>
+  /** customCode 片段（交由宿主执行；本层不执行任意代码） */
+  customCodes: string[]
+}
+
+/**
+ * 点推核心：把一个点位值写入 doneJson。
+ * @param doc 运行时 doneJson（就地修改）
+ * @param bindId 点位标识（如 rsiot.cpu_percent）
+ * @param value 点位值
+ */
+export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): PointWriteResult {
+  const result: PointWriteResult = { changes: [], customCodes: [] }
+
+  for (const pel of doc) {
+    const binds: IDoneJsonBindList[] | undefined = (pel as IDoneJson).binds
+    if (!binds) continue
+    for (const bind of binds) {
+      if (bind.bind_id !== bindId) continue
+
+      // 通道 1：连续量直通（bind_attr = 属性路径）
+      if (bind.bind_attr) {
+        writePath(pel, bind.bind_attr, value)
+        result.direct = { pelId: pel.id, path: bind.bind_attr, value }
+      }
+
+      // 通道 2：离散 trigger 求值
+      for (const trigger of bind.triggers ?? []) {
+        const rule = trigger.rule
+        if (!rule || rule.operator == null) continue
+        // trigger 的比较对象：点位值 vs 规则 value；trigger_id/trigger_attr 存在时改读图元属性
+        let subject: unknown = value
+        if (rule.trigger_id && rule.trigger_attr) {
+          const sourcePel = findPel(doc, rule.trigger_id)
+          subject = sourcePel ? readPath(sourcePel, rule.trigger_attr) : undefined
+        }
+        if (!compare(subject, rule.operator, rule.value)) continue
+
+        for (const ca of trigger.change_attr ?? []) {
+          const target = findPel(doc, ca.target_id)
+          const val = normalizeTargetValue(ca.target_attr, ca.target_value, target)
+          if (writePath(target ?? pel, ca.target_attr, val)) {
+            result.changes.push({ pelId: ca.target_id, path: ca.target_attr, value: val, triggerId: trigger.id })
+          }
+        }
+        if (trigger.custom_code) result.customCodes.push(trigger.custom_code)
+      }
+    }
+  }
+  return result
+}

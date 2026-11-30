@@ -1,0 +1,54 @@
+{
+  "name": "@iotgit/hmi-core",
+  "version": "0.1.0",
+  "private": false,
+  "license": "LGPL-3.0-only",
+  "author": "iot-git team",
+  "description": "自研 Web 组态基础库：maotu 兼容 API + 团队自有演进（派生自 maotu-webtopo 0.3.1, LGPL-3.0）",
+  "type": "module",
+  "main": "./dist/hmi-core.umd.js",
+  "module": "./dist/hmi-core.es.js",
+  "types": "./dist/src/export.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/hmi-core.es.js",
+      "require": "./dist/hmi-core.umd.js",
+      "types": "./dist/src/export.d.ts"
+    },
+    "./dist/style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build --mode lib",
+    "build-only": "vite build --mode lib",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@vueuse/core": "^10.6.1",
+    "ace-builds": "1.32.0",
+    "animate.css": "^4.1.1",
+    "canvg": "^4.0.1",
+    "echarts": "^5.4.3",
+    "element-plus": "^2.4.2",
+    "html2canvas": "^1.4.1",
+    "less": "^4.2.0",
+    "vue": "^3.5.13",
+    "vue-echarts": "^6.6.5",
+    "vue-router": "^4.2.5",
+    "vue3-ace-editor": "^2.2.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/tsconfig": "^0.7.0",
+    "jsdom": "^25.0.1",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "vue-tsc": "^2.1.10"
+  }
+}

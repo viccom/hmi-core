@@ -1,0 +1,12 @@
+# 构建产物
+dist/
+node_modules/
+*.tsbuildinfo
+
+# 验证服务临时
+*.log
+
+# 编辑器/系统
+.DS_Store
+*.swp
+*~
