@@ -2,61 +2,52 @@ import { describe, it, expect } from 'vitest'
 import * as core from '../src/index'
 
 /**
- * 兼容矩阵：hmi-studio 从 'maotu' 消费的 12 个符号。
- * 值符号必须真实存在；类型符号编译期由下方 `import type` 断言（此处用 typeof 间接验证导出结构）。
+ * 导出面快照（审查 M8）：章程 C3 要求「新增对外能力必须在 src/index.ts 登记，并在本文件加断言」。
+ * 旧版只逐个断言"某几个名字存在"，新增导出无人发现；这里改为**全量快照**——
+ * 增删任何一个运行时导出都会红，迫使改动者显式更新这份清单并说明理由。
+ *
+ * 类型导出无法在运行期观察（`import type` 编译期即被擦除），由下方编译期断言 + `vue-tsc` 负责。
  */
-describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
-  it('4 个值导出存在', () => {
-    for (const name of ['MtEdit', 'MtPreview', 'MtDzr', 'leftAsideStore']) {
-      expect((core as Record<string, unknown>)[name]).toBeDefined()
+const RUNTIME_EXPORTS = [
+  // maotu 兼容的 4 个值
+  'MtDzr', 'MtEdit', 'MtPreview', 'leftAsideStore',
+  // 文档归一化 / 序列化
+  'normalizeDocument', 'serializeDocument',
+  // 绑定数据面
+  'applyPoint', 'compare', 'readPath', 'writePath', 'findPel', 'normalizeTargetValue', 'isSafePath',
+  // 图元事件解释器（审查 H2）
+  'runItemEvent', 'runItemEvents', 'windowRuntime', 'noopRuntime',
+  // 页级事件执行器（批次 A1）
+  'dispatchMountedEvents', 'dispatchPageEvents', 'matchMountedEvent', 'matchPageEvent', 'runPageEvent',
+  // 声明式动作表（批次 B1）
+  'runPenActions', 'ActionTimerRegistry',
+  // 帧动画引擎（批次 B2）
+  'AnimationRunner', 'easing', 'findFrame', 'interpolateState',
+  // 第三方图元包（批次 F）
+  'procEquipmentPackItems', 'pidInstrumentPackItems', 'SYMBOL_PACK_TOTAL',
+].sort()
+
+describe('导出面快照（章程 C3：新增导出必须显式登记）', () => {
+  it('运行时导出的集合与清单完全一致（增/删都会红）', () => {
+    expect(Object.keys(core).sort()).toEqual(RUNTIME_EXPORTS)
+  })
+
+  it('4 个 maotu 兼容值导出：组件为对象，leftAsideStore 具备注册通道', () => {
+    for (const name of ['MtEdit', 'MtPreview', 'MtDzr']) {
+      expect(typeof (core as Record<string, unknown>)[name]).toBe('object') // SFC 默认导出（组件对象）
     }
-  })
-
-  it('hmi-core 自有能力导出存在', () => {
-    for (const name of ['normalizeDocument', 'serializeDocument', 'applyPoint', 'compare']) {
-      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
-    }
-  })
-
-  it('页级事件执行器导出存在（A1 新增，章程 C3 登记）', () => {
-    for (const name of [
-      'dispatchMountedEvents',
-      'dispatchPageEvents',
-      'matchMountedEvent',
-      'matchPageEvent',
-      'runPageEvent',
-    ]) {
-      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
-    }
-  })
-
-  it('事件解释器与路径安全导出存在（审查 H1/H2 新增，章程 C3 登记）', () => {
-    for (const name of ['runItemEvent', 'runItemEvents', 'windowRuntime', 'noopRuntime', 'isSafePath']) {
-      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
-    }
-  })
-
-  it('动作表执行器导出存在（B1 新增，章程 C3 登记）', () => {
-    expect(typeof (core as Record<string, unknown>).runPenActions).toBe('function')
-  })
-
-  it('帧动画引擎导出存在（B2 新增，章程 C3 登记）', () => {
-    for (const name of ['AnimationRunner', 'easing', 'findFrame', 'interpolateState']) {
-      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
-    }
-  })
-
-  it('图元包导出存在（批次 F 新增，章程 C3 登记）', () => {
-    for (const name of ['procEquipmentPackItems', 'pidInstrumentPackItems']) {
-      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
-    }
-    expect((core as unknown as { SYMBOL_PACK_TOTAL: number }).SYMBOL_PACK_TOTAL).toBe(142)
-  })
-
-  it('leftAsideStore 具备 registerConfig + config（注册通道契约）', () => {
     const store = (core as Record<string, any>).leftAsideStore
     expect(typeof store.registerConfig).toBe('function')
     expect(store.config).toBeInstanceOf(Map)
+  })
+
+  it('函数类导出确实可调用；SYMBOL_PACK_TOTAL = 142', () => {
+    for (const name of ['normalizeDocument', 'serializeDocument', 'applyPoint', 'compare', 'readPath', 'writePath',
+      'isSafePath', 'runItemEvent', 'runItemEvents', 'windowRuntime', 'noopRuntime', 'easing', 'findFrame',
+      'interpolateState', 'runPenActions', 'procEquipmentPackItems', 'pidInstrumentPackItems']) {
+      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
+    }
+    expect((core as unknown as { SYMBOL_PACK_TOTAL: number }).SYMBOL_PACK_TOTAL).toBe(142)
   })
 })
 
@@ -141,11 +132,16 @@ export type AssertPortShape = IDoneJsonPort extends { position: 'leftTop' | 'lef
 const _: [AssertPortShape] = [true]
 
 describe('类型导出（编译期门禁）', () => {
-  it('本文件编译通过 = 全部类型可解析（import 即断言）', () => {
-    expect(true).toBe(true)
+  it('类型断言随 typecheck 生效（不再用恒真断言充数）', () => {
+    // 审查 M8：旧版此处是 `expect(true).toBe(true)`——`import type` 运行期被擦除，等于零验证。
+    // 真正的验证是：本文件 import type 了 51 个类型 + 上方 AssertAll/AssertPortShape 两个类型级断言，
+    // 任一类型从出口消失或形状改变，`vue-tsc --noEmit` 即失败。这里只保留一条运行期可达的实质断言：
+    // 类型出口与运行期出口共用同一模块，模块本身可加载。
+    expect(typeof core.MtEdit).toBe('object')
   })
   it("'reg-combin'/'model' 在 ILeftAsideConfigItemPublicType union 中（B4 回归）", () => {
     const t: ILeftAsideConfigItemPublic['type'] = 'reg-combin'
-    expect(t).toBe('reg-combin')
+    const m: ILeftAsideConfigItemPublic['type'] = 'model'
+    expect([t, m]).toEqual(['reg-combin', 'model'])
   })
 })

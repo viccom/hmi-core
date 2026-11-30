@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync, existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import {
   parseShapes,
   computeBbox,
@@ -12,6 +14,15 @@ import { PROC_EQUIPMENT_PACK, procEquipmentItems } from '../src/symbol-packs/pro
  *  来源 le5le 前身项目 FUXA（MIT, frangoteam）；图元为纯 path 几何（无 stroke，
  *  仅 4 处 fill:'#000000' 实心元素）。F2 规则：描边 = var(--mt-hp-line)，
  *  实心 = var(--mt-hp-static)，零硬编码品牌色。 */
+
+/** fixture 已入库（tests/fixtures/proc-shapes.js）：缺失说明仓库损坏，直接失败而不是静默跳过
+ *  （审查 M8：旧版 4 处 `catch → console.warn → return` 让 fixture 丢失也显示"通过"） */
+function readFixture(name: string): string {
+  // 注意：jsdom 环境下 import.meta.url 是 http://localhost/...，不能用它解析文件路径
+  const file = resolve(process.cwd(), 'tests/fixtures', name)
+  if (!existsSync(file)) throw new Error(`fixture 缺失：tests/fixtures/${name}（不应被删除或忽略）`)
+  return readFileSync(file, 'utf8')
+}
 
 const SAMPLE = `(function () {
     'use strict';
@@ -55,14 +66,7 @@ describe('F1 parseShapes：FUXA shapes 源码解析', () => {
 
   it('真实 proc-shapes.js 解析出 112 个唯一图元', () => {
     // 产物守恒前置：源文件由脚本复制到 tests/fixtures（见 F1 脚本）
-    let src: string
-    try {
-      src = require('node:fs').readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8')
-    } catch {
-      console.warn('fixtures 未就位，跳过真实源断言')
-      return
-    }
-    const shapes = parseShapes(src)
+    const shapes = parseShapes(readFixture('proc-shapes.js'))
     expect(shapes.length).toBeGreaterThanOrEqual(112)
     const names = new Set(shapes.map((s) => s.name))
     expect(names.size).toBe(shapes.length)
@@ -118,15 +122,7 @@ describe('F2 COLOR_RULES 与 CN_NAMES 契约', () => {
   })
 
   it('CN_NAMES 覆盖真实源的全部 112 图元（产物完整性前置）', () => {
-    let names: string[]
-    try {
-      const fs = require('node:fs')
-      const src = fs.readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8')
-      names = parseShapes(src).map((s) => s.name)
-    } catch {
-      console.warn('fixtures 未就位，跳过')
-      return
-    }
+    const names = parseShapes(readFixture('proc-shapes.js')).map((s) => s.name)
     const missing = names.filter((n) => !CN_NAMES[n])
     expect(missing).toEqual([])
   })
@@ -223,19 +219,15 @@ describe('F1 computeBbox：按 path 语法求真实包围盒', () => {
   })
 
   it('真实 feeder3：几何 300×50（此前被算成 300×300）', () => {
-    let src: string
-    try { src = require('node:fs').readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8') }
-    catch { console.warn('fixtures 未就位，跳过'); return }
-    const f3 = parseShapes(src).find((s) => s.name === 'feeder3')!
+    const f3 = parseShapes(readFixture('proc-shapes.js')).find((s) => s.name === 'feeder3')
+    expect(f3, 'fixture 中应有 feeder3 图元').toBeDefined()
     const b = computeBbox(f3)
     expect(b.maxX - b.minX).toBeGreaterThan(290)
     expect(b.maxY - b.minY).toBeLessThan(60)
   })
 
   it('全 112 图元：bbox 非空且宽高比分布真实（不再全是 1）', () => {
-    let shapes: ReturnType<typeof parseShapes>
-    try { shapes = parseShapes(require('node:fs').readFileSync(new URL('./fixtures/proc-shapes.js', import.meta.url), 'utf8')) }
-    catch { console.warn('fixtures 未就位，跳过'); return }
+    const shapes = parseShapes(readFixture('proc-shapes.js'))
     let nonSquare = 0
     for (const s of shapes) {
       const b = computeBbox(s)
