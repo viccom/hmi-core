@@ -16,6 +16,7 @@ export interface IDzrProps {
     x: number;
     y: number;
   };
+  opacity?: number; //整体不透明度 0~1（缺省不设置，跟随文档流）
 }
 export interface IDzrPropsModelValue {
   left: number;

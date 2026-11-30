@@ -54,7 +54,11 @@ export {
   writePath,
   findPel,
   normalizeTargetValue,
+  isSafePath,
 } from './data-plane/bindings';
+// 图元事件解释器（审查 H2）：门控 + 属性更改按值传递，不再拼接 JS 源码
+export { runItemEvent, runItemEvents, windowRuntime, noopRuntime } from './data-plane/item-events';
+export type { ItemEventRuntime } from './data-plane/item-events';
 // 页级事件执行器（maotu 0.6.x eventList 语义）：宿主可自行派发或覆盖触发时机
 export {
   dispatchMountedEvents,

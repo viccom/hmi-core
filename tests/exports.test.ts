@@ -30,6 +30,12 @@ describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
     }
   })
 
+  it('事件解释器与路径安全导出存在（审查 H1/H2 新增，章程 C3 登记）', () => {
+    for (const name of ['runItemEvent', 'runItemEvents', 'windowRuntime', 'noopRuntime', 'isSafePath']) {
+      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
+    }
+  })
+
   it('动作表执行器导出存在（B1 新增，章程 C3 登记）', () => {
     expect(typeof (core as Record<string, unknown>).runPenActions).toBe('function')
   })
@@ -106,6 +112,7 @@ import type {
   ITimerPayload,
   ActionContext,
   ActionExecutionResult,
+  ItemEventRuntime,
   IAnimation,
   IAnimationFrame,
   AnimatableState,
@@ -125,7 +132,7 @@ export type AssertAll = [
   IContextMenu, CacheBoundingBox, AdsorbPointType,
   IEventFlowFormalParameter, IDoneJsonBindTrigger,
   AttrChangeContext, CustomCodeRunner, PageEventResult,
-  IPenAction, ITimerPayload, ActionContext, ActionExecutionResult,
+  IPenAction, ITimerPayload, ActionContext, ActionExecutionResult, ItemEventRuntime,
   IAnimation, IAnimationFrame, AnimatableState,
 ]
 

@@ -13,8 +13,12 @@
  *
  * 这是原创实现，不含反编译代码。
  */
+import type { InjectionKey, Ref } from 'vue'
 import type { IDoneJson, IDoneJsonEventList } from '../compat/compat-types'
 import { compare } from './bindings'
+
+/** MtPreview → render-core 注入实例运行时的键（多实例互不串扰，审查 H4） */
+export const ITEM_EVENT_RUNTIME: InjectionKey<Ref<ItemEventRuntime>> = Symbol('hmi-core:itemEventRuntime')
 
 /** 图元事件运行所需的最小能力集 */
 export interface ItemEventRuntime {
@@ -79,6 +83,12 @@ export function runItemEvents(
       console.error('[hmi-core] 图元事件执行失败', event.id, err)
     }
   }
+}
+
+/** 什么都不做的运行时：缩略图等「只渲染不执行」的实例用（审查 H4） */
+export function noopRuntime(): ItemEventRuntime {
+  const noop = () => undefined
+  return { getItemAttr: () => undefined, setItemAttr: noop, compare: () => false, runCustomCode: noop, runActions: noop }
 }
 
 /**

@@ -13,6 +13,7 @@
     :useProportionalScaling="item.use_proportional_scaling"
     :show-ghost-dom="renderCoreProps.showGhostDom"
     :hide="item.hide"
+    :opacity="item.opacity"
     :disabled="renderCoreProps.preivewMode"
     :adsorp_diff="globalStore.adsorp_diff"
     @mousedown="onMouseDown(item, $event)"
@@ -49,7 +50,7 @@
           @update:item-json="onUpdateItemJson(index, $event)"
           @set-intention="(val) => renderCoreEmits('setIntention', val)"
           @line-mouse-up="onLineMouseUp"
-          v-on="renderCoreProps.preivewMode ? eventToVOn(item) : {}"
+          v-on="renderCoreProps.preivewMode ? eventToVOn(item, eventRuntimeValue) : {}"
         ></render-item>
       </template>
       <template #default>
@@ -70,12 +71,12 @@
       @update:item-json="onUpdateItemJson(index, $event)"
       @set-intention="(val) => renderCoreEmits('setIntention', val)"
       @line-mouse-up="onLineMouseUp"
-      v-on="renderCoreProps.preivewMode ? eventToVOn(item) : {}"
+      v-on="renderCoreProps.preivewMode ? eventToVOn(item, eventRuntimeValue) : {}"
     ></render-item>
   </mt-dzr>
 </template>
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue';
+import { nextTick, reactive, ref, computed, inject } from 'vue';
 import MtDzr from '@/components/mt-dzr/index.vue';
 import RenderItem from '@/components/mt-edit/components/render-item/index.vue';
 import type {
@@ -88,6 +89,8 @@ import type { MouseTouchEvent } from '../types';
 import { globalStore } from '../../store/global';
 import type { onItemMoveParams } from './types';
 import { eventToVOn } from '../../utils';
+// 审查 H4：MtPreview 注入的实例运行时（多实例互不串扰；未注入时 eventToVOn 回退 window 全局）
+import { ITEM_EVENT_RUNTIME, type ItemEventRuntime } from '@/data-plane/item-events';
 import { cacheStore } from '../../store/cache';
 import { getCurrentInstance } from 'vue';
 import TextVue from '@/components/custom-components/text-vue/index.vue';
@@ -96,6 +99,9 @@ import NowTimeVue from '@/components/custom-components/now-time-vue/index.vue';
 import KvVue from '@/components/custom-components/kv-vue/index.vue';
 import SysButtonVue from '@/components/custom-components/sys-button-vue/index.vue';
 import { ElPopover } from 'element-plus';
+const eventRuntime = inject(ITEM_EVENT_RUNTIME, null);
+// 模板里 ref 会自动解包；这里统一暴露解包后的值（未注入时为 undefined → eventToVOn 回退 window 全局）
+const eventRuntimeValue = computed<ItemEventRuntime | undefined>(() => eventRuntime?.value);
 const instance = getCurrentInstance();
 const now_include_keys = Object.keys(instance?.appContext?.components as any);
 if (!now_include_keys.includes('text-vue')) {

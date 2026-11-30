@@ -29,7 +29,7 @@
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
     @click.right.prevent="onRightClick"
-    :style="getStyle(drag_data_info)"
+    :style="[getStyle(drag_data_info), MtDzrProps.opacity != null ? { opacity: MtDzrProps.opacity } : undefined]"
   >
     <render-item>
       <slot></slot>

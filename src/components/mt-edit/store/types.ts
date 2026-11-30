@@ -165,6 +165,11 @@ export interface IDoneJson {
    * 与绑定数据面（props）互不干扰。可选字段，旧画面 JSON 无此字段照常工作。
    */
   animations?: import('../../../data-plane/animation').IAnimation[];
+  /**
+   * 整体不透明度 0~1（hmi-core 扩展）：帧动画的 opacity 关键帧写到此处，mt-dzr 绑定到根元素 style。
+   * 审查 M4（review-2026-12-01）：此前动画引擎输出 opacity 但没有渲染通道，关键帧完全无效。
+   */
+  opacity?: number;
 }
 //图形边界信息
 export interface IDoneJsonBinfo {
