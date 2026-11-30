@@ -184,9 +184,16 @@ export const svgToImgSrc = (svgStr: string) => {
  */
 export const genDomPropstr = (props: ILeftAsideConfigItemPublicProps) => {
   let res = '';
+  // hmi-core：以 `--` 开头的 prop 是自定义属性 → 汇总写入 <use style>。
+  // 画布上 svg 图元经 symbolGenSvg → data URI → <img> 渲染，宿主页的 CSS 变量到不了
+  // img 文档内部；prop → <use> 属性 → 继承进 symbol 是唯一通道（图元包的可改色/可绑定基础）。
+  // 存量图元无 `--` 开头的 prop，行为不变。
+  const cssVars: string[] = [];
   for (const key in props) {
-    res += ` ${key}="${props[key].val}"`;
+    if (key.startsWith('--')) cssVars.push(`${key}:${props[key].val}`);
+    else res += ` ${key}="${props[key].val}"`;
   }
+  if (cssVars.length) res += ` style="${cssVars.join(';')}"`;
   return res;
 };
 /**

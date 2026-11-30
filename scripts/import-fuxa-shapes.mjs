@@ -83,7 +83,9 @@ const body = entries
 const footer = `
 ]
 
-/** 组装为 leftAsideStore.registerConfig 形态（props 留空 = 纯图形，色值走主题变量） */
+/** 组装为 leftAsideStore.registerConfig 形态。
+ *  可改色：\`--\` 开头的 prop 经 genDomPropstr 写入 <use style>，再继承进 symbol——
+ *  用户可在属性面板改色，也可绑定（bind_attr: props.--mt-hp-line.val）做报警变色。 */
 export function procEquipmentItems(): ILeftAsideConfigItemPublic[] {
   return PROC_EQUIPMENT_PACK.map((e) => ({
     id: e.id,
@@ -91,7 +93,10 @@ export function procEquipmentItems(): ILeftAsideConfigItemPublic[] {
     type: 'svg',
     thumbnail: e.thumbnail,
     svg: e.svg,
-    props: {},
+    props: {
+      '--mt-hp-line': { title: '线色', type: 'color', val: '#8A939D' },
+      '--mt-hp-static': { title: '填充色', type: 'color', val: '#5B6570' },
+    },
   })) as ILeftAsideConfigItemPublic[]
 }
 `

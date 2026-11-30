@@ -174,3 +174,29 @@ v0.5.0 的字符串级守恒测试全绿，但经局域网打开真实编辑页�
 
 **验证**：typecheck 0 / test 156 passed（+28：path 语法 9 + 笔宽 3 + toPackSvg 4 + 尺寸 5 + 管线 5 + 守恒 2）/
 build exit 0 / 产物门禁 exit 0；深色(#141414)与浅灰(#F0F0F0)双底渲染预览目视通过。
+
+### 批次 F 补完：图元可改色（v0.6.0，2026-11-30）
+
+**更正一项过度声明**：v0.3.0~v0.5.1 的文档称图元"色值可被 `--mt-hp-*` 覆盖 / 宿主换肤"。
+核实渲染链后，这在**画布上不成立**——hmi-core 的 svg 图元经 `symbolGenSvg → encodeURIComponent → <img>` 渲染
+（`svg-render/index.vue`），**宿主页的 CSS 变量到不了 `<img>` 的 data URI 文档内部**。
+A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适用于实际渲染路径。
+此前 v2 的"主题变量覆盖"e2e 只断言了元素上的变量值、没断言渲染结果，是空测试（已替换）。
+
+**真实通道**（既有机制，非新增渲染路径）：每个 prop 经 `genDomPropstr` 成为 `<use>` 上的属性；
+自定义属性从 `<use>` 继承进 symbol。据此约定：**以 `--` 开头的 prop = 自定义属性，汇总写入 `<use style>`**。
+
+| # | 文件 | 改动 |
+|---|---|---|
+| F-6 | `mt-edit/utils/index.ts` | `genDomPropstr`：`--` 前缀 prop → `style="--a:v;--b:v"`（存量图元无此类 prop，行为不变——已 grep 确认 hmi-studio-v2 全部图元定义） |
+| F-7 | 两个图元包 | 每个图元带 `'--mt-hp-line'`（线色 #8A939D）与 `'--mt-hp-static'`（填充色 #5B6570）两个 color prop |
+
+**用户可见能力**：属性面板可改线色/填充色；可绑定（`bind_attr: props.--mt-hp-line.val`）做报警变色。
+**验证**：
+- 单测 160（+4：genDomPropstr 汇总/存量不变/两包带 prop/全链路 data URI）
+- **像素级**：真实函数生成 data URI → Chromium `<img>` 加载 → canvas 读像素：4 个代表图元默认灰/改红/改绿全部符合
+- v2 e2e（真实应用 /view 页）：结构断言（data URI 含覆盖值）+ 像素断言（灰/红/绿互斥），见 `e2e/batch-f.spec.ts`
+- typecheck 0 / build exit 0 / 产物门禁 exit 0
+
+**对 D2 计划的影响**：原 D2-L1"把存量 22 个 svg 图元的色值换成 `var(--mt-hp-*)`"在画布上**不会有任何可见效果**
+（同上原因）。D2 若要做，应改为"给图元加颜色 prop + symbol 内用 var() 引用"，即本节机制。

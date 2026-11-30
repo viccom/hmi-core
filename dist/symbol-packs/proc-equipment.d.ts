@@ -10,5 +10,7 @@ export interface SymbolPackEntry {
     svg: string;
 }
 export declare const PROC_EQUIPMENT_PACK: SymbolPackEntry[];
-/** 组装为 leftAsideStore.registerConfig 形态（props 留空 = 纯图形，色值走主题变量） */
+/** 组装为 leftAsideStore.registerConfig 形态。
+ *  可改色：`--` 开头的 prop 经 genDomPropstr 写入 <use style>，再继承进 symbol——
+ *  用户可在属性面板改色，也可绑定（bind_attr: props.--mt-hp-line.val）做报警变色。 */
 export declare function procEquipmentItems(): ILeftAsideConfigItemPublic[];
