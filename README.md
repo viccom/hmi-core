@@ -9,16 +9,17 @@
 
 ---
 
-## 当前状态：P0 完成 + 批次 1（实用功能补齐）
+## 当前状态（v0.7.0，2026-12-01 审查修复后）
 
 | 门禁 | 结果 |
 |---|---|
-| `pnpm typecheck` | ✅ 0 错误 |
-| `pnpm test` | ✅ 47/47（5 文件） |
-| `pnpm build`（ES+UMD+CSS） | ✅ |
-| 产物门禁 `scripts/artifact-gate.sh` | ✅ 全通过 |
+| `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
+| `npm test` | ✅ 236/236（19 文件） |
+| `npm run build`（ES+UMD+CSS） | ✅ |
+| 产物门禁 `npm run gate` | ✅ 全通过（构建→新鲜度→形态→体积→版本纪律） |
+| UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| 消费者侧 hmi-studio-v2 回归 | ✅ typecheck 0 / test 823 / build / e2e 20 |
+| 消费者侧 hmi-studio-v2 回归 | ✅ typecheck 0 / test 823 / build / e2e 28 |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、
@@ -56,7 +57,7 @@ src/
 └── assets/**             从 0.3.1 迁入
 tests/                    vitest：归一化往返 / 导出面 / 缺陷回归
 verification/             A–F 双跑探针（dev-only）
-reference/                上游 demo（不进构建产物）
+reference/                上游 demo（不进构建产物；import '@/index'）
 docs/                     章程 / 兼容矩阵 / 共用数据面设计
 ```
 

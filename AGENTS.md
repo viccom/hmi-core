@@ -37,17 +37,22 @@ maotu 0.6.5 兼容 API 的前提下由团队自主演进。
 ## 4. 常用命令
 
 ```bash
-pnpm install         # 或 npm install（本仓用 npm lock；工作区惯例 pnpm 亦可）
-pnpm typecheck       # vue-tsc --noEmit
-pnpm test            # vitest run
-pnpm build           # typecheck + vite build --mode lib
+npm install          # 本仓用 npm lock
+npm run typecheck    # 全量 vue-tsc + 自研目录 strict（tsconfig.strict.json）两步
+npm test             # vitest run
+npm run build        # typecheck + vite build --mode lib（产出 dist/）
+npm run gate         # 产物门禁：先构建，再查新鲜度/形态/第二份运行时/体积/版本纪律
+npm run smoke:umd    # UMD <script> 加载冒烟（需 playwright；可用 PW_BASE 借用）
 
 # 双跑对照（A–F 探针）
 ./node_modules/.bin/vite --config vite.verification.ts &     # :5293，把 maotu alias 到本仓
 node ../maotu-reverse/e2e/l5-probe.mjs http://127.0.0.1:5293 hmi-core
 ```
 
-**验收底线**：typecheck / test / A–F 探针全绿；`git status` 无反编译产物。
+**验收底线**：typecheck / test / gate / A–F 探针全绿；`git status` 无反编译产物。
+
+**改完 `src/` 必须重建并提交 `dist/`**：`npm run gate` 会构建并检查新鲜度，
+漏提交产物会直接失败（2026-12-01 曾有 7 个修复提交漏了重建 dist）。
 
 ### 4.1 发版约定（git 依赖形态，踩过的坑）
 
