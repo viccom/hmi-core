@@ -79,11 +79,18 @@ D1 嵌套图纸（`model` 类型渲染，深度上限 1）；D2 图元资产 CSS
 - 不做告警引擎（meta2d 也没有；hmi-studio 现有 alarm 通路更强）。
 - 「合并丢中间值保最新」的 setValue 背压思想留给宿主 SSE 桥参考，库内不做队列。
 
-## 6. A3 验证记录（占位，批次 A 执行时填写）
+## 6. A3 验证记录（2026-11-30 已填写）
 
-- [ ] CSS 自定义属性穿透 `<use>` shadow tree 的实测结论
-- [ ] `css-vars.css` 现有变量族清单
-- [ ] HP-HMI 资产变量化改造指引（落 hmi-studio 侧则链接过去）
+- [x] **CSS 自定义属性穿透 `<use>` shadow tree：成立**（Chromium 实测，像素级判定）。
+  方法：symbol 内 `rect style="fill:var(--fg,#888)"`，外层 div 定义 `--fg`，对 `#probe`
+  截图取中心像素 = `rgb(255,136,0)`（外层变量值）而非 fallback `#888888`。
+  过程注记：`getComputedStyle(symbol 原始元素)` 与 `use.shadowRoot`（浏览器内部 closed）
+  两条路均不可行，最终以 PNG 像素解码为准（脚本存 `/tmp/svg-var-test/`，临时目录）。
+- [x] `css-vars.css` 现状：仅 `#mt-edit.dark` 的 element-plus 变量覆盖，无图形主题变量族。
+- [x] 库内落地：`:root, #mt-edit` 定义 `--mt-hp-*` 16 变量（默认值 = hmi-studio
+  `hp-hmi.ts` HP 色板）；运行页无 `#mt-edit` 锚点，故同时挂 `:root`，宿主可在任意祖先覆盖换肤。
+- [ ] HP-HMI 图元资产变量化改造（固定色值 → `var(--mt-hp-*)`）——**hmi-studio 侧批次 D2**，
+  不在本仓范围。
 
 ## 7. 回滚策略
 

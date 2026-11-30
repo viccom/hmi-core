@@ -215,6 +215,24 @@ export interface ILeftAside {
     config: ILeftAsideConfig;
     registerConfig: (title: string, config: ILeftAsideConfigItemPublic[]) => void;
 }
+/**
+ * 单个图元的历史变更（批次 A1，meta2d 采纳：delta 栈替代 20 条全量快照；
+ * 设计参考 le5le-com/meta2d.js（MIT）Action 栈，实现为「影子 + delta」）
+ */
+export interface IHistItemChange {
+    id: string;
+    /** undefined = 该步之前不存在（新增图元） */
+    before?: IDoneJson;
+    /** undefined = 该步之后不存在（删除图元） */
+    after?: IDoneJson;
+}
+export interface IHistDelta {
+    changes: IHistItemChange[];
+    /** 该步之前顶层图元顺序（id） */
+    orderBefore: string[];
+    /** 该步之后顶层图元顺序（id） */
+    orderAfter: string[];
+}
 export interface ICache {
     boundingBox: CacheBoundingBox[];
     setBoundingBox: (val: CacheBoundingBox[]) => void;
@@ -232,9 +250,18 @@ export interface ICache {
     }[]) => void;
     copy: IDoneJson[];
     setCopy: (val: IDoneJson[]) => void;
-    history: IDoneJson[][];
+    /** delta 栈（不再存全量快照）；historyIndex 指向已应用的最后一步 */
+    history: IHistDelta[];
     historyIndex: number;
-    addHistory: (done_json: IDoneJson[]) => void;
+    addHistory: (done_json: IDoneJson[]) => Promise<void>;
+    /** 回退一步，返回新的全量状态（克隆）；到头返回 undefined */
+    undo: () => IDoneJson[] | undefined;
+    /** 前进一步，返回新的全量状态（克隆）；到头返回 undefined */
+    redo: () => IDoneJson[] | undefined;
+    /** 重置整个历史栈（导入画面场景） */
+    reset: (done_json: IDoneJson[]) => void;
+    /** 当前状态预览（克隆；调试/测试用） */
+    getCurrentState: () => IDoneJson[];
 }
 export interface IConfig {
     sysComponent: ILeftAsideConfigItem[];

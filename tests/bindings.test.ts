@@ -124,3 +124,111 @@ describe('bind_mapping 值域映射（白名单语义）', () => {
     expect(r.changes).toHaveLength(1)
   })
 })
+
+/** A2（meta2d 采纳）：trigger 状态表语义 + 集合操作符
+ *  设计参考 le5le-com/meta2d.js（MIT）Trigger{events[]} 的「按序互斥、首中即停」。 */
+describe('A2 trigger 状态表（exclusive）', () => {
+  /** 双 trigger 绑定：tg1 命中改 fill 红、tg2 命中改 fill 蓝 */
+  function docWithTriggers(exclusive?: boolean, rule1?: Record<string, unknown>, rule2?: Record<string, unknown>) {
+    const doc = makeDoc()
+    ;(doc[0] as any).binds[0].exclusive = exclusive
+    ;(doc[0] as any).binds[0].triggers = [
+      {
+        id: 'tg1',
+        rule: rule1 ?? {},
+        action: 'changeAttr',
+        change_attr: [{ id: 'ca1', target_id: 'p1', target_attr: 'props.fill.val', target_value: '#f5222d' }],
+        custom_code: '',
+      },
+      {
+        id: 'tg2',
+        rule: rule2 ?? {},
+        action: 'changeAttr',
+        change_attr: [{ id: 'ca2', target_id: 'p1', target_attr: 'props.cnt.val', target_value: 777 }],
+        custom_code: '',
+      },
+    ]
+    return doc
+  }
+
+  it('exclusive 缺省：两个 trigger 独立求值（现有行为回归）', () => {
+    const doc = docWithTriggers(undefined, { operator: '>', value: 80 }, { operator: '>', value: 80 })
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect(r.changes).toHaveLength(2)
+    expect((doc[0] as any).props.fill.val).toBe('#f5222d')
+    expect((doc[0] as any).props.cnt.val).toBe(777)
+  })
+
+  it('exclusive=true：首中即停——第一个命中则第二个不执行', () => {
+    const doc = docWithTriggers(true, { operator: '>', value: 80 }, { operator: '>', value: 80 })
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect(r.changes).toHaveLength(1)
+    expect(r.changes[0].triggerId).toBe('tg1')
+    // tg2 未执行：cnt 保持直通写入的 91，未被 tg2 的 777 覆盖
+    expect((doc[0] as any).props.cnt.val).toBe(91)
+  })
+
+  it('exclusive=true：第一个未命中 → 第二个执行', () => {
+    const doc = docWithTriggers(true, { operator: '>', value: 200 }, { operator: '<', value: 200 })
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect(r.changes).toHaveLength(1)
+    expect(r.changes[0].triggerId).toBe('tg2')
+  })
+
+  it('exclusive=true 且均未命中 → 无变更', () => {
+    const doc = docWithTriggers(true, { operator: '>', value: 200 }, { operator: '>', value: 300 })
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect(r.changes).toHaveLength(0)
+  })
+
+  it('exclusive=true：无条件 trigger（无 operator）在首位即挡住后续', () => {
+    const doc = docWithTriggers(true, undefined, { operator: '>', value: 80 })
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect(r.changes).toHaveLength(1)
+    expect(r.changes[0].triggerId).toBe('tg1')
+  })
+})
+
+describe('A2 集合操作符 in/notIn', () => {
+  it('in：subject 在 value 数组中', () => {
+    expect(compare('run', 'in', ['run', 'stop'])).toBe(true)
+    expect(compare(2, 'in', [1, 2, 3])).toBe(true)
+    expect(compare('pause', 'in', ['run', 'stop'])).toBe(false)
+    expect(compare(5, 'in', 'not-array')).toBe(false)
+    expect(compare(5, 'in', [])).toBe(false)
+  })
+
+  it('notIn：与 in 对称', () => {
+    expect(compare('pause', 'notIn', ['run', 'stop'])).toBe(true)
+    expect(compare('run', 'notIn', ['run', 'stop'])).toBe(false)
+    expect(compare(5, 'notIn', 'not-array')).toBe(true)
+  })
+
+  it('applyPoint 集成：exclusive + in 组合（状态机场景）', () => {
+    const doc = makeDoc()
+    ;(doc[0] as any).binds[0].exclusive = true
+    ;(doc[0] as any).binds[0].triggers = [
+      {
+        id: 'tg-run',
+        rule: { operator: 'in', value: ['run', 'auto'] },
+        action: 'changeAttr',
+        change_attr: [{ id: 'ca1', target_id: 'p1', target_attr: 'props.fill.val', target_value: '#52c41a' }],
+        custom_code: '',
+      },
+      {
+        id: 'tg-fault',
+        rule: { operator: 'in', value: ['fault', 'trip'] },
+        action: 'changeAttr',
+        change_attr: [{ id: 'ca2', target_id: 'p1', target_attr: 'props.fill.val', target_value: '#f5222d' }],
+        custom_code: '',
+      },
+    ]
+    const r1 = applyPoint(doc, 'dev.cpu', 'fault')
+    expect(r1.changes).toHaveLength(1)
+    expect(r1.changes[0].triggerId).toBe('tg-fault')
+    expect((doc[0] as any).props.fill.val).toBe('#f5222d')
+    const r2 = applyPoint(doc, 'dev.cpu', 'run')
+    expect(r2.changes[0].triggerId).toBe('tg-run')
+    expect((doc[0] as any).props.fill.val).toBe('#52c41a')
+  })
+})

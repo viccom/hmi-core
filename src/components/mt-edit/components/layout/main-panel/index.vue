@@ -1027,19 +1027,20 @@ const onContextMoveDown = () => {
   cacheStore.addHistory(globalStore.done_json);
 };
 const onUndo = () => {
-  if (cacheStore.historyIndex == 0) {
+  // 批次 A1：undo/redo 由 cacheStore 按 delta 恢复，返回值已是克隆
+  const state = cacheStore.undo();
+  if (!state) {
     return;
   }
-  cacheStore.historyIndex -= 1;
-  globalStore.setGlobalStoreDoneJson(objectDeepClone(cacheStore.history[cacheStore.historyIndex]));
+  globalStore.setGlobalStoreDoneJson(state);
   globalStore.setSelectItems([]);
 };
 const onRedo = () => {
-  if (cacheStore.historyIndex == cacheStore.history.length - 1) {
+  const state = cacheStore.redo();
+  if (!state) {
     return;
   }
-  cacheStore.historyIndex += 1;
-  globalStore.setGlobalStoreDoneJson(objectDeepClone(cacheStore.history[cacheStore.historyIndex]));
+  globalStore.setGlobalStoreDoneJson(state);
   globalStore.setSelectItems([]);
 };
 /**

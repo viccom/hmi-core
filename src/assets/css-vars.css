@@ -90,3 +90,28 @@
   --el-empty-fill-color-8: #1c1d1f;
   --el-empty-fill-color-9: #18181a;
 }
+
+/* ── HP-HMI 工业色板变量族（批次 A3，meta2d 采纳：主题变量图元机制）──────────
+ * 机制实证（2026-11-30，Chromium CDP 像素判定）：CSS 自定义属性可穿透 <use>
+ * shadow tree——svg symbol 内 fill="var(--mt-hp-*)" 即随宿主主题联动。
+ * 默认值 = hmi-studio src/symbols/hp-hmi.ts 的 HP 色板；宿主可在任意祖先节点
+ * 覆盖同名变量实现整图换肤（如深色 SCADA 变体），图元资产零改动。
+ * 图元资产变量化改造（把固定色值换成 var(...)）属 hmi-studio 侧批次 D2。 */
+:root,
+#mt-edit {
+  --mt-hp-ink: #1f2328;
+  --mt-hp-ink-dim: #5b6570;
+  --mt-hp-line: #8a939d;
+  --mt-hp-static: #5b6570;
+  --mt-hp-live: #1f4e79;
+  --mt-hp-live-alt: #2e6b52;
+  --mt-hp-band: #e3e6e8;
+  --mt-hp-band-ok: #c9d2d8;
+  --mt-hp-ok: #2e7d32;
+  --mt-hp-off: #9e9e9e;
+  --mt-hp-stale: #b8860b;
+  --mt-hp-alarm-p1: #d32f2f;
+  --mt-hp-alarm-p2: #f57c00;
+  --mt-hp-alarm-p3: #fbc02d;
+  --mt-hp-alarm-p4: #1976d2;
+}

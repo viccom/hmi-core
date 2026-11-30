@@ -70,3 +70,20 @@
 **验证**：typecheck 0 错误；16 单测全绿；消费者侧 tsc（复刻 hmi-studio 消费形态）0 错误；产物门禁全过；A–F 探针 8/8；B1 修复后"已注册 tag + 保存态"路径实测与 maotu 语义一致（含布尔修正）。
 
 **仍未做（P1 续）**：H5 页级 eventList 消费、H6 group 子图元事件绑定、H5(映射) bind_mapping 执行、事件流执行器、设备绑定面板、model/reg-combin 拖入展开。
+
+## meta2d 采纳批次 A（2026-11-30，来源 docs/meta2d-adoption-plan.md）
+
+**外部来源**：le5le-com/meta2d.js v2.0.0（**MIT License**, Copyright (c) le5le.com）。
+本批次为**机制与设计参考**（数据模型与渲染范式不同，未逐行复制代码）；A3 主题变量机制
+经 Chromium 像素级实证。依 MIT 许可在此声明来源与版权。
+
+| # | 文件 | 改动 | 来源条目 |
+|---|---|---|---|
+| M-1 | `store/types.ts` + `store/cache.ts` | 历史栈：20 条全量快照 → 1 份影子 + item 级 delta 栈（深度 200）；ICache 新增 `undo()/redo()/reset()/getCurrentState()`；`addHistory` 接口不变 | meta2d Action 栈（`meta2d.ts:2594-2663`）设计参考 |
+| M-2 | `mt-edit/index.vue` | setImportJson 从「直改 history[0]」改为 `reset()`（旧行为在有历史时留不一致快照链，隐性缺陷修正）；redo-enabled 条件改 `index < history.length` | delta 语义配套 |
+| M-3 | `mt-edit/.../main-panel/index.vue` | onUndo/onRedo 改走 `cacheStore.undo()/redo()` | delta 语义配套 |
+| M-4 | `compat-types.ts` + `data-plane/bindings.ts` | `IDoneJsonBindList.exclusive?`（状态表语义：triggers 按序互斥首中即停，缺省保持 maotu 独立求值）；`CompareOperator` 补 `in`/`notIn` | meta2d Trigger{events[]}（`meta2d.ts:3431-3453`）设计参考 |
+| M-5 | `assets/css-vars.css` | `--mt-hp-*` 16 变量族（默认=HP 色板）；机制实证：CSS 变量穿透 `<use>` shadow tree，图元 symbol 内 `var(--mt-hp-*)` 即随宿主主题联动 | meta2d vector 图元 `$fg/$bg/$lw` 主题变量思路（`docs/vector.md`） |
+
+**验证**：typecheck 0 / test 65 passed（新增 history 10 + bindings 8）/ build + 产物门禁全过。
+**行为变化**：导入画面（setImportJson）后历史栈重置（不可 undo 回导入前）——旧实现为不一致快照链，属缺陷修正。

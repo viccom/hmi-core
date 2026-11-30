@@ -71,6 +71,9 @@ export function compare(a: unknown, op: CompareOperator | string, b: unknown): b
     }
     case 'includes': return String(a).includes(String(b))
     case 'excludes': return !String(a).includes(String(b))
+    // hmi-core 扩展（meta2d 采纳）：集合包含，value 为数组
+    case 'in': return Array.isArray(b) && b.some((x) => String(x) === String(a))
+    case 'notIn': return !(Array.isArray(b) && b.some((x) => String(x) === String(a)))
     default: return false
   }
 }
@@ -152,8 +155,10 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
         result.direct = { pelId: pel.id, path: bind.bind_attr, value: bound }
       }
 
-      // 通道 2：离散 trigger 求值
+      // 通道 2：离散 trigger 求值。exclusive=true 时按序互斥、首中即停（状态表语义）。
+      let exclusiveHit = false
       for (const trigger of bind.triggers ?? []) {
+        if (bind.exclusive && exclusiveHit) break
         const rule = trigger.rule
         // 审查 H7（对齐 maotu WP 的门控条件 `rule.operator && rule.value != null`）：
         // operator 缺失或比较值为 null → 视为无条件执行。
@@ -172,6 +177,8 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
           }
           if (!compare(subject, rule.operator, rule.value)) continue
         }
+        // 走到这里 = 该 trigger 命中；exclusive 绑定标记后阻止后续 trigger
+        exclusiveHit = true
 
         for (const ca of trigger.change_attr ?? []) {
           const target = findPel(doc, ca.target_id)

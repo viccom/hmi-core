@@ -18,7 +18,7 @@
           :align-enabled="header_align_enabled"
           :delete-enabled="header_delete_enabled"
           :undo-enabled="cacheStore.historyIndex > 0"
-          :redo-enabled="cacheStore.historyIndex < cacheStore.history.length - 1"
+          :redo-enabled="cacheStore.historyIndex < cacheStore.history.length"
           :real-time-data="globalStore.real_time_data"
           :use-thumbnail="mtEidtProps.useThumbnail"
           @on-group-click="mainPanelRef?.createGroupItem"
@@ -287,7 +287,8 @@ const setImportJson = (exportJson: IExportJson) => {
   globalStore.eventList = eventList as never;
   globalStore.eventFlow = eventFlow as never;
   globalStore.setGlobalStoreDoneJson(importDoneJson);
-  cacheStore.history[0] = importDoneJson;
+  // 批次 A1：导入重置整个历史栈（旧实现直改 history[0]，有历史时会留下不一致快照链）
+  cacheStore.reset(importDoneJson);
   return true;
 };
 defineExpose({

@@ -8,8 +8,8 @@
  *
  * 本文件是公共导出的一部分，所有新增字段均为可选，保证 0.3.1 文档可无损加载。
  */
-/** 比较操作符（0.6.x 的 9 种，0.3.1 仅为 string） */
-export type CompareOperator = '>' | '<' | '=' | '!=' | '>=' | '<=' | 'range' | 'includes' | 'excludes';
+/** 比较操作符（0.6.x 的 9 种 + hmi-core 扩展的集合操作 in/notIn，value 为数组；0.3.1 仅为 string） */
+export type CompareOperator = '>' | '<' | '=' | '!=' | '>=' | '<=' | 'range' | 'includes' | 'excludes' | 'in' | 'notIn';
 /** 图元端口：0.6.x 新增。形状对齐 maotu 0.6.5 store/types.d.ts:126-139（审查 B3） */
 export interface IDoneJsonPort {
     type: string;
@@ -61,6 +61,11 @@ export interface IDoneJsonBindList {
     bind_attr: string;
     bind_mapping: IDoneJsonBindMappingCfg[];
     triggers: IDoneJsonBindTrigger[];
+    /**
+     * 状态表语义（hmi-core 扩展，meta2d 采纳）：true 时 triggers 按序互斥、
+     * 首个命中即停（适合告警/开关状态切换）。缺省 false = 各 trigger 独立求值（maotu 行为）。
+     */
+    exclusive?: boolean;
 }
 /** 事件流形参（0.6.x 新增，L5b 已验证其运行时语义） */
 export interface IEventFlowFormalParameter {
