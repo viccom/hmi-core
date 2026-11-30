@@ -15,3 +15,4 @@ export { runPenActions, ActionTimerRegistry } from './data-plane/actions';
 export type { IPenAction, ITimerPayload, ActionContext, ActionExecutionResult } from './data-plane/actions';
 export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
 export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';
+export { procEquipmentPackItems, pidInstrumentPackItems, SYMBOL_PACK_TOTAL, } from './symbol-packs';

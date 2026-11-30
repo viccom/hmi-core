@@ -125,3 +125,30 @@
 **验证**：typecheck 0 / test 100 passed（新增 timer 7 + model 5 + exports 登记）/ build + 产物门禁全过（见下）。
 **事件流最终形态**：触发器门控 + 动作表（8 种）+ timeout + timer/clearTimer 全部就位——
 maotu 事件流的运行时能力以声明式 JSON 全覆盖；x6 编排 UI 永久不做（实测零需求）。
+
+## 第三方图元资产（批次 F，2026-11-30）
+
+| 来源包 | 许可 | 版权 | 提取范围 | 落点 |
+|---|---|---|---|---|
+| frangoteam/FUXA `client/src/assets/lib/svgeditor/shapes/proc-shapes.js` | MIT | Copyright (c) 2019-2025 frangoteam | 112 个工艺设备图元的 **path 几何定义**（不含任何编辑器代码；https://github.com/frangoteam/FUXA ） | `src/symbol-packs/proc-equipment.ts`（id 前缀 `hp-`） |
+| Consigne-Studio/pid-symbols 30 个 SVG | MIT | Copyright (c) 2026 Antoine Despres | 全部 30 个 P&ID 符号（含仪表 FT/LT/PT/TT；https://github.com/Consigne-Studio/pid-symbols ） | `src/symbol-packs/pid-instrument.ts`（id 前缀 `pi-`） |
+
+转写规则（批次 F2/F3，均为有意适配，非逐字复制）：
+- FUXA：纯 path 几何 → 完整 SVG symbol；描边 `var(--mt-hp-line,#8A939D)`；4 处
+  `fill:'#000000'` 实心 → `var(--mt-hp-ink,#1F2328)`；viewBox 由几何 bbox 保守计算
+  （所有数字计入双轴——arc flags 污染配对会丢极值，diaph 实证）；112 条中文名映射。
+- Consigne：剥 C2PA metadata 与法语 `<title>`；`currentColor`/hex → `var(--mt-hp-ink)`
+  （svgToSymbol 会剥 currentColor，utils/index.ts:148 实证）；`--pid-bg` → `var(--mt-hp-band)`。
+- 提取脚本（可复跑、幂等）：`scripts/import-fuxa-shapes.mjs`、`scripts/import-consigne-pid.mjs`、
+  公共库 `scripts/fuxa-lib.mjs` / `scripts/svg-rewrite.mjs`。
+
+| 批次内改动 | 文件 |
+|---|---|
+| F-1 | `scripts/fuxa-lib.mjs`（新增）：解析/去重/bbox 保守超集/配色规则/112 条中文名 |
+| F-2 | `scripts/svg-rewrite.mjs`（新增）：SVG 清洗转写库 |
+| F-3 | `scripts/import-fuxa-shapes.mjs` / `import-consigne-pid.mjs`（新增）：生成器 |
+| F-4 | `src/symbol-packs/{proc-equipment,pid-instrument,index}.ts`（新增）：142 图元产物 |
+| F-5 | `src/index.ts`：导出图元包组装函数与 `SYMBOL_PACK_TOTAL`（=142） |
+
+**验证**：typecheck 0 / test 126 passed（新增 26：lib 11 + FUXA 守恒 4 + rewrite 8 + PID 守恒 2 + exports 1）/
+build + 产物门禁全过；产物体积 3.83MB→3.94MB（+112KB，142 图元 SVG 内联，可接受、暂不拆懒加载）。

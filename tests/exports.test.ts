@@ -40,6 +40,13 @@ describe('导出面兼容（maotu 0.6.5 → hmi-core）', () => {
     }
   })
 
+  it('图元包导出存在（批次 F 新增，章程 C3 登记）', () => {
+    for (const name of ['procEquipmentPackItems', 'pidInstrumentPackItems']) {
+      expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
+    }
+    expect((core as unknown as { SYMBOL_PACK_TOTAL: number }).SYMBOL_PACK_TOTAL).toBe(142)
+  })
+
   it('leftAsideStore 具备 registerConfig + config（注册通道契约）', () => {
     const store = (core as Record<string, any>).leftAsideStore
     expect(typeof store.registerConfig).toBe('function')

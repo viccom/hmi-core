@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+/**
+ * FUXA 工艺图元提取脚本（批次 F1/F2）
+ *
+ * 用法：node scripts/import-fuxa-shapes.mjs <proc-shapes.js 路径>
+ * 产物：src/symbol-packs/proc-equipment.ts（112 图元，ILeftAsideConfigItemPublic 形态）
+ *
+ * 幂等：同输入恒产出同文件。来源许可与登记见 CHANGES.md「第三方图元资产」。
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseShapes, toSymbolStr, CN_NAMES, validateCnNames } from './fuxa-lib.mjs'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const srcPath = process.argv[2] ?? resolve(ROOT, 'tests/fixtures/proc-shapes.js')
+const outPath = resolve(ROOT, 'src/symbol-packs/proc-equipment.ts')
+
+const shapes = parseShapes(readFileSync(srcPath, 'utf8'))
+if (shapes.length < 100) {
+  console.error(`解析到 ${shapes.length} 个图元，少于预期 112——源文件不完整`)
+  process.exit(1)
+}
+const missing = validateCnNames(shapes.map((s) => s.name))
+if (missing.length) {
+  console.error('缺少中文名映射：', missing.join(', '))
+  process.exit(1)
+}
+
+/** id：hp- 前缀（process equipment），与 ah-*（hmi-studio 自研）隔离 */
+const idOf = (name) => `hp-${name.toLowerCase()}`
+
+const entries = shapes.map((shape) => {
+  const symbol = toSymbolStr(shape, { id: idOf(shape.name) })
+  // 包一层完整 svg（display 尺寸 100x100；viewBox 已按几何 bbox 计算）
+  const viewBox = symbol.match(/viewBox="([^"]+)"/)[1]
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="${viewBox}">\n` +
+    symbol.split('\n').slice(1, -1).join('\n') +
+    `\n</svg>`
+  return { name: shape.name, id: idOf(shape.name), cn: CN_NAMES[shape.name], svg }
+})
+
+// 字符串安全化：svg 内不含反引号/`${}`（源数据为几何 path，防御性断言）
+for (const e of entries) {
+  if (e.svg.includes('`') || e.svg.includes('${')) {
+    console.error(`图元 ${e.name} 含模板串风险字符`)
+    process.exit(1)
+  }
+}
+
+const header = `/**
+ * ⚠️ 自动生成——勿手改。来源：scripts/import-fuxa-shapes.mjs（批次 F1/F2）
+ * 图元几何：frangoteam/FUXA（MIT License, Copyright (c) 2019-2025 frangoteam）
+ * proc-shapes.js 的 path 定义；配色已按批次 F2 规则变量化
+ * （描边 var(--mt-hp-line)、实心 var(--mt-hp-ink)），零硬编码品牌色。
+ * 共 ${entries.length} 个图元；许可登记见 CHANGES.md「第三方图元资产」。
+ */
+import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+
+export interface SymbolPackEntry {
+  /** hp- 前缀 id（与 ah-* 自研图元隔离） */
+  id: string
+  /** 中文名 */
+  title: string
+  /** 完整 SVG（100x100 显示框 + 几何 viewBox） */
+  svg: string
+}
+
+export const PROC_EQUIPMENT_PACK: SymbolPackEntry[] = [
+`
+
+const body = entries
+  .map((e) => `  {\n    id: '${e.id}',\n    title: '${e.cn}',\n    svg: \`${e.svg}\`,\n  },`)
+  .join('\n')
+
+const footer = `
+]
+
+/** 组装为 leftAsideStore.registerConfig 形态（props 留空 = 纯图形，色值走主题变量） */
+export function procEquipmentItems(): ILeftAsideConfigItemPublic[] {
+  return PROC_EQUIPMENT_PACK.map((e) => ({
+    id: e.id,
+    title: e.title,
+    type: 'svg',
+    thumbnail: '',
+    svg: e.svg,
+    props: {},
+  })) as ILeftAsideConfigItemPublic[]
+}
+`
+
+mkdirSync(dirname(outPath), { recursive: true })
+writeFileSync(outPath, header + body + footer)
+console.log(`已生成 ${outPath}：${entries.length} 个图元`)

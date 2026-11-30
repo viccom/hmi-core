@@ -74,3 +74,9 @@ export type { IPenAction, ITimerPayload, ActionContext, ActionExecutionResult } 
 // 帧动画引擎（批次 B2，meta2d 采纳）：IAnimation/IAnimationFrame 数据结构 + AnimationRunner 执行器
 export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
 export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';
+// 第三方图元包（批次 F）：FUXA 112 工艺设备 + Consigne 30 P&ID 仪表（MIT，许可见 CHANGES.md）
+export {
+  procEquipmentPackItems,
+  pidInstrumentPackItems,
+  SYMBOL_PACK_TOTAL,
+} from './symbol-packs';
