@@ -80,6 +80,10 @@ describe('F3 产物守恒：pid-instrument.ts', () => {
     expect(new Set(ids).size).toBe(30)
     for (const id of ids) expect(id).toMatch(/^pi-[a-z0-9-]+$/)
   })
+  it('thumbnail 为 svg data URI（30/30 自包含）', () => {
+    for (const e of pack) expect(e.thumbnail).toMatch(/^data:image\/svg\+xml/)
+  })
+
   it('零裸 hex / 无 metadata / 无 currentColor / 无外语 title', () => {
     for (const e of pack) {
       expect(e.svg).not.toMatch(/(fill|stroke)="#/)

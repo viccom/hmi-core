@@ -165,4 +165,10 @@ describe('F1 产物守恒：proc-equipment.ts', () => {
       expect((it as unknown as { svg: string }).svg).toContain('<svg')
     }
   })
+
+  it('thumbnail 为 svg data URI（左面板缩略图自包含）', () => {
+    for (const e of pack) {
+      expect(e.thumbnail).toMatch(/^data:image\/svg\+xml/)
+    }
+  })
 })

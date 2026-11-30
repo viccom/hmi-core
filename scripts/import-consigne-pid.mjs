@@ -79,7 +79,9 @@ const entries = files.map((f) => {
     process.exit(1)
   }
   const title = Array.isArray(cn) ? cn[0] : cn
-  return { key, id: `pi-${key}`, title, svg }
+  // 缩略图 data URI（同 F1：data 文档不继承宿主变量 → 恒 fallback 灰阶）
+  const thumbnail = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+  return { key, id: `pi-${key}`, title, svg, thumbnail }
 })
 
 const header = `/**
@@ -101,7 +103,7 @@ export const PID_INSTRUMENT_PACK: SymbolPackEntry[] = [
 `
 
 const body = entries
-  .map((e) => `  {\n    id: '${e.id}',\n    title: '${e.title}',\n    svg: \`${e.svg}\`,\n  },`)
+  .map((e) => `  {\n    id: '${e.id}',\n    title: '${e.title}',\n    thumbnail: '${e.thumbnail}',\n    svg: \`${e.svg}\`,\n  },`)
   .join('\n')
 
 const footer = `
@@ -113,7 +115,7 @@ export function pidInstrumentItems(): ILeftAsideConfigItemPublic[] {
     id: e.id,
     title: e.title,
     type: 'svg',
-    thumbnail: '',
+    thumbnail: e.thumbnail,
     svg: e.svg,
     props: {},
   })) as ILeftAsideConfigItemPublic[]

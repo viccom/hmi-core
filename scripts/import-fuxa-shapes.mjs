@@ -38,7 +38,10 @@ const entries = shapes.map((shape) => {
     `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="${viewBox}">\n` +
     symbol.split('\n').slice(1, -1).join('\n') +
     `\n</svg>`
-  return { name: shape.name, id: idOf(shape.name), cn: CN_NAMES[shape.name], svg }
+  // 缩略图 = svg 的 data URI（自包含：data 文档内 CSS 变量不继承宿主 → 恒用 fallback 灰阶，
+  // 与 hmi-studio kit.ts svgThumbnail 同法）
+  const thumbnail = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg)
+  return { name: shape.name, id: idOf(shape.name), cn: CN_NAMES[shape.name], svg, thumbnail }
 })
 
 // 字符串安全化：svg 内不含反引号/`${}`（源数据为几何 path，防御性断言）
@@ -63,6 +66,8 @@ export interface SymbolPackEntry {
   id: string
   /** 中文名 */
   title: string
+  /** 缩略图 data URI（data 文档内 CSS 变量不继承宿主 → 恒 fallback 灰阶） */
+  thumbnail: string
   /** 完整 SVG（100x100 显示框 + 几何 viewBox） */
   svg: string
 }
@@ -71,7 +76,7 @@ export const PROC_EQUIPMENT_PACK: SymbolPackEntry[] = [
 `
 
 const body = entries
-  .map((e) => `  {\n    id: '${e.id}',\n    title: '${e.cn}',\n    svg: \`${e.svg}\`,\n  },`)
+  .map((e) => `  {\n    id: '${e.id}',\n    title: '${e.cn}',\n    thumbnail: '${e.thumbnail}',\n    svg: \`${e.svg}\`,\n  },`)
   .join('\n')
 
 const footer = `
@@ -83,7 +88,7 @@ export function procEquipmentItems(): ILeftAsideConfigItemPublic[] {
     id: e.id,
     title: e.title,
     type: 'svg',
-    thumbnail: '',
+    thumbnail: e.thumbnail,
     svg: e.svg,
     props: {},
   })) as ILeftAsideConfigItemPublic[]
