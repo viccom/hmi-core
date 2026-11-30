@@ -201,3 +201,28 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
 
 **对 D2 计划的影响**：原 D2-L1"把存量 22 个 svg 图元的色值换成 `var(--mt-hp-*)`"在画布上**不会有任何可见效果**
 （同上原因）。D2 若要做，应改为"给图元加颜色 prop + symbol 内用 var() 引用"，即本节机制。
+
+### 批次 R3：深度审查修复（v0.7.0，2026-12-01）
+
+响应 `docs/review-2026-12-01.md`（5 高危 / 12 中危 / 低危项），逐条修复并复核，
+逐条证据见该报告「修复复核」章。涉及**上游派生代码**的改动单独登记如下（其余为团队自研代码）：
+
+| # | 文件（派生） | 改动 | 原因 |
+|---|---|---|---|
+| R3-1 | `components/mt-edit/utils/index.ts` | `eventToVOn` 改为结构化解释器（值按原样传递），不再拼接 JS 源码；新增 `remapItemIds` | 审查 H2 / M1 / M3：值含单引号即整条事件静默失效且可注入；粘贴引用悬空 |
+| R3-2 | `components/mt-edit/components/render-core/index.vue` | 事件运行时改为 inject 注入（`ITEM_EVENT_RUNTIME`）；透传 `opacity` | 审查 H4 / M4：多实例全局句柄互相覆盖；opacity 关键帧无效 |
+| R3-3 | `components/mt-edit/components/layout/main-panel/index.vue` | 粘贴/组合展开改用 `remapItemIds` | 审查 M1 / M3 |
+| R3-4 | `components/mt-edit/components/{export,import}-json/index.vue` | 改走 `serializeDocument` / `normalizeDocument` | 审查 M2：与保存路径两套代码，预览/导出丢 eventList/eventFlow，legacy 导入抛 TypeError |
+| R3-5 | `components/mt-edit/store/cache.ts` | 历史栈去空步、同 tick 合并、排除 active | 审查 M5 |
+| R3-6 | `components/mt-edit/store/types.ts` | `IDoneJson` 补 `opacity` | 审查 M4 |
+| R3-7 | `components/mt-dzr/{types.ts,index.vue}` | 透传 `opacity` | 审查 M4 |
+| R3-8 | `components/mt-edit/index.vue` | `setImportJson` 重置编辑器瞬态状态 | 审查低危：globalStore 单例残留 |
+| R3-9 | `components/mt-edit/components/layout/right-aside/select-item-event-setting/index.vue` | **未改**（审查条目被实测证伪） | 见报告「修复复核」 |
+| R3-10 | `components/mt-edit/components/custom-svg-render/index.vue` | **未改**；改为在构建层外置 `vue/server-renderer` | 审查 H5：改构建配置即可，无需动派生代码 |
+| R3-11 | `src/export.ts`、`src/components/test/**` | **删除** | 上游脚手架，零业务引用（审查 M9） |
+
+**许可**：以上均为对 LGPL 上游派生代码的修改，改动内容与原因如上表登记；
+不新增任何 0.6.x 反编译内容。删除 `src/components/test/**` 不影响上游版权声明（`LICENSE` 保留）。
+
+**验证**（v0.7.0）：typecheck 0（全量 + 自研目录 strict）/ 236 测试（19 文件）/
+`npm run gate` 全过 / UMD 冒烟 3/3 / A–F 8/8 / v2 e2e 30 全过。
