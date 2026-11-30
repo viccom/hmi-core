@@ -2,6 +2,7 @@ import { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types';
 export interface SymbolPackEntry {
     id: string;
     title: string;
+    thumbnail: string;
     svg: string;
 }
 export declare const PID_INSTRUMENT_PACK: SymbolPackEntry[];

@@ -4,6 +4,8 @@ export interface SymbolPackEntry {
     id: string;
     /** 中文名 */
     title: string;
+    /** 缩略图 data URI（data 文档内 CSS 变量不继承宿主 → 恒 fallback 灰阶） */
+    thumbnail: string;
     /** 完整 SVG（100x100 显示框 + 几何 viewBox） */
     svg: string;
 }

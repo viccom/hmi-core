@@ -96,6 +96,7 @@ import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/typ
 export interface SymbolPackEntry {
   id: string
   title: string
+  thumbnail: string
   svg: string
 }
 
