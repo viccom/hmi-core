@@ -140,7 +140,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import {
   ElInput,
   ElCollapse,
@@ -197,6 +197,21 @@ const classify_list = computed(() =>
 );
 const checked_keys = ref<string[]>(
   classify_list.value.filter((f) => !disable_classify.value.includes(f.label)).map((m) => m.label)
+);
+// hmi-core 修复（0.3.1 → 0.6.x 行为差异）：checked_keys 原为 setup 期一次性快照。
+// 0.3.1 的 demo 在组件挂载前注册图元，故快照够用；但 maotu 0.6.x 允许挂载后再
+// 注册（hmi-studio EditView 在 onMounted 调 registerSymbols），此时新组不会出现在
+// 左面板。此 watch 把 config 新增的组补入 checked_keys（已取消勾选的组不受影响）。
+const known_group_keys = new Set<string>(checked_keys.value);
+watch(
+  () => classify_list.value.map((m) => m.label),
+  (labels) => {
+    for (const label of labels) {
+      if (known_group_keys.has(label)) continue;
+      known_group_keys.add(label);
+      if (!disable_classify.value.includes(label)) checked_keys.value.push(label);
+    }
+  }
 );
 const selected_node_key = ref();
 const check_all = computed({
