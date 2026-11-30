@@ -55,3 +55,16 @@ export {
   findPel,
   normalizeTargetValue,
 } from './data-plane/bindings';
+// 页级事件执行器（maotu 0.6.x eventList 语义）：宿主可自行派发或覆盖触发时机
+export {
+  dispatchMountedEvents,
+  dispatchPageEvents,
+  matchMountedEvent,
+  matchPageEvent,
+  runPageEvent,
+} from './data-plane/page-events';
+export type {
+  AttrChangeContext,
+  CustomCodeRunner,
+  PageEventResult,
+} from './data-plane/page-events';

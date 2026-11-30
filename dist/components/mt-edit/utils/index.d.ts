@@ -193,6 +193,51 @@ export declare const getRectCenterCoordinate: (topLeft: {
 };
 export declare const handleAlign: (type: "left" | "horizontally" | "right" | "top" | "vertically" | "bottom" | "horizontal-distribution" | "vertical-distribution", selected_done_json: IDoneJson[], canvasDom: HTMLElement, scale: number, global_done_json: IDoneJson[]) => IDoneJson[];
 /**
+ * 按点分路径读取对象属性（maotu 0.6.x `getObjValByKey` 等价物）
+ *
+ * 与 maotu 的实现差异：maotu 用 `eval` 做路径求值，本实现改为显式下钻，
+ * 避免 key 含用户数据时的代码注入，也避免 eval 在严格模式下报错。
+ *
+ * @param obj 根对象
+ * @param key 点分路径，如 `props.text.val`
+ * @returns 命中返回值；未命中返回 undefined
+ */
+export declare const getObjValByKey: <T = unknown>(obj: unknown, key: string) => T | undefined;
+/**
+ * 拍平图元树（maotu 0.6.x `flatTree` 等价物）
+ *
+ * @param tree 图元数组
+ * @param keepParent 为 true 时保留 group 节点自身；false 时只保留其 children
+ * @returns 拍平后的数组
+ */
+export declare const flatTree: (tree: IDoneJson[], keepParent?: boolean) => IDoneJson[];
+/**
+ * 收集某图元可被 setItemAttrByID 修改的属性清单
+ * （maotu 0.6.x `getCanSetPropsById` 等价物）
+ *
+ * @param doneJson 全量图元
+ * @param id 目标图元 id
+ * @returns 属性描述符数组（id / binfo.* / props.*）
+ */
+export declare const getCanSetPropsById: (doneJson: IDoneJson[], id: string) => {
+    label: string;
+    value: string;
+    type: string;
+    options?: {
+        label: string;
+        value: any;
+    }[];
+}[];
+/**
+ * 按点分路径写入对象属性（maotu 0.6.x `setItemAttr` 的路径语义）
+ *
+ * maotu 用 `eval('find_item.' + key + ' = val')`；本实现改为显式下钻，
+ * 中途缺失的层级自动补 {}，语义等价但无注入面。
+ *
+ * @returns 是否写入成功
+ */
+export declare const setItemAttrByPath: (item: IDoneJson, key: string, val: any) => boolean;
+/**
  * 设置图形属性
  * @param id
  * @param key
@@ -201,8 +246,16 @@ export declare const handleAlign: (type: "left" | "horizontally" | "right" | "to
  * @returns
  */
 export declare const setItemAttr: (id: string, key: string, val: any, json_arr: IDoneJson[]) => Promise<unknown>;
-export declare const getItemAttr: (id: string, key: string, json_arr: IDoneJson[]) => any;
+export declare const getItemAttr: (id: string, key: string, json_arr: IDoneJson[]) => unknown;
 export declare const previewCompareVal: (val1: any, operator: ">" | "<" | "=" | "!=", val2: any) => boolean;
+/**
+ * 图元事件类型 → DOM 事件名映射（hmi-core）
+ *
+ * - `focus` / `blur` 原生不冒泡：事件绑在图元组件根 div 上时收不到子元素焦点，
+ *   故映射到冒泡版本 `focusin` / `focusout`。
+ * - 其余事件名与 DOM 原生名一致。
+ */
+export declare const toDomEventName: (eventType: string) => string;
 /**
  * 将事件转换成v-on
  * @param item

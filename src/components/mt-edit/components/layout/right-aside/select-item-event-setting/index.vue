@@ -284,6 +284,24 @@ const event_type: {
   {
     label: '鼠标移出',
     value: 'mouseout'
+  },
+  // hmi-core 补齐 maotu 0.6.x 的 4 种表单类事件（bundle:49739-49765 共 8 种，
+  // 0.3.1 基线只有前 4 种）。focus/blur/input/change 需图元内含可聚焦/可输入元素。
+  {
+    label: '获取焦点',
+    value: 'focus'
+  },
+  {
+    label: '失去焦点',
+    value: 'blur'
+  },
+  {
+    label: '输入',
+    value: 'input'
+  },
+  {
+    label: '变更',
+    value: 'change'
   }
 ];
 const event_action: {

@@ -42,7 +42,14 @@ import { useExportJsonToDoneJson } from '../mt-edit/composables';
 import { normalizeDocument } from '../../compat/document';
 import { leftAsideStore } from '../mt-edit/store/left-aside';
 import { applyPoint } from '../../data-plane/bindings';
+// hmi-core 新增：页级事件执行器（maotu 0.6.x eventList 语义）
+import {
+  dispatchMountedEvents,
+  dispatchPageEvents,
+  type AttrChangeContext
+} from '../../data-plane/page-events';
 import type { IDoneJson } from '../mt-edit/store/types';
+import type { IDoneJsonEventList } from '../../compat/compat-types';
 import { getItemAttr, setItemAttr } from '../mt-edit/utils';
 // hmi-core（审查 H4）：$previewCompareVal 升级为 9 操作符（maotu 0.6.x 语义）
 import { compare } from '../../data-plane/bindings';
@@ -87,6 +94,8 @@ const grid_cfg = ref({
   size: 10
 });
 const done_json = ref<IDoneJson[]>([]);
+/** hmi-core 新增：页级事件列表（maotu 0.6.x 的 eventList） */
+const event_list = ref<IDoneJsonEventList[]>([]);
 const elScrollbarRef = ref<InstanceType<typeof ElScrollbar>>();
 const dragCanvasRef = ref<InstanceType<typeof DragCanvas>>();
 const scroll_info = reactive({
@@ -119,6 +128,13 @@ const dragCanvasMouseMove = (move_x: number, move_y: number) => {
  */
 const dragCanvasMouseUp = () => {};
 const setItemAttrByID = (id: string, key: string, val: any) => {
+  // hmi-core（对齐 maotu 0.6.x bundle:76156）：页级 setItemAttrByID 事件在**实际写入前**触发
+  dispatchPageEvents(
+    event_list.value,
+    { id, key, val } as AttrChangeContext,
+    done_json.value as unknown as IDoneJson[],
+    runCustomCode
+  );
   return setItemAttr(id, key, val, done_json.value);
 };
 const setItemAttrs = (info: { id: string; key: string; val: any }[]) => {
@@ -128,6 +144,25 @@ const setItemAttrs = (info: { id: string; key: string; val: any }[]) => {
 };
 const getItemAttrByID = (id: string, key: string, val: any) => {
   return getItemAttr(id, key, done_json.value);
+};
+
+/**
+ * hmi-core 新增：页级事件的 customCode 执行器
+ *
+ * maotu 用 `new Function('$item_info','$args', code)` 编译执行；
+ * hmi-core 同样允许执行（这是 customCode 的既定语义），但：
+ * - 捕获异常，避免一条坏代码打断整条事件链；
+ * - $item_info 传入被改图元（含 id / title / props），比 maotu 的 undefined 更有用。
+ */
+const runCustomCode = (code: string, ctx: AttrChangeContext) => {
+  try {
+    const pel = done_json.value.find((f) => f.id === ctx.id);
+    const itemInfo = pel ? { id: pel.id, title: pel.title, props: pel.props } : { id: ctx.id };
+    // eslint-disable-next-line no-new-func
+    new Function('$item_info', '$args', code)(itemInfo, []);
+  } catch (err) {
+    console.error('[hmi-core] 页级事件 customCode 执行失败', err);
+  }
 };
 const onMouseWheel = (e: any) => {
   if (e.ctrlKey && mtPreviewProps.canZoom) {
@@ -161,7 +196,7 @@ const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
 onMounted(() => {
   if (mtPreviewProps.exportJson) {
     // hmi-core：统一走扩展归一化层
-    const { canvasCfg, gridCfg, importDoneJson } = normalizeDocument(
+    const { canvasCfg, gridCfg, importDoneJson, eventList } = normalizeDocument(
       mtPreviewProps.exportJson as IExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
       leftAsideStore as unknown as import('../../compat/document').RegisteredConfig,
       (msg) => console.warn('[hmi-core]', msg),
@@ -169,11 +204,18 @@ onMounted(() => {
     canvas_cfg.value = canvasCfg;
     grid_cfg.value = gridCfg;
     done_json.value = importDoneJson as unknown as typeof done_json.value;
+    event_list.value = (eventList ?? []) as IDoneJsonEventList[];
+    // hmi-core：对齐 maotu 0.6.x：预览初始化完成后执行一次 mounted 页级事件
+    dispatchMountedEvents(
+      event_list.value,
+      done_json.value as unknown as IDoneJson[],
+      runCustomCode
+    );
   }
 });
 const setImportJson = (exportJson: IExportJson) => {
   // hmi-core：用扩展归一化层（保留 binds/eventFlow 等字段，修正 D-1 静默丢值）
-  const { canvasCfg, gridCfg, importDoneJson } = normalizeDocument(
+  const { canvasCfg, gridCfg, importDoneJson, eventList } = normalizeDocument(
     exportJson as IExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
     leftAsideStore as unknown as import('../../compat/document').RegisteredConfig,
     (msg) => console.warn('[hmi-core]', msg),
@@ -181,6 +223,13 @@ const setImportJson = (exportJson: IExportJson) => {
   canvas_cfg.value = canvasCfg;
   grid_cfg.value = gridCfg;
   done_json.value = importDoneJson as unknown as typeof done_json.value;
+  event_list.value = (eventList ?? []) as IDoneJsonEventList[];
+  // hmi-core：对齐 maotu 0.6.x：setImportJson 同样执行 mounted 页级事件
+  dispatchMountedEvents(
+    event_list.value,
+    done_json.value as unknown as IDoneJson[],
+    runCustomCode
+  );
   return true;
 };
 

@@ -99,6 +99,28 @@ export interface PointWriteResult {
   changes: Array<{ pelId: string; path: string; value: unknown; triggerId: string }>
   /** customCode 片段（交由宿主执行；本层不执行任意代码） */
   customCodes: string[]
+  /** 因 bind_mapping 未命中而被整条跳过的绑定（白名单语义） */
+  mappedOut: Array<{ pelId: string; bindId: string; raw: unknown }>
+}
+
+/**
+ * bind_mapping 值域映射（maotu 0.6.x `setItemAttrByBinds` / WP，bundle:30476-30498）
+ *
+ * maotu 语义是**白名单式**：只要 bind_mapping 非空，就必须命中
+ * `source.val == 传入值`；命中则用 `target` 替换值，未命中则**整条绑定被跳过**
+ * （连 bind_attr 直写与 triggers 都不执行）。
+ *
+ * 本实现在此基础上把"跳过"显式记入 `mappedOut`，便于宿主诊断。
+ */
+function applyBindMapping(
+  bind: IDoneJsonBindList,
+  raw: unknown
+): { value: unknown; hit: boolean } {
+  const mapping = bind.bind_mapping
+  if (!mapping || mapping.length === 0) return { value: raw, hit: true }
+  const found = mapping.find((m) => String(m.source?.val) === String(raw))
+  if (!found) return { value: raw, hit: false }
+  return { value: found.target, hit: true }
 }
 
 /**
@@ -108,7 +130,7 @@ export interface PointWriteResult {
  * @param value 点位值
  */
 export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): PointWriteResult {
-  const result: PointWriteResult = { changes: [], customCodes: [] }
+  const result: PointWriteResult = { changes: [], customCodes: [], mappedOut: [] }
 
   for (const pel of doc) {
     const binds: IDoneJsonBindList[] | undefined = (pel as IDoneJson).binds
@@ -116,23 +138,34 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
     for (const bind of binds) {
       if (bind.bind_id !== bindId) continue
 
+      // 通道 0：值域映射（maotu 白名单语义：未命中 → 整条绑定跳过）
+      const mapped = applyBindMapping(bind, value)
+      if (!mapped.hit) {
+        result.mappedOut.push({ pelId: pel.id, bindId, raw: value })
+        continue
+      }
+      const bound = mapped.value
+
       // 通道 1：连续量直通（bind_attr = 属性路径）
       if (bind.bind_attr) {
-        writePath(pel, bind.bind_attr, value)
-        result.direct = { pelId: pel.id, path: bind.bind_attr, value }
+        writePath(pel, bind.bind_attr, bound)
+        result.direct = { pelId: pel.id, path: bind.bind_attr, value: bound }
       }
 
       // 通道 2：离散 trigger 求值
       for (const trigger of bind.triggers ?? []) {
         const rule = trigger.rule
-        // 审查 H7（对齐 maotu）：规则不全（无 operator）→ 放行，无条件执行。
+        // 审查 H7（对齐 maotu WP 的门控条件 `rule.operator && rule.value != null`）：
+        // operator 缺失或比较值为 null → 视为无条件执行。
         // maotu 绑定面板新建 trigger 的默认值就是 {operator: undefined, value: null}。
-        const gated = rule != null && rule.operator != null
+        const gated = rule != null && rule.operator != null && rule.value !== null && rule.value !== undefined
         if (gated) {
           if (!rule) continue
-          // trigger 的比较对象：点位值 vs 规则 value（maotu bind trigger 只比较来值，审查 M6：
-          // trigger_id/trigger_attr 是误标字段，这里保留兼容但不作为主路径）
-          let subject: unknown = value
+          // trigger 的比较对象：maotu WP 比较的是**映射后的绑定值**（bound），
+          // 即映射命中后阈值判定基于 target 值，而非点位原值。
+          // hmi-core 扩展：若显式给了 trigger_id/trigger_attr，则以该图元属性为准
+          // （maotu 视为误标字段而忽略；hmi-studio 的 BindPanel 不产出这两字段）。
+          let subject: unknown = bound
           if (rule.trigger_id && rule.trigger_attr) {
             const sourcePel = findPel(doc, rule.trigger_id)
             subject = sourcePel ? readPath(sourcePel, rule.trigger_attr) : undefined

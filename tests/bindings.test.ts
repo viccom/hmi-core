@@ -70,3 +70,57 @@ describe('binds 求值器：两通道', () => {
     expect(findPel([group], 'child1')?.id).toBe('child1')
   })
 })
+
+/** A3：bind_mapping 白名单式值域映射（maotu 0.6.x WP，bundle:30476-30498） */
+describe('bind_mapping 值域映射（白名单语义）', () => {
+  function docWithMapping(mapping: Array<{ source: { val: unknown }; target: unknown }>): IDoneJson[] {
+    const doc = makeDoc()
+    ;(doc[0] as any).binds[0].bind_mapping = mapping.map((m, i) => ({
+      id: `m${i}`,
+      source: { type: 'input', val: m.source.val },
+      target: m.target,
+    }))
+    return doc
+  }
+
+  it('映射命中：值被替换为 target（白名单内）', () => {
+    const doc = docWithMapping([{ source: { val: 0 }, target: '停机' }])
+    const r = applyPoint(doc, 'dev.cpu', 0)
+    expect((doc[0] as any).props.cnt.val).toBe('停机')
+    expect(r.direct?.value).toBe('停机')
+    expect(r.mappedOut).toHaveLength(0)
+  })
+
+  it('映射未命中：整条绑定被跳过（不写属性、不跑 trigger）', () => {
+    const doc = docWithMapping([{ source: { val: 0 }, target: '停机' }])
+    const r = applyPoint(doc, 'dev.cpu', 91) // 91 既不在白名单，也本该触发 trigger
+    expect((doc[0] as any).props.cnt.val).toBe(0) // 未写入
+    expect((doc[0] as any).props.fill.val).toBe('#52c41a') // trigger 未执行
+    expect(r.changes).toHaveLength(0)
+    expect(r.mappedOut).toHaveLength(1)
+    expect(r.mappedOut[0].raw).toBe(91)
+  })
+
+  it('映射命中后 trigger 的阈值判定基于映射后的值（对齐 maotu WP）', () => {
+    // 白名单把 0 映射成 99；trigger 条件是 > 80 → 映射后应命中
+    const doc = docWithMapping([{ source: { val: 0 }, target: 99 }])
+    const r = applyPoint(doc, 'dev.cpu', 0)
+    expect((doc[0] as any).props.fill.val).toBe('#ff4d4f')
+    expect(r.changes).toHaveLength(1)
+  })
+
+  it('映射表为空时不启用白名单（原值直通）', () => {
+    const doc = makeDoc()
+    const r = applyPoint(doc, 'dev.cpu', 91)
+    expect((doc[0] as any).props.cnt.val).toBe(91)
+    expect(r.mappedOut).toHaveLength(0)
+    expect(r.changes).toHaveLength(1)
+  })
+
+  it('trigger 的 operator 存在但 value 为 null → 视为无条件执行（对齐 maotu WP 门控）', () => {
+    const doc = makeDoc()
+    ;(doc[0] as any).binds[0].triggers[0].rule = { operator: '>', value: null }
+    const r = applyPoint(doc, 'dev.cpu', 10) // 10 不 > 任何阈值，但 value=null 故放行
+    expect(r.changes).toHaveLength(1)
+  })
+})

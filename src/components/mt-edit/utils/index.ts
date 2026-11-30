@@ -6,6 +6,8 @@ import type {
   ILeftAsideConfigItemPublicProps
 } from '../store/types';
 import { useUpdateSysLine } from '@/components/mt-edit/composables/sys-line';
+// hmi-core：比较语义统一到 data-plane（9 操作符），避免 utils 与 bindings 两套实现漂移
+import { compare } from '@/data-plane/bindings';
 export const createGroupInfo = (
   selected_items: IDoneJson[],
   canvas_dom: HTMLElement,
@@ -774,6 +776,115 @@ export const handleAlign = (
   return selected_done_json;
 };
 /**
+ * 按点分路径读取对象属性（maotu 0.6.x `getObjValByKey` 等价物）
+ *
+ * 与 maotu 的实现差异：maotu 用 `eval` 做路径求值，本实现改为显式下钻，
+ * 避免 key 含用户数据时的代码注入，也避免 eval 在严格模式下报错。
+ *
+ * @param obj 根对象
+ * @param key 点分路径，如 `props.text.val`
+ * @returns 命中返回值；未命中返回 undefined
+ */
+export const getObjValByKey = <T = unknown>(obj: unknown, key: string): T | undefined => {
+  if (!key) return undefined;
+  const parts = key.split('.');
+  let cur: unknown = obj;
+  for (const part of parts) {
+    if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur as T | undefined;
+};
+
+/**
+ * 拍平图元树（maotu 0.6.x `flatTree` 等价物）
+ *
+ * @param tree 图元数组
+ * @param keepParent 为 true 时保留 group 节点自身；false 时只保留其 children
+ * @returns 拍平后的数组
+ */
+export const flatTree = (tree: IDoneJson[], keepParent = false): IDoneJson[] => {
+  const out: IDoneJson[] = [];
+  const walk = (items: IDoneJson[]) => {
+    for (const item of items) {
+      const { children, ...rest } = item;
+      if (children && children.length) {
+        if (keepParent) out.push(item);
+        else out.push(rest as IDoneJson);
+        walk(children);
+      } else {
+        out.push(item);
+      }
+    }
+  };
+  walk(tree);
+  return out;
+};
+
+/**
+ * 收集某图元可被 setItemAttrByID 修改的属性清单
+ * （maotu 0.6.x `getCanSetPropsById` 等价物）
+ *
+ * @param doneJson 全量图元
+ * @param id 目标图元 id
+ * @returns 属性描述符数组（id / binfo.* / props.*）
+ */
+export const getCanSetPropsById = (
+  doneJson: IDoneJson[],
+  id: string
+): { label: string; value: string; type: string; options?: { label: string; value: any }[] }[] => {
+  const found = flatTree(doneJson, true).find((f) => f.id === id);
+  if (!found) return [];
+  const attrs: {
+    label: string;
+    value: string;
+    type: string;
+    options?: { label: string; value: any }[];
+  }[] = [
+    { label: '图元id', value: 'id', type: 'input' },
+    { label: 'x轴坐标', value: 'binfo.left', type: 'number' },
+    { label: 'y轴坐标', value: 'binfo.top', type: 'number' },
+    { label: '宽度', value: 'binfo.width', type: 'number' },
+    { label: '高度', value: 'binfo.height', type: 'number' },
+    { label: '旋转角度', value: 'binfo.angle', type: 'number' }
+  ];
+  for (const props_key in found.props) {
+    const p = found.props[props_key];
+    if (!p || p.disabled) continue;
+    attrs.push({
+      label: p.title,
+      value: `props.${props_key}.val`,
+      type: p.type,
+      options: p.options
+    });
+  }
+  return attrs;
+};
+
+/**
+ * 按点分路径写入对象属性（maotu 0.6.x `setItemAttr` 的路径语义）
+ *
+ * maotu 用 `eval('find_item.' + key + ' = val')`；本实现改为显式下钻，
+ * 中途缺失的层级自动补 {}，语义等价但无注入面。
+ *
+ * @returns 是否写入成功
+ */
+export const setItemAttrByPath = (item: IDoneJson, key: string, val: any): boolean => {
+  if (!key) return false;
+  const parts = key.split('.');
+  let cur: Record<string, any> = item as unknown as Record<string, any>;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (cur[part] === null || cur[part] === undefined || typeof cur[part] !== 'object') {
+      cur[part] = {};
+    }
+    cur = cur[part];
+  }
+  cur[parts[parts.length - 1]] = val;
+  return true;
+};
+
+/**
  * 设置图形属性
  * @param id
  * @param key
@@ -783,14 +894,16 @@ export const handleAlign = (
  */
 export const setItemAttr = (id: string, key: string, val: any, json_arr: IDoneJson[]) => {
   return new Promise((res) => {
-    const find_item = json_arr.find((f) => f.id === id);
+    const find_item = flatTree(json_arr, true).find((f) => f.id === id);
     if (!find_item) {
       res({
         status: false,
         msg: '要设置的id不存在'
       });
+      return;
     }
-    eval(`find_item.${key} = val;`);
+    // hmi-core：改用路径下钻（等价 maotu 0.6.x 的 setItemAttr，去掉 eval 注入面）
+    setItemAttrByPath(find_item, key, val);
     res({
       status: true,
       msg: '操作成功'
@@ -798,24 +911,35 @@ export const setItemAttr = (id: string, key: string, val: any, json_arr: IDoneJs
   });
 };
 export const getItemAttr = (id: string, key: string, json_arr: IDoneJson[]) => {
-  const find_item = json_arr.find((f) => f.id === id);
+  const find_item = flatTree(json_arr, true).find((f) => f.id === id);
   if (!find_item) {
     return null;
   }
-  return eval(`find_item.${key}`);
+  // hmi-core：改用路径读取（等价 maotu 0.6.x 的 getItemAttr，去掉 eval 注入面）
+  return getObjValByKey(find_item, key);
 };
 export const previewCompareVal = (val1: any, operator: '>' | '<' | '=' | '!=', val2: any) => {
-  if (operator === '=') {
-    return String(val1) == String(val2);
-  } else if (operator === '>') {
-    return Number(val1) > Number(val2);
-  } else if (operator === '<') {
-    return Number(val1) < Number(val2);
-  } else if (operator === '!=') {
-    return String(val1) != String(val2);
-  }
-  return false;
+  // hmi-core：统一走 data-plane 的 9 操作符比较（maotu 0.6.x 的 previewCompareVal 也是 9 种）
+  return compare(val1, operator, val2);
 };
+/**
+ * 图元事件类型 → DOM 事件名映射（hmi-core）
+ *
+ * - `focus` / `blur` 原生不冒泡：事件绑在图元组件根 div 上时收不到子元素焦点，
+ *   故映射到冒泡版本 `focusin` / `focusout`。
+ * - 其余事件名与 DOM 原生名一致。
+ */
+export const toDomEventName = (eventType: string): string => {
+  switch (eventType) {
+    case 'focus':
+      return 'focusin';
+    case 'blur':
+      return 'focusout';
+    default:
+      return eventType;
+  }
+};
+
 /**
  * 将事件转换成v-on
  * @param item
@@ -877,7 +1001,11 @@ export const eventToVOn = (item: IDoneJson) => {
     on_event = {
       ...on_event,
       ...{
-        [event_key]: () => dynamicEvent(event_obj[event_key])(item)
+        // hmi-core：DOM 事件名映射。
+        // focus/blur 不冒泡，绑在组件根 div 上无法捕获子元素焦点 → 改用冒泡版
+        // focusin/focusout。maotu 0.6.x 直接绑 focus/blur（bundle:49739），
+        // 在 2D 图元无输入控件的前提下同样不触发；此处是可用的对齐+修正。
+        [toDomEventName(event_key)]: () => dynamicEvent(event_obj[event_key])(item)
       }
     };
   }

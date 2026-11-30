@@ -9,3 +9,5 @@ export type { IExportJson, IExportDoneJson, } from './components/mt-edit/compone
 export type { CompareOperator, IDoneJsonPort, IDoneJsonBindMappingCfg, IDoneJsonBindTrigger, IDoneJsonBindList, IEventFlowFormalParameter, IDoneJsonEventList, IDoneJson, ILeftAsideConfigItemPublic, } from './compat/compat-types';
 export { normalizeDocument, serializeDocument, } from './compat/document';
 export { applyPoint, compare, readPath, writePath, findPel, normalizeTargetValue, } from './data-plane/bindings';
+export { dispatchMountedEvents, dispatchPageEvents, matchMountedEvent, matchPageEvent, runPageEvent, } from './data-plane/page-events';
+export type { AttrChangeContext, CustomCodeRunner, PageEventResult, } from './data-plane/page-events';

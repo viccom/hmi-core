@@ -25,6 +25,12 @@ export interface PointWriteResult {
     }>;
     /** customCode 片段（交由宿主执行；本层不执行任意代码） */
     customCodes: string[];
+    /** 因 bind_mapping 未命中而被整条跳过的绑定（白名单语义） */
+    mappedOut: Array<{
+        pelId: string;
+        bindId: string;
+        raw: unknown;
+    }>;
 }
 /**
  * 点推核心：把一个点位值写入 doneJson。
