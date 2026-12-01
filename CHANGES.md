@@ -226,3 +226,37 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
 
 **验证**（v0.7.0）：typecheck 0（全量 + 自研目录 strict）/ 236 测试（19 文件）/
 `npm run gate` 全过 / UMD 冒烟 3/3 / A–F 8/8 / v2 e2e 30 全过。
+
+### 批次 R4：属性面板布局对齐（v0.7.1，2026-12-01，用户反馈）
+
+**现象**（用户提供新旧编辑器截图）：编辑页右侧「配置」面板底部，超长属性标题
+（「报警优先级（0 正常 / 1 P1 … 4 P4）」「质量（0 GOOD / 1 STALE / 2 BAD）」
+「紧凑行模式（参数表行用）」）挤成 4~5 行压到下一行；数字输入框被压到只剩几像素
+（385 只显示 3）。
+
+**根因**（0.3.1 与 0.6.5 的布局参数差异 + 上游遗留缺陷）：
+
+| 参数 | 改前（0.3.1） | maotu 0.6.5 实测 | 本版 |
+|---|---|---|---|
+| 右面板宽度 | 200px | **260px** | 260px |
+| 属性 label 宽 | 60px | **100px** | 100px |
+| 页面设置 label 宽 | 70px | **100px** | 100px |
+| 超长 label 高度 | EP 固定 24px（文字溢出盒子） | 同（**maotu 上同样压行**） | 随内容增高 |
+
+左面板两边都是 200px，未动。
+
+| # | 文件 | 改动 |
+|---|---|---|
+| R4-1 | `components/mt-edit/index.vue` | 右 aside `200px` → `260px` |
+| R4-2 | `components/mt-edit/components/layout/right-aside/select-item-setting.vue` | `label-width` 60px → 100px |
+| R4-3 | `components/mt-edit/components/layout/right-aside/page-setting.vue` | `label-width` 70px → 100px |
+| R4-4 | `components/mt-edit/components/layout/right-aside/index.vue` | 新增样式：`#mt-right-aside` 内 label 随内容增高、换行、form-item 顶对齐 |
+
+**这是对上游的有意改进**：maotu 0.6.5 同样存在压行（实测 3 个属性溢出），
+本版通过 `height:auto` 让标签完整显示且不压行。
+
+**验证**（真实浏览器实测，同一画面 iot-unit-power / 同一图元）：
+- 面板几何与 maotu 0.6.5 逐项一致：aside 260 / label 100 / content 127 / input 120 / inner 58
+- 结构化断言（label 文字是否溢出盒子）：maotu 0.6.5 **3 个溢出** → 本版 **0 个**
+- hmi-studio-v2 e2e `panel-layout.spec.ts`：换回 v0.7.0 产物时 **10 个溢出**（红），
+  v0.7.1 下通过；同时断言无被截断的数字输入框、面板宽度 ≥260

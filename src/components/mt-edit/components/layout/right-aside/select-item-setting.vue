@@ -3,7 +3,7 @@
     <el-tab-pane label="配置" name="config">
       <el-collapse v-model="activeNames" accordion>
         <el-collapse-item title="边界和属性" name="1">
-          <el-form label-width="60px" label-position="left">
+          <el-form label-width="100px" label-position="left">
             <el-form-item label="标题" size="small">
               <el-input size="small" v-model="item_title"></el-input>
             </el-form-item>

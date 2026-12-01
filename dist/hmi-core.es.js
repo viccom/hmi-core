@@ -5319,7 +5319,7 @@ const ns = Cg({
         }, {
           default: x(() => [
             H(Q(Gg), {
-              "label-width": "70px",
+              "label-width": "100px",
               "label-position": "left"
             }, {
               default: x(() => [
@@ -21447,7 +21447,7 @@ const cA = { class: "flex justify-between items-center w-1/1" }, DA = /* @__PURE
                 }, {
                   default: x(() => [
                     H(Q(Gg), {
-                      "label-width": "60px",
+                      "label-width": "100px",
                       "label-position": "left"
                     }, {
                       default: x(() => [
@@ -22120,7 +22120,7 @@ const mA = /* @__PURE__ */ us({
                 _: 1
               }),
               H(Q(BI), {
-                width: i.right_show ? "200px" : "0px",
+                width: i.right_show ? "260px" : "0px",
                 class: "dark:bg-myDarkBgColor cl-border mt-edit-aside select-none",
                 onMousedown: V[8] || (V[8] = (O) => {
                   var E;
@@ -22222,7 +22222,7 @@ const mA = /* @__PURE__ */ us({
       }, 8, ["modelValue"])
     ]));
   }
-}), FA = /* @__PURE__ */ Ls(wA, [["__scopeId", "data-v-2699a8f1"]]);
+}), FA = /* @__PURE__ */ Ls(wA, [["__scopeId", "data-v-14bbf4fa"]]);
 function hM(k) {
   if (!k) return;
   const W = k.value;

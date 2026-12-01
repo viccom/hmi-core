@@ -1,7 +1,7 @@
 <template>
   <el-tabs v-model="activeName" class="select-none">
     <el-tab-pane label="页面" name="page">
-      <el-form label-width="70px" label-position="left">
+      <el-form label-width="100px" label-position="left">
         <el-form-item label="画布尺寸" size="small">
           <el-select v-model="canvas_size" placeholder="请设置画布尺寸">
             <el-option-group label="自定义">
