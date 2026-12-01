@@ -3,17 +3,26 @@
  * 用法：node deep-compare.mjs <baseURL> <implLabel>
  *
  * 依赖解析（审查低危项：此前硬编码了 hmi-studio 的 pnpm 路径，换机即失效）：
- *   - playwright：从本仓 devDependencies 解析；未装则提示安装命令
+ *   - playwright：先从本仓 devDependencies 解析；本仓未装时可用 PW_BASE=<含 playwright 的目录> 借用
  *   - 浏览器：CHROME_PATH 环境变量优先，否则用 Playwright 自带 chromium
  */
+import { createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = process.argv[2]
 const IMPL = process.argv[3] || 'unknown'
 
 let chromium
-try {
-  ;({ chromium } = await import('playwright'))
-} catch {
-  console.error('缺少 playwright：npm i -D playwright（或在含 playwright 的工作区运行）')
+for (const base of [ROOT, process.env.PW_BASE].filter(Boolean)) {
+  try {
+    ;({ chromium } = createRequire(join(base, 'package.json'))('playwright'))
+    break
+  } catch { /* 试下一个来源 */ }
+}
+if (!chromium) {
+  console.error('缺少 playwright：npm i -D playwright（或 PW_BASE=<含 playwright 的目录> node deep-compare.mjs ...）')
   process.exit(1)
 }
 
