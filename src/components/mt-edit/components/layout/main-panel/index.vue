@@ -111,6 +111,7 @@ import type {
 import SelectedArea from '@/components/mt-edit/components/selected-area/index.vue';
 import type { IAreaBinfo } from '../../selected-area/types';
 import { cacheStore } from '@/components/mt-edit/store/cache';
+import { commitHistoryAfterUpdate } from '@/components/mt-edit/store/history-commit';
 import type { onItemMoveParams } from '../../render-core/types';
 import { useUpdateSysLine } from '@/components/mt-edit/composables/sys-line';
 import DragCanvas from '@/components/mt-edit/components/drag-canvas/index.vue';
@@ -583,7 +584,13 @@ const onMoveMouseUp = () => {
   //移动完毕之后隐藏参考线
   globalStore.guideCfg.x.display = false;
   globalStore.guideCfg.y.display = false;
-  cacheStore.addHistory(globalStore.done_json);
+  // 第二次审查 L1：吸附补偿是持久状态，不归零会被下一次拖拽继续叠加
+  //（`onItemMove` 只在 adsorp/guide 开启时重算，关闭后旧补偿会一直生效）
+  globalStore.adsorp_diff.x = 0;
+  globalStore.adsorp_diff.y = 0;
+  // 第二次审查 H2：mt-dzr 在同一 nextTick 里先 emit moveMouseUp、后 emit update:modelValue，
+  // 直接 addHistory 拿到的是拖拽前的数组 → 不记步。排到文档更新之后再提交。
+  commitHistoryAfterUpdate(() => globalStore.done_json);
 };
 /**
  * 缓存连线可以吸附的四个点
@@ -1203,11 +1210,10 @@ const onMouseWheel = (e: any) => {
   if (e.ctrlKey) {
     e.preventDefault();
     e.stopPropagation();
-    if (e.deltaY > 0) {
-      globalStore.canvasCfg.scale = (globalStore.canvasCfg.scale * 10 - 1) / 10;
-    } else if (e.deltaY < 0) {
-      globalStore.canvasCfg.scale = (globalStore.canvasCfg.scale * 10 + 1) / 10;
-    }
+    // 第二次审查 L2：缩放钳制到 [0.1, 10]。此前从 1 连减 10 格即到 0（再减为负），
+    // scale=0 时 `realityX / scale` → Infinity → transform_origin 写成 NaN、画布消失。
+    const next_scale = (globalStore.canvasCfg.scale * 10 + (e.deltaY > 0 ? -1 : 1)) / 10;
+    globalStore.canvasCfg.scale = Math.min(10, Math.max(0.1, next_scale));
     if (!is_need_recal_center.value) {
       return;
     }

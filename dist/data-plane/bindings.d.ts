@@ -3,7 +3,15 @@ import { CompareOperator, IDoneJson } from '../compat/compat-types';
 export declare function isSafePath(path: string): boolean;
 /** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
 export declare function readPath(obj: unknown, path: string): unknown;
-/** 按点分路径写值；返回是否成功 */
+/**
+ * 按点分路径写值；返回**是否真的写成**。
+ *
+ * 第二次审查 M5（review-2026-12-01-b）：原实现对冻结对象会抛 TypeError（异常抛穿
+ * SSE 数据链，一条坏绑定打断整帧），对 Vue readonly 代理则返回 true 但实际没写
+ * （调用方据返回值判断成功 → 假阳性）。现改为：
+ *   1. 每层中间对象只在「不存在/非对象」时创建，且创建与最终赋值都包 try/catch；
+ *   2. 赋值后用「自有属性 + 值比对」确认真的落地，否则返回 false。
+ */
 export declare function writePath(obj: unknown, path: string, value: unknown): boolean;
 /** 在 doneJson 中按 id 找图元（含 group children 递归） */
 export declare function findPel(doneJson: IDoneJson[], id: string): IDoneJson | undefined;

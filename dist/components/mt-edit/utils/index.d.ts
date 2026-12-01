@@ -77,6 +77,11 @@ export declare const blobToBase64: (file: Blob) => Promise<unknown>;
  * @param grid 网格大小
  * @returns 对应网格的坐标
  */
+/**
+ * 对齐到最近的网格线。
+ * 第二次审查 L5：原实现 floor + `%` 在负数上不对称（-4 → -10，应回到 0）。
+ * Math.round 对正负都按"最近格"取整，且与原有正数行为等价（.5 向上）。
+ */
 export declare const alignToGrid: (position: number, grid?: number) => number;
 /**
  * json对象深拷贝

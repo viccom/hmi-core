@@ -20,7 +20,7 @@
           :canvas-dom="canvasAreaRef"
           :global-lock="false"
           :preivew-mode="true"
-          :show-popover="mtPreviewProps.showPopover"
+          :show-popover="isLive && mtPreviewProps.showPopover"
         ></render-core>
       </div>
       <drag-canvas
@@ -34,8 +34,9 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, reactive, computed, provide, onMounted, onUnmounted, getCurrentInstance } from 'vue';
+import { ref, reactive, computed, provide, onMounted, onUnmounted, getCurrentInstance, nextTick } from 'vue';
 import RenderCore from '@/components/mt-edit/components/render-core/index.vue';
+import { claimShared, createInstanceToken, releaseShared } from './shared-globals';
 import type { IExportJson } from '../mt-edit/components/types';
 import { normalizeDocument } from '../../compat/document';
 import { leftAsideStore } from '../mt-edit/store/left-aside';
@@ -121,7 +122,8 @@ const onScroll = ({ scrollLeft, scrollTop }: { scrollLeft: number; scrollTop: nu
   scroll_info.top = scrollTop;
 };
 const onMouseDown = (e: MouseEvent) => {
-  if (mtPreviewProps.canDrag) {
+  // L19：thumbnail 只渲染，不响应拖拽
+  if (isLive.value && mtPreviewProps.canDrag) {
     dragCanvasRef.value?.onMouseDown(e);
   }
 };
@@ -215,18 +217,23 @@ const getItemAttrByID = (id: string, key: string, _val?: any) => {
   return getItemAttr(id, key, done_json.value);
 };
 const onMouseWheel = (e: any) => {
+  if (!isLive.value) return; // L19：thumbnail 不响应缩放
   if (e.ctrlKey && mtPreviewProps.canZoom) {
     e.preventDefault();
     e.stopPropagation();
-    if (e.deltaY > 0) {
-      canvas_cfg.value.scale = (canvas_cfg.value.scale * 10 - 1) / 10;
-    } else if (e.deltaY < 0) {
-      canvas_cfg.value.scale = (canvas_cfg.value.scale * 10 + 1) / 10;
-    }
+    // L2：缩放钳制到 [0.1, 10]——此前可连减到 0/负数，导致画布消失、transform-origin 变 NaN
+    const next = (canvas_cfg.value.scale * 10 + (e.deltaY > 0 ? -1 : 1)) / 10;
+    canvas_cfg.value.scale = Math.min(10, Math.max(0.1, next));
   }
 };
+/**
+ * 延迟写（保留导出，供明确需要"跳出当前调用栈"的宿主使用）。
+ *
+ * 第二次审查 M4：`$setItemAttrByID` 此前默认走本函数（setTimeout 0），而 maotu 0.6.5 注册的是
+ * **直接调用**（`window[...] = (P,X,F) => Z(P,X,F)`）。后果：maotu 惯用的「写完立刻读回来判断」
+ * 在本库上读到旧值、分支静默走错。现恢复同步写；需要延迟语义的地方显式用本函数。
+ */
 const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
-  // 通过改变属性的事件去设置值时 需要转换成宏任务 不然多个事件判断会有问题
   setTimeout(() => {
     setItemAttrByID(id, key, val);
   }, 0);
@@ -235,8 +242,7 @@ const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
 // ── 图元事件运行时（实例绑定）──────────────────────────────────────────────
 const liveRuntime: ItemEventRuntime = {
   getItemAttr: (id, path) => getItemAttrByID(id, path),
-  // 与 window.$setItemAttrByID 一致：经宏任务写入（见 setItemAttrByIDAsync 的说明）
-  setItemAttr: (id, path, val) => setItemAttrByIDAsync(id, path, val),
+  setItemAttr: (id, path, val) => setItemAttrByID(id, path, val),
   compare: (a, op, b) => compare(a, op, b),
   runCustomCode: (code, item, args) => {
     try {
@@ -254,7 +260,8 @@ provide(ITEM_EVENT_RUNTIME, computed<ItemEventRuntime>(() => (isLive.value ? liv
 // custom_code 里按既定写法直接引用这些全局名。只有实时模式注册；记录归属，
 // 卸载时只删仍属于本实例的句柄（被后挂实例覆盖的不动），共享值按引用计数删。
 const SHARED_GLOBALS: Record<string, unknown> = { $mtElMessage: ElMessage, $mtElMessageBox: ElMessageBox };
-const sharedUsers = new Map<string, number>();
+/** 共享句柄的归属记在模块里（见 shared-globals.ts；setup 顶层声明是每实例一份） */
+const instanceToken = createInstanceToken();
 let ownedGlobals: Array<{ name: string; fn: unknown }> = [];
 const gwin = () => window as unknown as Record<string, unknown>;
 const unregisterGlobals = () => {
@@ -262,15 +269,8 @@ const unregisterGlobals = () => {
     if (gwin()[name] === fn) delete gwin()[name];
   }
   ownedGlobals = [];
-  for (const name of sharedUsers.keys()) {
-    const left = (sharedUsers.get(name) ?? 0) - 1;
-    if (left <= 0) {
-      delete gwin()[name];
-      sharedUsers.delete(name);
-    } else {
-      sharedUsers.set(name, left);
-    }
-  }
+  // 只有「最后一个使用者」离开时才删全局名
+  for (const name of releaseShared(instanceToken)) delete gwin()[name];
 };
 const registerGlobals = () => {
   unregisterGlobals();
@@ -279,10 +279,11 @@ const registerGlobals = () => {
   for (const [base, value] of Object.entries(SHARED_GLOBALS)) {
     const name = base + suffix;
     gwin()[name] = value;
-    sharedUsers.set(name, (sharedUsers.get(name) ?? 0) + 1);
+    claimShared(name, instanceToken);
   }
   const own: Record<string, unknown> = {
-    $setItemAttrByID: (id: string, key: string, val: any) => setItemAttrByIDAsync(id, key, val),
+    // M4：与 maotu 0.6.5 一致——同步写（写后立即读能读到新值）
+    $setItemAttrByID: (id: string, key: string, val: any) => setItemAttrByID(id, key, val),
     $getItemAttrByID: getItemAttrByID,
     $previewCompareVal: (val1: unknown, operator: string, val2: unknown) => compare(val1, operator, val2),
     $mtEventCallBack: (type: string, item_id: string, ...args: any[]) => emits('onEventCallBack', type, item_id, ...args),
@@ -352,10 +353,14 @@ const loadDocument = (exportJson: IExportJson) => {
     registerGlobals();
   }
   if (isLive.value) {
-    // 对齐 maotu 0.6.x：装载完成后执行一次 mounted 页级事件，再装载帧动画
-    const results = dispatchMountedEvents(event_list.value, currentDoc(), runCustomCode);
-    results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
-    setupAnimations();
+    // 对齐 maotu 0.6.x：装载完成后执行一次 mounted 页级事件，再装载帧动画。
+    // 第二次审查 M3：maotu 把它包在 nextTick 里——同步执行时本批图元还没进 DOM，
+    // mounted 脚本里 `document.getElementById(id)` 必然拿到 null。这里同样推迟一拍。
+    nextTick(() => {
+      const results = dispatchMountedEvents(event_list.value, currentDoc(), runCustomCode);
+      results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
+      setupAnimations();
+    });
   }
   return true;
 };

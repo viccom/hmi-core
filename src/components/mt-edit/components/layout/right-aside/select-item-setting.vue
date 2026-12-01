@@ -24,6 +24,7 @@
             <el-form-item label="宽度" size="small" v-if="!is_line">
               <el-input-number
                 size="small"
+                :min="1"
                 v-model="item_binfo_width"
                 @change="emits('addHistory')"
               ></el-input-number>
@@ -31,6 +32,7 @@
             <el-form-item label="高度" size="small" v-if="!is_line">
               <el-input-number
                 size="small"
+                :min="1"
                 v-model="item_binfo_height"
                 @change="emits('addHistory')"
               ></el-input-number>
@@ -138,6 +140,9 @@ const item_binfo_left = computed({
     return selectItemSettingProps.itemJson?.binfo.left;
   },
   set: (value) => {
+    // 审查 L3：EP 的 el-input-number 清空时会 emit null（失焦再提交 0），
+    // 直接写进文档会渲染成 `nullpx`；null/NaN 时保留旧值。
+    if (value == null || Number.isNaN(value)) return;
     emits('update:itemJson', {
       ...selectItemSettingProps.itemJson,
       binfo: {
@@ -152,6 +157,9 @@ const item_binfo_top = computed({
     return selectItemSettingProps.itemJson?.binfo.top;
   },
   set: (value) => {
+    // 审查 L3：EP 的 el-input-number 清空时会 emit null（失焦再提交 0），
+    // 直接写进文档会渲染成 `nullpx`；null/NaN 时保留旧值。
+    if (value == null || Number.isNaN(value)) return;
     emits('update:itemJson', {
       ...selectItemSettingProps.itemJson,
       binfo: {
@@ -166,6 +174,9 @@ const item_binfo_width = computed({
     return selectItemSettingProps.itemJson?.binfo.width;
   },
   set: (value) => {
+    // 审查 L3：EP 的 el-input-number 清空时会 emit null（失焦再提交 0），
+    // 直接写进文档会渲染成 `nullpx`；null/NaN 时保留旧值。
+    if (value == null || Number.isNaN(value)) return;
     emits('update:itemJson', {
       ...selectItemSettingProps.itemJson,
       binfo: {
@@ -180,6 +191,9 @@ const item_binfo_height = computed({
     return selectItemSettingProps.itemJson?.binfo.height;
   },
   set: (value) => {
+    // 审查 L3：EP 的 el-input-number 清空时会 emit null（失焦再提交 0），
+    // 直接写进文档会渲染成 `nullpx`；null/NaN 时保留旧值。
+    if (value == null || Number.isNaN(value)) return;
     emits('update:itemJson', {
       ...selectItemSettingProps.itemJson,
       binfo: {

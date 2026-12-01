@@ -58,7 +58,8 @@ export interface PageEventResult {
 function resolveRuleValue(rule: IDoneJsonEventList['trigger_rule']): unknown {
   if (!rule) return undefined
   const v = rule.value as unknown
-  if (v !== null && typeof v === 'object' && 'val' in (v as Record<string, unknown>)) {
+  // 第二次审查 H1：用自有属性判断（`'val' in v` 会沿原型链命中被污染的对象/数组）
+  if (v !== null && typeof v === 'object' && Object.prototype.hasOwnProperty.call(v, 'val')) {
     return (v as Record<string, unknown>).val
   }
   return v

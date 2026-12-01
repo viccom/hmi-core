@@ -94,19 +94,34 @@ if [ -f "$ES" ]; then
     fi
   done
 
-  # 第二份 Vue 运行时的指纹：版本串与内部标记（审查 H5）
+  # 第二份 Vue 运行时的指纹：版本串与内部标记（审查 H5）——ES 与 UMD 都查
+  #（浏览器真正加载的是 UMD；H5 的崩溃正是 UMD 路径暴露的）
   vue_ver=$(node -p "require('vue/package.json').version")
-  n_ver=$(grep -o "\"$vue_ver\"" "$ES" | wc -l | tr -d ' ')
-  n_mark=$(grep -o '__v_isRef' "$ES" | wc -l | tr -d ' ')
-  n_env=$(grep -o 'process\.env\.NODE_ENV' "$ES" | wc -l | tr -d ' ')
-  [ "$n_ver" -eq 0 ] && ok "无 Vue 运行时版本串 \"$vue_ver\"" || bad "ES 含 $n_ver 处 Vue 版本串 \"$vue_ver\"（第二份运行时）"
-  [ "$n_mark" -eq 0 ] && ok "无 Vue 内部标记 __v_isRef" || bad "ES 含 $n_mark 处 __v_isRef（第二份运行时）"
-  [ "$n_env" -eq 0 ] && ok "无未替换的 process.env.NODE_ENV" || bad "ES 含 $n_env 处 process.env.NODE_ENV（运行时未替换，UMD 下会抛错）"
+  for f in "$ES" "$UMD"; do
+    [ -f "$f" ] || continue
+    tag=$(basename "$f")
+    n_ver=$(grep -o "\"$vue_ver\"" "$f" | wc -l | tr -d ' ')
+    n_mark=$(grep -o '__v_isRef' "$f" | wc -l | tr -d ' ')
+    n_env=$(grep -o 'process\.env\.NODE_ENV' "$f" | wc -l | tr -d ' ')
+    [ "$n_ver" -eq 0 ] && ok "$tag 无 Vue 版本串 \"$vue_ver\"" || bad "$tag 含 $n_ver 处 Vue 版本串（第二份运行时）"
+    [ "$n_mark" -eq 0 ] && ok "$tag 无 __v_isRef" || bad "$tag 含 $n_mark 处 __v_isRef（第二份运行时）"
+    [ "$n_env" -eq 0 ] && ok "$tag 无未替换的 process.env.NODE_ENV" || bad "$tag 含 $n_env 处 process.env.NODE_ENV"
+  done
+
+  # M11（第二次审查）：ace 的 `?url` 资源会以 base64 内联（Vite 库模式强制），
+  # 实测 8 段 ≈1155KB（占 ES 的 49%）。外置需宿主配合（ace 无 ESM 入口 / 库模式不落盘），
+  # 故本轮保留内联，但用上限锁住，防止继续膨胀。
+  n_b64=$(grep -o 'data:text/javascript;base64,' "$ES" | wc -l | tr -d ' ')
+  b64_len=$(grep -o 'data:text/javascript;base64,[A-Za-z0-9+/=]*' "$ES" | wc -c | tr -d ' ')
+  b64_kb=$((b64_len / 1024))
+  [ "$b64_kb" -le 1300 ] && ok "base64 内联资源 $n_b64 段 / ${b64_kb}KB ≤ 1300KB" \
+    || bad "base64 内联资源 ${b64_kb}KB 超出上限 1300KB（新增了内联资源？）"
 
   # UMD：同一份外置清单必须映射到全局名
   if [ -f "$UMD" ]; then
-    for g in "ns.Vue" "ns.ElementPlus" "ns.VueUse" "ns.VueServerRenderer"; do
-      grep -q "$g" "$UMD" && ok "UMD globals 含 $g" || bad "UMD globals 缺 $g（宿主 <script> 加载会拿到 undefined）"
+    # 形参名会被压缩（ns→U），按「实参里的 .Vue / .ElementPlus …」断言
+    for g in Vue ElementPlus VueUse VueServerRenderer; do
+      if grep -qE "\.${g}[,)]" "$UMD"; then ok "UMD globals 含 .$g"; else bad "UMD globals 缺 .$g（宿主 <script> 加载会拿到 undefined）"; fi
     done
   fi
 
@@ -145,9 +160,9 @@ budget() { # budget <文件> <上限字节> <说明>
     bad "$3：$((size / 1024))KB 超出 $(( $2 / 1024 ))KB（查是否又把框架运行时/死依赖打进来了）"
   fi
 }
-budget "$ES" 3500000 "ES 产物"
-budget "$UMD" 3200000 "UMD 产物"
-budget "$CSS" 200000 "样式产物"
+budget "$ES" 2700000 "ES 产物（约 2.3MB；含 ace 内联资源≈1.15MB）"
+budget "$UMD" 2400000 "UMD 产物（约 2.0MB）"
+budget "$CSS" 200000 "样式产物（约 88KB）"
 
 # ── 5. 版本纪律 ─────────────────────────────────────────────────
 echo "=== 5. 版本纪律 ==="

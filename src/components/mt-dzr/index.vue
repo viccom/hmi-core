@@ -214,6 +214,12 @@ const onMouseDown = (de: MouseTouchEvent) => {
         top: set_new_top
       };
       MtDzrEmits('onItemMove', {
+        // 第二次审查 M1：多选时 render-core 会读 move_length 同步其它图元；
+        // 吸附补偿的这次 emit 此前漏了该字段 → 读 undefined 抛 TypeError、多选整体漂移。
+        move_length: {
+          x: set_new_left - init_x,
+          y: set_new_top - init_y
+        },
         new_lt: {
           left: set_new_left,
           top: set_new_top

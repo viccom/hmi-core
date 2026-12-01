@@ -44,21 +44,50 @@ export function readPath(obj: unknown, path: string): unknown {
   return cur
 }
 
-/** 按点分路径写值；返回是否成功 */
+/**
+ * 按点分路径写值；返回**是否真的写成**。
+ *
+ * 第二次审查 M5（review-2026-12-01-b）：原实现对冻结对象会抛 TypeError（异常抛穿
+ * SSE 数据链，一条坏绑定打断整帧），对 Vue readonly 代理则返回 true 但实际没写
+ * （调用方据返回值判断成功 → 假阳性）。现改为：
+ *   1. 每层中间对象只在「不存在/非对象」时创建，且创建与最终赋值都包 try/catch；
+ *   2. 赋值后用「自有属性 + 值比对」确认真的落地，否则返回 false。
+ */
 export function writePath(obj: unknown, path: string, value: unknown): boolean {
-  if (!isSafePath(path)) return false
+  if (typeof path !== 'string' || !isSafePath(path)) return false
   const parts = path.split('.')
   let cur: unknown = obj
   for (let i = 0; i < parts.length - 1; i++) {
     if (cur == null || typeof cur !== 'object') return false
     const key = parts[i]
     const holder = cur as Record<string, unknown>
-    if (holder[key] == null || typeof holder[key] !== 'object') holder[key] = {}
-    cur = holder[key]
+    const child = Object.prototype.hasOwnProperty.call(holder, key) ? holder[key] : undefined
+    if (child == null || typeof child !== 'object') {
+      try {
+        holder[key] = {}
+      } catch {
+        return false // 冻结 / 只读 / 不可扩展
+      }
+      const created = Object.prototype.hasOwnProperty.call(holder, key) ? holder[key] : undefined
+      if (created == null || typeof created !== 'object') return false // 写入被静默忽略
+    }
+    cur = holder[key] as Record<string, unknown>
+    if (cur == null || typeof cur !== 'object') return false
   }
   if (cur == null || typeof cur !== 'object') return false
-  ;(cur as Record<string, unknown>)[parts[parts.length - 1]] = value
-  return true
+  const last = parts[parts.length - 1]
+  const target = cur as Record<string, unknown>
+  try {
+    target[last] = value
+  } catch {
+    return false // 冻结 / 只读（严格模式下 readonly 代理也会抛）
+  }
+  // 确认写入真的落地（readonly 代理的 set 返回 false、赋值被忽略）
+  if (!Object.prototype.hasOwnProperty.call(target, last)) return false
+  const got = target[last]
+  if (Object.is(got, value)) return true
+  // reactive() 会把对象值包成代理：此时比较引用必然不等，退化为「非空即成功」
+  return value !== null && typeof value === 'object' && got != null
 }
 
 /** 在 doneJson 中按 id 找图元（含 group children 递归） */
@@ -169,8 +198,10 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
 
       // 通道 1：连续量直通（bind_attr = 属性路径）
       if (bind.bind_attr) {
-        writePath(pel, bind.bind_attr, bound)
-        result.direct = { pelId: pel.id, path: bind.bind_attr, value: bound }
+        // L12：只有真的写成才记录，避免"路径被拒却报直写成功"
+        if (writePath(pel, bind.bind_attr, bound)) {
+          result.direct = { pelId: pel.id, path: bind.bind_attr, value: bound }
+        }
       }
 
       // 通道 2：离散 trigger 求值。exclusive=true 时按序互斥、首中即停（状态表语义）。
@@ -200,9 +231,13 @@ export function applyPoint(doc: IDoneJson[], bindId: string, value: unknown): Po
 
         for (const ca of trigger.change_attr ?? []) {
           const target = findPel(doc, ca.target_id)
+          // M6：目标图元不存在（已被删除 / 引用了外部 id）→ 跳过。
+          // 此前回退写 `pel` 会改错元素，且 changes 里仍报目标 id（与事实不符）。
+          // maotu 的 setItemAttr 对不存在 id 返回 {status:false} 不写，本仓其它执行器亦同。
+          if (!target) continue
           const val = normalizeTargetValue(ca.target_attr, ca.target_value, target)
-          if (writePath(target ?? pel, ca.target_attr, val)) {
-            result.changes.push({ pelId: ca.target_id, path: ca.target_attr, value: val, triggerId: trigger.id })
+          if (writePath(target, ca.target_attr, val)) {
+            result.changes.push({ pelId: target.id, path: ca.target_attr, value: val, triggerId: trigger.id })
           }
         }
         if (trigger.custom_code) result.customCodes.push(trigger.custom_code)

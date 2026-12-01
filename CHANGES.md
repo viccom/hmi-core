@@ -322,3 +322,31 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
 
 **验证**：tests/render-item-orphan.test.ts 4 项（挂载无 error 事件、渲染出可见占位、
 只告警一次、有 symbol 的正常图元不受影响）。全量 246 测试通过，typecheck 0。
+
+### 批次 R6：第二次深度审查修复（v0.8.2，2026-12-01）
+
+响应 `docs/review-2026-12-01-b.md`（3 高危 / 12 中危 / 27 低危），按该报告 §6 的 R1→R4 顺序修复。
+逐条证据见报告「修复复核」。涉及上游派生代码的改动单独登记如下：
+
+| # | 文件（派生） | 改动 | 对应 |
+|---|---|---|---|
+| R6-1 | `components/mt-edit/utils/index.ts` | `alignToGrid` 改 `Math.round`；分布比较器补括号；`createGroupInfo` 零厚度取最小 1；`handleAlign` 传全量文档给 `useUpdateSysLine`；`genDomPropstr`/`symbolGenSvg` 属性名白名单 + XML/CSS 转义 | H3 / M7 / M8 / M9 / L5 |
+| R6-2 | `components/mt-edit/components/layout/main-panel/index.vue` | 拖拽结束改 `commitHistoryAfterUpdate`（等文档更新后记步）；吸附补偿归零；滚轮缩放钳制 [0.1,10] | H2 / L1 / L2 |
+| R6-3 | `components/mt-dzr/index.vue` | 吸附补偿的二次 emit 补 `move_length` | M1 |
+| R6-4 | `components/mt-edit/components/render-core/index.vue` | `move_length` 判空兜底 | M1 |
+| R6-5 | `components/mt-edit/components/layout/right-aside/{select-item-setting,page-setting}.vue` | 宽/高/画布尺寸 `:min=1`；binfo setter 忽略 null/NaN | L3 |
+| R6-6 | `components/mt-edit/index.vue` | 导入对话框与 `setImportJson` 共用 `resetEditorTransientState` + `cacheStore.reset` | M10 |
+| R6-7 | `components/mt-edit/composables? → composables/sys-line` | **未改**（根因在调用方传参） | H3 |
+| R6-8 | `components/mt-preview/index.vue` | 共享句柄归属表改模块级；mounted 事件推迟到 `nextTick`；`$setItemAttrByID` 恢复同步；thumbnail 不响应拖拽/缩放/popover | M2 / M3 / M4 / L19 |
+| R6-9 | `components/mt-edit/ace-edit.ts` | 加「ace 不可用则降级」守卫（UMD 无全局时不再崩） | M11（部分） |
+| R6-10 | `components/mt-edit/components/custom-svg-render/index.vue` | 渲染 token 防并发覆盖；try/catch + 占位；空插槽提前返回 | L22 |
+
+**未修并说明**：
+- M11（ace 1.15MB 内联）——尝试外置（ES 2367→507KB）与资源落盘两条路：前者因 ace 只有 UMD 入口、
+  消费者 dev 模式报 "no default export" 而回退；后者因 **Vite 库模式强制内联资源** 无效。
+  需要宿主配合（提供全局 ace / 托管资源）才能做，属跨仓决策。已在 gate 加「base64 ≤1300KB」上限锁住。
+- 中危中与产品语义相关的 L13（锁定图元是否可选中/删除）保留现状，待确认。
+- 低危中未逐条处理：L7/L8/L9/L10/L11/L12/L14/L15/L16/L17/L18/L20/L21/L23/L24/L25/L26。
+
+**验证**：hmi-core typecheck 0 / 275 测试（新增 29 项）/ 产物门禁通过 / UMD 冒烟 3/3；
+hmi-studio-v2（覆盖新 dist）typecheck 0 / build 通过 / **e2e 34/34**。

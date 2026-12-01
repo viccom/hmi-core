@@ -1,3 +1,4 @@
+import { nextTick } from 'vue';
 import { IExportJson } from '../mt-edit/components/types';
 /**
  * mode（审查 H4，review-2026-12-01）：
@@ -130,7 +131,7 @@ declare const _default: import('vue').DefineComponent<MtPreviewProps, {
             errorCaptured?: ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void) | ((err: unknown, instance: import('vue').ComponentPublicInstance | null, info: string) => boolean | void)[];
         };
         $forceUpdate: () => void;
-        $nextTick: typeof import('vue').nextTick;
+        $nextTick: typeof nextTick;
         $watch<T extends string | ((...args: any) => any)>(source: T, cb: T extends (...args: any) => infer R ? (...args: [R, R, import('@vue/reactivity').OnCleanup]) => any : (...args: [any, any, import('@vue/reactivity').OnCleanup]) => any, options?: import('vue').WatchOptions): import('vue').WatchStopHandle;
     } & Readonly<{
         tabindex: string | number;

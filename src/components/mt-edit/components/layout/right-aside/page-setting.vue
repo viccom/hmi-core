@@ -9,6 +9,7 @@
                 <el-input-number
                   v-model="canvas_size_width"
                   size="small"
+                  :min="1"
                   :controls="false"
                   class="w-5/10 pl-5px"
                 ></el-input-number>
@@ -16,6 +17,7 @@
                 <el-input-number
                   v-model="canvas_size_height"
                   size="small"
+                  :min="1"
                   :controls="false"
                   class="w-5/10 pr-5px"
                 ></el-input-number>

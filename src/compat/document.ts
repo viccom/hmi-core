@@ -60,6 +60,13 @@ function normalizeModelJson(
   }
 }
 
+/**
+ * 属性键黑名单（第二次审查 H1）：`props` 的键名来自不可信的画面 JSON，
+ * `props['__proto__']` / `props['constructor']` 会命中原型链对象，普通赋值即污染全局原型；
+ * 对 `toString` 等原型成员做 `props[key].val = …` 也会改写共享函数对象。
+ */
+const FORBIDDEN_PROP_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
 /** 逐图元归一化（顶层与 model 子画面共用） */
 function normalizeItems(
   items: Record<string, unknown>[],
@@ -88,13 +95,22 @@ function normalizeItems(
 
     const savedProps = (raw.props ?? {}) as Record<string, unknown>
     for (const key of Object.keys(savedProps)) {
-      if (!props[key]) {
+      // 第二次审查 H1：键名本身不可信——拒绝原型链键，且只用自有属性判断"是否已注册"
+      //（原实现 `if (!props[key])` 会被 Object.prototype 成员误判为已注册，进而写穿原型）
+      if (FORBIDDEN_PROP_KEYS.has(key)) {
+        warn(`属性键 ${key} 非法，已忽略（可能试图污染原型链）`)
+        continue
+      }
+      const existing = Object.prototype.hasOwnProperty.call(props, key)
+        ? (props[key] as { val?: unknown } | undefined)
+        : undefined
+      if (!existing) {
         // D-1 修正：保留导入值，而不是丢弃
         warn(`属性 ${key} 未注册，按通用 input 描述符兜底（导入值已保留）`)
         props[key] = { title: key, type: 'input', val: savedProps[key] } as never
         continue
       }
-      props[key].val = savedProps[key]
+      existing.val = savedProps[key]
     }
 
     const symbol = registered?.symbol
@@ -156,7 +172,10 @@ export function serializeDocument(
     delete copy.symbol
     const flat: Record<string, unknown> = {}
     const props = (copy.props ?? {}) as Record<string, { val?: unknown }>
-    for (const key of Object.keys(props)) flat[key] = props[key]?.val
+    for (const key of Object.keys(props)) {
+      if (FORBIDDEN_PROP_KEYS.has(key)) continue // 见 FORBIDDEN_PROP_KEYS 的说明
+      flat[key] = props[key]?.val
+    }
     return { ...copy, props: flat, active: false }
   }) as unknown as BaseIExportDoneJson[]
 

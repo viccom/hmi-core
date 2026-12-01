@@ -36,11 +36,15 @@ export const createGroupInfo = (
     max_top = Math.max(max_top, (itemRect.bottom - canvas_dom_rect.top) / scale_ratio);
   });
   //定义组合元素的边界信息
+  // 第二次审查 M8：共线图元（如两条同 y 的水平连线）组合宽度/高度为 0，
+  // 百分比换算 0/0 = NaN → JSON 后变 null，文档被破坏。这里对除数与存储尺寸取最小 1。
+  const group_width = Math.max(max_left - min_left, 1);
+  const group_height = Math.max(max_top - min_top, 1);
   const group_binfo = {
     left: min_left,
     top: min_top,
-    width: max_left - min_left,
-    height: max_top - min_top,
+    width: group_width,
+    height: group_height,
     angle: 0
   };
   // 计算子元素相对父元素的位置
@@ -48,10 +52,10 @@ export const createGroupInfo = (
     item.binfo.left = item.binfo.left! - min_left;
     item.binfo.top = item.binfo.top! - min_top;
     item.binfo = {
-      width: 100 * (item.binfo.width / group_binfo.width),
-      height: 100 * (item.binfo.height / group_binfo.height),
-      left: 100 * (item.binfo.left / group_binfo.width),
-      top: 100 * (item.binfo.top / group_binfo.height),
+      width: 100 * (item.binfo.width / group_width),
+      height: 100 * (item.binfo.height / group_height),
+      left: 100 * (item.binfo.left / group_width),
+      top: 100 * (item.binfo.top / group_height),
       angle: item.binfo.angle || 0
     };
     item.active = false;
@@ -153,6 +157,21 @@ export const svgToSymbol = (svgStr: string, id: string) => {
     .replaceAll('stroke="currentColor"', '');
   return { symbol_str: symbol.outerHTML, width, height };
 };
+/** XML 属性值转义（第二次审查 M7：属性值来自绑定数据/用户输入，裸拼会破坏 SVG 结构） */
+const escapeXmlAttr = (v: unknown) =>
+  String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+/** CSS 值净化：去掉能跳出声明/规则的字符（`;{}` 引号与反斜杠） */
+const sanitizeCssValue = (v: unknown) => String(v ?? '').replace(/[;{}"'\\]/g, '').trim();
+/** symbol id 只保留安全字符（它进 `xlink:href="#id"` 与 `id=""`） */
+const sanitizeSymbolId = (id: unknown) => String(id ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
+/** 属性名白名单：字母/下划线开头，允许数字、`-`、`_`、`.`；`--` 开头为自定义属性 */
+const isSafeAttrName = (key: string) => /^(--[A-Za-z0-9_-]+|[A-Za-z_][A-Za-z0-9_.-]*)$/.test(key)
+
 export const symbolGenSvg = (
   symbol_id: string,
   symbol_str: string,
@@ -164,12 +183,12 @@ export const symbolGenSvg = (
   xmlns="http://www.w3.org/2000/svg"
   xmlns:xlink="http://www.w3.org/1999/xlink"
   version="1.1"
-  width="${width}"
-  height="${height}"
+  width="${escapeXmlAttr(width)}"
+  height="${escapeXmlAttr(height)}"
 >
   ${symbol_str}
   <use
-  xlink:href="#${symbol_id}"
+  xlink:href="#${sanitizeSymbolId(symbol_id)}"
   ${props_str}
   x="0"
   y="0"
@@ -193,8 +212,12 @@ export const genDomPropstr = (props: ILeftAsideConfigItemPublicProps) => {
   // 存量图元无 `--` 开头的 prop，行为不变。
   const cssVars: string[] = [];
   for (const key in props) {
-    if (key.startsWith('--')) cssVars.push(`${key}:${props[key].val}`);
-    else res += ` ${key}="${props[key].val}"`;
+    // M7：属性名/值都来自不可信数据——名字走白名单、值做 XML/CSS 转义；
+    // 描述符缺失（undefined）时按空值处理，避免 `props[key].val` 抛错中断整个图元渲染。
+    if (!isSafeAttrName(key)) continue;
+    const raw = (props[key] as { val?: unknown } | undefined)?.val;
+    if (key.startsWith('--')) cssVars.push(`${key}:${sanitizeCssValue(raw)}`);
+    else res += ` ${key}="${escapeXmlAttr(raw)}"`;
   }
   if (cssVars.length) res += ` style="${cssVars.join(';')}"`;
   return res;
@@ -261,15 +284,15 @@ export const blobToBase64 = (file: Blob) => {
  * @param grid 网格大小
  * @returns 对应网格的坐标
  */
+/**
+ * 对齐到最近的网格线。
+ * 第二次审查 L5：原实现 floor + `%` 在负数上不对称（-4 → -10，应回到 0）。
+ * Math.round 对正负都按"最近格"取整，且与原有正数行为等价（.5 向上）。
+ */
 export const alignToGrid = (position: number, grid = 1) => {
-  const integerPart = Math.floor(position / grid);
-  const fractionalPart = position % grid;
-
-  if (fractionalPart >= grid / 2) {
-    return (integerPart + 1) * grid;
-  } else {
-    return integerPart * grid;
-  }
+  if (!grid) return position;
+  const snapped = Math.round(position / grid) * grid;
+  return snapped === 0 ? 0 : snapped; // 归一化 -0
 };
 /**
  * json对象深拷贝
@@ -734,7 +757,8 @@ export const handleAlign = (
     case 'horizontal-distribution': {
       // 将选中的元素按照水平方向中点坐标从小到大排序
       selected_done_json.sort(
-        (a, b) => a.binfo.left + a.binfo.width / 2 - b.binfo.left + b.binfo.width / 2
+        (a, b) =>
+          a.binfo.left + a.binfo.width / 2 - (b.binfo.left + b.binfo.width / 2)
       );
       const max_info = selected_done_json[selected_done_json.length - 1];
       const min_info = selected_done_json[0];
@@ -758,7 +782,8 @@ export const handleAlign = (
     case 'vertical-distribution': {
       // 将选中的元素按照垂直方向中点坐标从小到大排序
       selected_done_json.sort(
-        (a, b) => a.binfo.top + a.binfo.height / 2 - b.binfo.top + b.binfo.height / 2
+        (a, b) =>
+          a.binfo.top + a.binfo.height / 2 - (b.binfo.top + b.binfo.height / 2)
       );
       const max_info = selected_done_json[selected_done_json.length - 1];
       const min_info = selected_done_json[0];
@@ -782,7 +807,9 @@ export const handleAlign = (
   }
   // 更新绑定连线
   const sys_lines = global_done_json.filter((f) => f.type === 'sys-line');
-  useUpdateSysLine(sys_lines, selected_done_json, canvasDom, scale);
+  // 第二次审查 H3：必须传**全量**文档。传选中子集会让"端点绑在未选中图元"的连线被判为
+  // 找不到目标 → bind_anchors.start/end 被置 null（几何不变、绑定静默丢失）。
+  useUpdateSysLine(sys_lines, global_done_json, canvasDom, scale);
   return selected_done_json;
 };
 /**

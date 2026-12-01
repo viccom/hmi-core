@@ -217,8 +217,10 @@ const onItemMove = (e: any, id: string) => {
               ...m,
               binfo: {
                 ...m.binfo,
-                left: init_pos?.left + e.move_length.x,
-                top: init_pos?.top + e.move_length.y
+                // M1：个别 emit 路径可能不带 move_length（吸附补偿 / 旧宿主），
+                // 判空退化到本次 emit 的目标坐标，避免读 undefined 抛错
+                left: init_pos?.left + (e.move_length?.x ?? 0),
+                top: init_pos?.top + (e.move_length?.y ?? 0)
               }
             };
           }

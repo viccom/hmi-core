@@ -130,6 +130,7 @@ import { globalStore } from '@/components/mt-edit/store/global';
 import { computed, reactive, ref, useSlots, getCurrentInstance } from 'vue';
 import DoneTree from '@/components/mt-edit/components/done-tree/index.vue';
 import { cacheStore } from './store/cache';
+import { resetEditorTransientState } from './store/editor-state';
 import ExportJson from '@/components/mt-edit/components/export-json/index.vue';
 import ImportJson from '@/components/mt-edit/components/import-json/index.vue';
 import { objectDeepClone } from './utils';
@@ -244,7 +245,11 @@ const onImportYes = async () => {
   const res = await importJsonRef.value?.onImport();
   if (res) {
     import_visible.value = false;
-    cacheStore.addHistory(globalStore.done_json);
+    // 第二次审查 M10：导入对话框此前直接写 store 再 addHistory——旧选中/剪贴板/绘制意图/
+    // 锁定全部残留，历史栈也没重置（导入变成可撤销的一步，shadow 语义混乱）。
+    // 与 setImportJson 走同一套：重置瞬态状态 + 重置历史栈。
+    resetEditorTransientState();
+    cacheStore.reset(globalStore.done_json);
   } else {
     ElMessage.error('导入失败,请检查数据格式');
   }
@@ -290,14 +295,9 @@ const setImportJson = (exportJson: IExportJson) => {
   globalStore.eventList = eventList as never;
   globalStore.eventFlow = eventFlow as never;
   globalStore.setGlobalStoreDoneJson(importDoneJson);
-  // 审查低危项（globalStore 单例残留）：换文档时把编辑器的瞬态状态一并重置——
-  // 否则同一实例连续打开两个画面会沿用上个画面的绘制意图/拖入模板/选中/锁定，
-  // 拖入新图元用的还是旧模板；复制缓存也要清，免得把上个画面的图元粘到新画面。
-  globalStore.setIntention('none');
-  globalStore.setCreateItemInfo(null);
-  globalStore.setSelectItems([]);
-  globalStore.lock = false;
-  cacheStore.setCopy([]);
+  // 审查低危项（globalStore 单例残留）：换文档时把编辑器的瞬态状态一并重置。
+  // 第二次审查 M10：抽成 resetEditorTransientState，供「导入对话框」共用（那条路径此前完全绕过）。
+  resetEditorTransientState();
   // 批次 A1：导入重置整个历史栈（旧实现直改 history[0]，有历史时会留下不一致快照链）
   cacheStore.reset(importDoneJson);
   return true;
