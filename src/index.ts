@@ -86,4 +86,8 @@ export {
   procEquipmentPackItems,
   pidInstrumentPackItems,
   SYMBOL_PACK_TOTAL,
+  // 图元包的语义分类（批次 F5：142 个图元按设备类别分 10 组，宿主直接注册即得）
+  SYMBOL_PACK_GROUP_DEFS,
+  symbolPackGroupedItems,
 } from './symbol-packs';
+export type { SymbolPackGroup } from './symbol-packs';

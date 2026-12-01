@@ -25,6 +25,8 @@ const RUNTIME_EXPORTS = [
   'AnimationRunner', 'easing', 'findFrame', 'interpolateState',
   // 第三方图元包（批次 F）
   'procEquipmentPackItems', 'pidInstrumentPackItems', 'SYMBOL_PACK_TOTAL',
+  // 图元包语义分类（批次 F5：142 个图元按设备类别分 10 组）
+  'SYMBOL_PACK_GROUP_DEFS', 'symbolPackGroupedItems',
 ].sort()
 
 describe('导出面快照（章程 C3：新增导出必须显式登记）', () => {
