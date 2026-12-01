@@ -303,3 +303,22 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
   转发它的模块——hmi-studio-v2 的 `e2e/batch-f.spec.ts` 曾因此整文件加载失败
   （表现为 "No tests found"，实为 import 抛错）。
   e2e 里需要图元/分组信息时，从 DOM 或从纯数据模块取，不要 import 浏览器库。
+
+### 批次 R5：未注册 tag 的图元不再让整屏崩掉（v0.8.1，2026-12-01）
+
+**现象**（双实现深比对实测）：载入含未注册 tag 的画面时抛未捕获异常
+`Cannot read properties of undefined (reading 'symbol_id')`——**整个画布渲染中断**，
+不是那个图元坏，是整屏白掉。
+
+**根因**：`render-item/index.vue` 用 `item_json.symbol!.symbol_id` 取符号，`!` 是**假的**
+非空断言。未注册 tag 的图元（插件被移除 / 手工构造 / agent-hmi 旧格式）在归一化时按
+「浅展开透传」处理，**没有 symbol 字段** → 取属性即抛 TypeError。
+上游 maotu 0.6.5 同样如此（深比对两侧都报该 PAGEERR）。
+
+**修复**（有意优于上游）：
+- `type === 'svg'` 且**有** symbol → 照旧渲染（路径不变）
+- `type === 'svg'` 且**无** symbol → 渲染可见占位（虚线框 + tag 名 + 提示），不再崩屏
+- 按图元 id 去重的告警（组件重渲染频繁，每帧 warn 会淹没控制台）
+
+**验证**：tests/render-item-orphan.test.ts 4 项（挂载无 error 事件、渲染出可见占位、
+只告警一次、有 symbol 的正常图元不受影响）。全量 246 测试通过，typecheck 0。
