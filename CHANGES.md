@@ -294,3 +294,12 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
 可解析（id 均存在）、分类正确（22 个代表性图元落在语义对应的组）、
 两来源同类合并、单组 ≤25（不再是 112 的平铺组）、注册面与分组表一致。
 全量 242 测试通过，typecheck 0，产物门禁通过。
+
+**已知限制（新发现，2026-12-01）**：本库 ESM 产物**只能在浏览器环境 import**。
+产物内联了 ace（UMD，依赖 `window`），在 Node 里 import 会抛
+`Cannot read properties of undefined (reading 'ace')`。
+- vitest 侧无碍（jsdom 环境有 `window`）；
+- **Playwright e2e 侧要注意**：spec 文件在 Node 里运行，不能 `import` 本库或任何
+  转发它的模块——hmi-studio-v2 的 `e2e/batch-f.spec.ts` 曾因此整文件加载失败
+  （表现为 "No tests found"，实为 import 抛错）。
+  e2e 里需要图元/分组信息时，从 DOM 或从纯数据模块取，不要 import 浏览器库。
