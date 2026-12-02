@@ -34,15 +34,11 @@ const props = defineProps<MtSceneViewerProps>();
 const host = ref<HTMLElement>();
 const loadError = ref('');
 /** 求值落点：vendor SceneManager 的最小面（避免 import vendor JS 类型） */
-type AnyObj = {
-  material?: unknown;
-  visible?: boolean;
-  children?: AnyObj[];
-};
-type AnyMat = { color?: { setHex(n: number): void }; emissive?: { setHex(n: number): void }; emissiveIntensity?: number };
 type MinimalSceneManager = {
   findObjectByBid(bid: string): unknown;
   highlightManager?: { enable(obj: unknown, opts?: Record<string, unknown>): boolean; disable(obj: unknown): boolean };
+  labelManager?: import('../viewer-effects').ViewerSceneManagerLike['labelManager'];
+  animationManager?: import('../viewer-effects').ViewerSceneManagerLike['animationManager'];
 };
 
 let sceneManager: MinimalSceneManager | null = null;
@@ -54,39 +50,13 @@ provideSceneRuntime({
   assetLibrary: { list: () => [], byId: () => undefined },
 });
 
-function materialsOf(obj: AnyObj): AnyMat[] {
-  const out: AnyMat[] = [];
-  const push = (m: unknown) => { if (m) out.push(m as AnyMat) };
-  const mat = obj?.material;
-  if (Array.isArray(mat)) mat.forEach(push);
-  else push(mat);
-  if (Array.isArray(obj?.children)) for (const k of obj.children) out.push(...materialsOf(k));
-  return out;
-}
+import { applyBindingEffect } from '../viewer-effects';
 
-/** 把一条效果决策落到场景对象（B1 的 BindingEffect 渲染端） */
+const createdLabels = new Set<string>();
+
+/** 把一条效果决策落到场景对象（B1 的 BindingEffect 渲染端；实现见 viewer-effects.ts） */
 function applyEffect(bid: string, effect: ReturnType<typeof evalBinding>): boolean {
-  if (!sceneManager || effect.kind === 'none') return false;
-  const obj = sceneManager.findObjectByBid(bid) as AnyObj | null;
-  if (!obj) return false;
-  switch (effect.kind) {
-    case 'color':
-      for (const m of materialsOf(obj)) m.color?.setHex(effect.hex);
-      return true;
-    case 'emissive':
-      for (const m of materialsOf(obj)) {
-        m.emissive?.setHex(effect.hex);
-        if (typeof m.emissiveIntensity === 'number') m.emissiveIntensity = effect.intensity;
-      }
-      return true;
-    case 'visible':
-      obj.visible = effect.visible;
-      return true;
-    case 'animationSpeed':
-      return true; // vendor AnimationManager 面在 B3 接入
-    default:
-      return false;
-  }
+  return applyBindingEffect(sceneManager, bid, effect, createdLabels);
 }
 
 /**

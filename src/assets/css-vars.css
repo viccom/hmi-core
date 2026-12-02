@@ -97,13 +97,13 @@
   --el-mask-color: rgba(0, 0, 0, 0.8);
   --el-mask-color-extra-light: rgba(0, 0, 0, 0.3);
 }
-#mt-edit.dark .el-button {
+#mt-edit.dark:not([data-hmi-theme="host"]) .el-button {
   --el-button-disabled-text-color: rgba(255, 255, 255, 0.5);
 }
-#mt-edit.dark .el-card {
+#mt-edit.dark:not([data-hmi-theme="host"]) .el-card {
   --el-card-bg-color: var(--el-bg-color-overlay);
 }
-#mt-edit.dark .el-empty {
+#mt-edit.dark:not([data-hmi-theme="host"]) .el-empty {
   --el-empty-fill-color-0: var(--el-color-black);
   --el-empty-fill-color-1: #4b4b52;
   --el-empty-fill-color-2: #36383d;

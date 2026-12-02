@@ -4,12 +4,15 @@ type MtSceneViewerProps = {
     sceneId: string;
     storeAdapter: SceneStoreAdapter;
 };
+/** 求值落点：vendor SceneManager 的最小面（避免 import vendor JS 类型） */
 type MinimalSceneManager = {
     findObjectByBid(bid: string): unknown;
     highlightManager?: {
         enable(obj: unknown, opts?: Record<string, unknown>): boolean;
         disable(obj: unknown): boolean;
     };
+    labelManager?: import('../viewer-effects').ViewerSceneManagerLike['labelManager'];
+    animationManager?: import('../viewer-effects').ViewerSceneManagerLike['animationManager'];
 };
 /**
  * 宿主喂数据入口（与 2D `setDevicePointByID` 同构）：SSE onPoint 调它。

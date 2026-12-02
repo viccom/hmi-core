@@ -17,13 +17,17 @@ vendor 范围（相对上游）：
 
 | # | 文件 | 改动 | 原因 |
 |---|---|---|---|
-| PATCH-01 | `editor/components/Viewport.vue` | `dbManager = window.__hmi3d?.createDbManager?.() ?? new DBManager(...)` | 存储后端注入点：默认用上游 DBManager（打 Meteor 自带后端），hmi-studio 注入 rs-iot `scenes` 适配器（`../../adapter/store-adapter.ts`）。**唯一**需要改上游逻辑的地方 |
+| PATCH-01 | `editor/components/Viewport.vue` | 存储后端 = 注入的 `SceneStoreAdapter` 经内核 `src/scene3d/doc-merge.ts` 的 `createUpstreamDbManager(adapter, { getSemantic, getSceneId })` 包成上游 `DBManager` 形状（`init/saveObject/deleteObject/getAllObjects` 为显式桩）；不再 import 上游 `DBManager` | 存储后端注入点：上游默认打 Meteor 自带后端。**桥是内核逻辑（非 vendor 目录，可单测）**：vendor 的 saveScene 载荷不带语义层（bindings/events/initialView），桥在保存时经 `getSemantic`（`SceneRuntime.getDoc`）读编辑器文档（审查 H1，2026-12-02）。`getSceneData/saveScene` 形状不变 |
 | PATCH-02 | `editor/components/Viewport.vue` | `route.params.sceneId \|\| route.params.id` | 上游路由用 `:sceneId`，hmi-studio 统一用 `:id` |
-| PATCH-03 | `editor/components/Toolbar.vue` | 自动保存间隔从 `window.__hmi3d?.autoSaveMs` 读，`0` = 关闭 | 上游硬编码 10s 无条件保存，与 rs-iot `if_version` 乐观锁冲突（多标签静默互相覆盖，实测过）。P2 改为「脏标记 + 409 即停」 |
+| PATCH-03 | `editor/components/Toolbar.vue` | 自动保存间隔从 `useSceneRuntime().autoSaveMs` 读（缺省 10000，`0` = 关闭）；`save()` 的 catch 命中 `error.status === 409` 时清掉自动保存定时器 | 上游硬编码 10s 无条件保存，在宿主乐观锁下多标签互相覆盖。409 即停（审查 H1）：内核不自动重试——重试 = 用本窗口旧对象覆盖他人修改。「脏才保存」由内核壳 `MtSceneEditor` 的自动保存承担 |
 | PATCH-05 | `editor/components/Viewport.vue` | 新增 `Industrial:<id>` 拖放分支：调 `window.__hmi3d.buildIndustrialPart` 生成**独立 Mesh 数组**（不包 Group——上游按对象序列化，Group 会吞掉子件 bid/几何），用 `CompositeCommand` 统一撤销 | 工业图元库（P3）：一台设备 = 多个基础几何子件，每个子件独立 bid 可单独绑定点位 |
 | PATCH-06 | `editor/components/LibraryPanel.vue` | 物料库顶部加「工业设备」分组（数据源 `adapter/industrial-parts`，站点可增删） | 让工业图元可拖放；同时把"未启用的模型/3D Tiles/泼溅"区留在下方不干扰 |
 | PATCH-07 | `core/SceneManager.js` | `scene.background`/网格线色从页面 CSS 变量读（`--hmi-workspace-bg`/`--hmi-grid-minor`，回退原色），新增 `readThemeColor`/`setViewportTheme` 方法 | C3 视口主题化：深浅主题自动跟随（宿主在 `html.dark` 切换时调 `setViewportTheme()`）；语义色（轴/选中/状态灯）不参与 |
 | PATCH-04 | `core/PersistenceManager.js` | **撤销**曾经的 `stripBindings` 开关，恢复完整保存 `nodeGraph`/`nodeBindings` | 该开关源于对「多 GLTF 实例骨骼重挂缺陷」的误判（真因是 scale 设错）；且 3D 文档已迁到 1 MiB 的 `scenes` 族，放得下（实测 217 KiB / 43 对象）。保留会导致**保存一次丢 nodeGraph**（展厅 292 条，实测 nodeGraph 292→0） |
+
+> 登记状态（2026-12-02 审查 M3）：PATCH-01/03 已改为内核（B2/H1）实际形态；PATCH-02/05/06 仍是
+> hmi-studio 时代的 `window.__hmi3d`/vue-router 形态——B2 已统一改为 `SceneRuntimeContext` 注入
+> （`useSceneRuntime()`），三行待按实际代码重写。
 
 ## 本地替换（非上游文件，替代其同名模块）
 
@@ -45,11 +49,11 @@ vendor 范围（相对上游）：
 ## 升级流程（P0 出口演练，方案 §13.4 T3）
 
 1. 取上游新 commit，比对本清单 3 处 PATCH 的上下文是否仍在
-2. 重新拷贝 core/ 与新子集 editor/（覆盖），重放 **PATCH-01~03、PATCH-05、PATCH-06**
+2. 重新拷贝 core/ 与新子集 editor/（覆盖），重放 **PATCH-01~03、PATCH-05~07**
    与**全部本地替换**（utils/message、config、services/sceneService、services/assetService、
-   stubs/spark、assets/theme-bridge.css）；PATCH-04 是「撤销上游开关」的动作，
+   spark 桩、assets/*.css）；PATCH-04 是「撤销上游开关」的动作，
    升级时确认上游未重新引入该开关即可
-3. `pnpm typecheck` + core 单测 + 两个 DEMO 场景回归（加载/编辑/保存/刷新一致）
+3. `npm run typecheck` + `npm test`（含 `tests/scene3d-doc-merge.test.ts`）+ 消费仓 3D e2e（加载/编辑/保存/刷新一致）
 4. 通过则更新本文件的 commit 号；不通过则停在旧 commit（vendor 是锁定的，不追 HEAD）
 
 ## 不带的已知缺陷（记录以便将来需要时取用）

@@ -92,6 +92,8 @@ check "package.json exports 声明了 dist/style.css" \
   node -e "process.exit(require('./package.json').exports['./dist/style.css'] ? 0 : 1)"
 check "package.json exports 根入口指向 dist/index.d.ts" \
   node -e "process.exit(require('./package.json').exports['.'].types === './dist/index.d.ts' ? 0 : 1)"
+check "产物外置依赖 ⊆ package.json 声明面（审查 A4）" \
+  node scripts/check-externals.mjs
 
 if [ -f "$ES" ]; then
   # ES 产物：框架运行时必须是外置 import，而不是被打进来

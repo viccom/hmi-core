@@ -10,6 +10,7 @@
  */
 import { inject, provide, getCurrentInstance } from 'vue'
 import type { InjectionKey } from 'vue'
+import type { SceneDoc, SceneView } from './scene-doc'
 import type { SceneStoreAdapter } from './store-adapter'
 import type { SceneAssetLibrary } from './asset-library'
 import { emptyAssetLibrary } from './asset-library'
@@ -23,8 +24,13 @@ export interface SceneRuntime {
   assetLibrary: SceneAssetLibrary
   /** 自动保存间隔毫秒（PATCH-03；0 = 关闭——与 rs-iot 乐观锁的实测冲突见 PATCHES.md） */
   autoSaveMs?: number
-  /** 保存初始视角的唯一写路径（替代 sceneService 的 window.__hmi3d.saveInitialView 委派） */
-  saveInitialView?: (view: { position?: [number, number, number]; target?: [number, number, number] }) => Promise<unknown>
+  /**
+   * 编辑器当前文档——语义层（bindings/events/meta/initialView）的唯一真相。
+   * 存储桥在**保存时**读取它（vendor 的 saveScene 载荷不带语义层）；返回 null = 尚未加载，桥退回加载时文档。
+   */
+  getDoc?: () => SceneDoc | null
+  /** 保存初始视角的唯一写路径（替代 sceneService 的 window.__hmi3d.saveInitialView 委派）：写 doc 并落库，返回已保存视角 */
+  saveInitialView?: (view: SceneView) => Promise<SceneView>
 }
 
 export const SCENE_RUNTIME_KEY: InjectionKey<SceneRuntime> = Symbol('hmi-core-scene-runtime')

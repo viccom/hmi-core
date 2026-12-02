@@ -1,6 +1,6 @@
 /* Shared by every right sidebar category, including nested property editors.
    Keep native range semantics so keyboard, min/max and input events stay intact. */
-/* C2（里程碑 C）：控制色从硬编码接 --hmi-*/--el-* token（原 #0066cc/#444/#8bbcf0） */
+/* C2（里程碑 C）：控制色从硬编码接 --hmi-*、--el-* token（原 #0066cc/#444/#8bbcf0） */
 .right-panel {
   --control-accent: var(--hmi-accent, #409eff);
   --control-accent-hover: color-mix(in srgb, var(--hmi-accent, #409eff) 80%, #fff);

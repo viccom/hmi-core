@@ -181,6 +181,12 @@ const save = async (isAutoSave = false) => {
     }
   } catch (error) {
     console.error(isAutoSave ? '自动保存失败:' : '场景保存失败:', error);
+    // [PATCH-03] 乐观锁冲突（内核存储桥抛 status=409）：停掉自动保存——内核不自动重试
+    //（重试 = 用本窗口的旧对象覆盖他人修改），用户需刷新后处置；否则每个周期都撞一次。
+    if (error?.status === 409) {
+      clearInterval(autoSaveTimer);
+      autoSaveTimer = null;
+    }
     if (error.code === 'SCENE_NOT_FOUND') {
       sceneDeleted.value = true;
       clearInterval(autoSaveTimer);
@@ -203,8 +209,9 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
   transformMode.value = window.editor?.transformManager?.getMode() || 'select';
 
-  // [PATCH-03] 自动保存间隔可外部注入：上游硬编码 10s 无条件保存，与 hmi-studio 的
-  // if_version 乐观锁冲突（多标签会静默互相覆盖）。0 = 关闭；P2 将改为「脏标记 + 409 即停」。
+  // [PATCH-03] 自动保存间隔可外部注入：上游硬编码 10s 无条件保存，在宿主乐观锁下会多标签
+  // 互相覆盖。0 = 关闭；409 即停见 save() 的 catch（审查 H1，2026-12-02）。
+  // 「脏才保存」由宿主壳层（MtSceneEditor）的自动保存承担，本定时器保持上游语义。
   // [B2] PATCH-03 重写：自动保存间隔来自注入上下文（不再读 window.__hmi3d）
   const autoSaveMs = Number(useSceneRuntime().autoSaveMs ?? 10000);
   if (autoSaveMs > 0) {

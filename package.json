@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.10.5",
+  "version": "0.10.6",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -41,6 +41,7 @@
     "purity": "node scripts/core-purity.mjs"
   },
   "dependencies": {
+    "@tweenjs/tween.js": "^25.0.0",
     "ace-builds": "1.32.0",
     "animate.css": "4.1.1",
     "vue3-ace-editor": "2.2.4"

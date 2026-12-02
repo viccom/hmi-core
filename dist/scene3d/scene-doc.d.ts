@@ -18,6 +18,19 @@
  */
 /** 三维向量（米制，同 hmi-studio 契约） */
 export type Vec3 = [number, number, number];
+/**
+ * 视角：vendor `getView/setView` 与文档 `scene.initialView` 的共同形状——数值对象、JSON 可序列化
+ * （不是 three 的 Vector3）。`MtSceneEditor` 的「保存初始视角」写入的就是它。
+ */
+export interface SceneViewPoint {
+    x: number;
+    y: number;
+    z: number;
+}
+export interface SceneView {
+    position: SceneViewPoint;
+    target: SceneViewPoint;
+}
 /** 当前唯一 schema 版本；迁移函数按此常量分派 */
 export declare const SCENE3D_SCHEMA_VERSION = "agent-hmi.scene3d/1";
 /** v1 语义节点（程序化几何渲染）。`kind` 收敛为 string，见文件头行业词说明 */
@@ -92,6 +105,8 @@ export interface SceneDoc {
     $schema: typeof SCENE3D_SCHEMA_VERSION;
     meta: {
         name: string;
+        /** 场景说明（可选；SceneSettingsPanel「场景描述」读写） */
+        description?: string;
         group: string;
         unit_m: number;
         home: {

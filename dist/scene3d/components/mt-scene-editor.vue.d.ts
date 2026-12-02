@@ -11,7 +11,7 @@ type MtSceneEditorProps = {
     /** [B3] 宿主设备树提供者（绑定面板「选点位」用；后端能力注入，内核不做 IO） */
     deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
 };
-/** 手动保存（供宿主顶栏「保存」按钮经 ref 调用；也可由自动保存触发） */
+/** 手动保存（供宿主顶栏「保存」按钮经 ref 调用） */
 declare function save(): Promise<SceneSaveResult>;
 declare const _default: import('vue').DefineComponent<MtSceneEditorProps, {
     save: typeof save;
@@ -20,6 +20,7 @@ declare const _default: import('vue').DefineComponent<MtSceneEditorProps, {
         $schema: typeof import('../scene-doc').SCENE3D_SCHEMA_VERSION;
         meta: {
             name: string;
+            description?: string;
             group: string;
             unit_m: number;
             home: {
@@ -85,10 +86,14 @@ declare const _default: import('vue').DefineComponent<MtSceneEditorProps, {
     };
     /** 脏标记（宿主顶栏「未保存」徽标） */
     isDirty: () => boolean;
+    /** 乐观锁冲突中（自动保存已停；宿主应提示刷新/重载，重新挂载即恢复） */
+    hasConflict: () => boolean;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    conflict: (...args: any[]) => void;
     docChange: (...args: any[]) => void;
     saved: (...args: any[]) => void;
 }, string, import('vue').PublicProps, Readonly<MtSceneEditorProps> & Readonly<{
+    onConflict?: (...args: any[]) => any;
     onDocChange?: (...args: any[]) => any;
     onSaved?: (...args: any[]) => any;
 }>, {

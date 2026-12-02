@@ -43,6 +43,8 @@ describe('isSceneDoc / migrateSceneDoc', () => {
     expect(isSceneDoc({ json: [] })).toBe(false)
     expect(isSceneDoc(null)).toBe(false)
     expect(isSceneDoc({ $schema: SCENE3D_SCHEMA_VERSION })).toBe(false) // 缺 meta
+    expect(isSceneDoc({ $schema: SCENE3D_SCHEMA_VERSION, meta: null })).toBe(false) // 审查 A7：meta: null 必须拒绝
+    expect(isSceneDoc({ $schema: SCENE3D_SCHEMA_VERSION, meta: [] })).toBe(false)
   })
 
   it('migrateSceneDoc：/1 原样通过；未知/非法返回 null', () => {

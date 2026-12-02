@@ -30,8 +30,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 import * as THREE from 'three';
-import { SceneManager, PersistenceManager, DBManager } from '../../core/index.js';
-import { API_BASE_URL } from '../config';
+import { SceneManager, PersistenceManager } from '../../core/index.js';
 import { InputManager } from '../core/InputManager';
 import { TransformManager } from '../core/TransformManager';
 import { HistoryManager } from '../core/HistoryManager';
@@ -40,6 +39,8 @@ import { VisualPreviewManager } from '../core/VisualPreviewManager';
 import { useEditorStore } from '../stores/editorStore';
 import { storeToRefs } from 'pinia';
 import { useSceneRuntime } from '../../../../runtime-context';
+// [PATCH-01 / B2] 存储桥（注入适配器 → 上游 DBManager 形状）是内核逻辑，不放 vendor 目录
+import { createUpstreamDbManager } from '../../../../doc-merge';
 
 const container = ref(null);
 const canvas = ref(null);
@@ -368,15 +369,16 @@ onMounted(async () => {
   visualPreviewManager = new VisualPreviewManager(sceneManager, emitVisualPreviewCount);
   window.addEventListener('clear-visual-previews', clearVisualPreviews);
   historyManager = new HistoryManager();
-  // [PATCH-01] 存储后端注入点：默认用上游 DBManager（打 Meteor 自带后端），
-  // hmi-studio 在模块入口设置 window.__hmi3d.createDbManager 注入适配器，
-  // 把 getSceneData/saveScene 换成 rs-iot 的 scenes 资源族（见 adapter/store-adapter.ts）。
-  // [B2] PATCH-01 重写：存储适配器来自注入上下文（不再读 window.__hmi3d）。
+  // [PATCH-01 / B2] 存储后端注入点：上游默认 new DBManager() 打 Meteor 自带后端；这里换成
+  // 「注入适配器 → 上游 DBManager 形状」的桥（内核 src/scene3d/doc-merge.ts，可单测）。
   // vendor PersistenceManager 需要上游 DBManager 完整面（init/saveObject/deleteObject/
-  // getSceneData/saveScene/apiBaseUrl）；内核契约是文档级 SceneStoreAdapter——
-  // 这里做「上游形状包装」：load/save 桥接适配器，save 时用上游载荷重组文档（同
-  // hmi-studio ScenesDbManager 的合并语义：语义层以编辑器 doc 为准）。
-  const upstreamFromAdapter = makeUpstreamDbManager(sceneRuntime.storeAdapter);
+  // getSceneData/saveScene/apiBaseUrl）：桥提供 load/save 两个真实方法，其余为显式桩
+  // （本编辑器不调用对象级持久化）。语义层（bindings/events/initialView）vendor 载荷不带，
+  // 由桥在保存时经 getSemantic 读编辑器文档（SceneRuntime.getDoc）。
+  const upstreamFromAdapter = createUpstreamDbManager(sceneRuntime.storeAdapter, {
+    getSemantic: () => sceneRuntime.getDoc?.() ?? null,
+    getSceneId: () => sceneRuntime.sceneId || 'default',
+  });
   dbManager = Object.assign(upstreamFromAdapter, {
     init: async () => {},
     saveObject: async () => {},
@@ -430,55 +432,6 @@ onMounted(async () => {
   function makeBid() {
     const rnd = () => Math.random().toString(36).slice(2, 10);
     return `bid_${rnd()}_${rnd()}`;
-  }
-  // [B2] SceneStoreAdapter → 上游 DBManager 形状桥（loadScene/saveScene 用）。
-  // 语义层合并：adapter.load 的 doc 含 bindings/events；saveScene 载荷只有 objects/scene
-  //（上游不认识语义层）——以「加载时的 doc」打底，载荷覆盖 objects/scene，语义层保留。
-  function makeUpstreamDbManager(adapter) {
-    let lastDoc = null;
-    let version = 0;
-    return {
-      apiBaseUrl: '',
-      async getSceneData(sceneId) {
-        const r = await adapter.load(sceneId);
-        if (!r) throw new Error(`场景不存在：${sceneId}`);
-        lastDoc = r.doc;
-        version = r.version;
-        const scene = r.doc.scene ?? {};
-        const metadata = { name: r.doc.meta?.name, group: r.doc.meta?.group };
-        for (const k of ['cameraFar','environmentUrl','lightingConfig','gisConfig','nodeGraph','deletedSourceNodes','initialView','thumbnail']) {
-          if (k in scene) metadata[k] = scene[k];
-        }
-        return { objects: r.doc.objects ?? [], metadata };
-      },
-      async saveScene(payload) {
-        const id = String(payload.id ?? sceneRuntime.sceneId ?? 'default');
-        const base = lastDoc;
-        const next = {
-          ...(base ?? {}),
-          $schema: base?.$schema ?? 'agent-hmi.scene3d/1',
-          meta: base?.meta ?? { name: String(payload.name ?? id), group: '', unit_m: 1, home: { pos: [15,11,17], target: [-2,1,-1] } },
-          objects: payload.objects ?? [],
-          scene: { ...(base?.scene ?? {}), cameraFar: payload.cameraFar, environmentUrl: payload.environmentUrl, lightingConfig: payload.lightingConfig, gisConfig: payload.gisConfig, nodeGraph: payload.nodeGraph, deletedSourceNodes: payload.deletedSourceNodes },
-          bindings: base?.bindings ?? [],
-          events: base?.events ?? [],
-        };
-        for (const k of ['cameraFar','environmentUrl','lightingConfig','gisConfig','nodeGraph','deletedSourceNodes']) {
-          if (next.scene?.[k] === undefined) delete next.scene[k];
-        }
-        const r = await adapter.save(id, next, version);
-        if (!r.ok) {
-          const err = new Error(r.reason === 'conflict'
-            ? `场景已被其他窗口修改（服务端当前版本 ${r.currentVersion}）`
-            : (r.message ?? '保存失败'));
-          err.status = r.reason === 'conflict' ? 409 : 500;
-          err.body = { current_version: r.reason === 'conflict' ? r.currentVersion : 0 };
-          throw err;
-        }
-        version = r.version;
-        return { success: true, version: r.version };
-      },
-    };
   }
   persistenceManager = new PersistenceManager(sceneManager, editorStore, dbManager);
 

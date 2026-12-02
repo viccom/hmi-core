@@ -536,3 +536,50 @@ R-6 非宿主裸场景 fallback 无自动化。
   浅色无深色残留。断言校准：aside 透明为设计（底色由根透出）；2D el-footer 在 1600×900
   视口下被 el-container 折叠为 0（布局事实，V4 改用 header 45 基准）。
 - 全量 e2e **51/51**（2D 34 + 3D 11 + 视觉 6）。
+
+### 批次 R17：审查 H1——3D 语义层保存丢失（v0.10.6，2026-12-02）
+
+- **现象**（v2 真实页面复现，v0.10.5）：绑定面板新增绑定 → 💾 → 版本号 +1 但库中 `bindings=[]`；
+  「保存视角」提示「初始视角已保存」但 `scene.initialView` 不变；刷新即丢。
+- **根因**：vendor `saveScene` 载荷不带语义层；存储桥（Viewport 闭包内）只认**加载时**的文档；
+  `MtSceneEditor` 被面板改写的 `doc` 没有任何通道进入保存。hmi-studio 的
+  `ScenesDbManager.setSemantic`（及其 3 条回归单测）内核化时未移植，而注释声称已合并。
+- R17-1 | `src/scene3d/doc-merge.ts`（新；派生自 hmi-studio `adapter/store-adapter.ts` 的
+  `ScenesDbManager`，MIT）：`docToUpstream` / `mergeSceneDoc`（三路装配：objects + scene 的 6 个
+  vendor 键 ← 上游载荷；bindings/events/meta/initialView/thumbnail ← **编辑器文档**；其余 ←
+  加载时文档）/ `createUpstreamDbManager`（乐观锁版本、冲突闩锁）/ `SceneConflictError`。纯逻辑，
+  无 three、无 vendor 依赖。
+- R17-2 | `SceneRuntime.getDoc`（新）：壳组件 `doc` 为语义层唯一真相，桥在**保存时**读取（vendor
+  工具栏 💾 与壳层自动保存走同一份，不再互相覆盖）。`SceneRuntime.saveInitialView` 类型改
+  `SceneView`（`{position:{x,y,z}, target:{x,y,z}}`，vendor `getView` 的真实形状；原 tuple 类型
+  与实现不符）。
+- R17-3 | `MtSceneEditor`：`persist()` 为唯一保存入口；冲突 → 契约的
+  `{ok:false, reason:'conflict', currentVersion}`（此前被压成 `'invalid'`）+ 停自动保存 + 新事件
+  `conflict` + 一次性提示；`saveInitialView(view)` 真正写 `scene.initialView` 并返回视角（此前桥
+  丢弃 view、返回布尔值，被 SceneSettingsPanel 当成视角写回 store）；expose `hasConflict()`。
+- R17-4 | vendor：PATCH-01（Viewport 改用 `doc-merge` 桥，删 49 行内联实现与 2 个死 import）、
+  PATCH-03（Toolbar 命中 409 即停自动保存）；`PATCHES.md` 两行改为内核实际形态 + 重放清单补
+  PATCH-07（原清单漏登，照单升级会丢视口主题化）。
+- **验证**：`tests/scene3d-doc-merge.test.ts` 16 条——修复前 6 红（主回归 `expected [] to deeply
+  equal ['b1']`，即「库中 bindings=[]」）；typecheck 两遍 0 / 单测 390 / gate（§2 dist 新鲜度在
+  提交前按设计红，其余全绿，2D 主产物零变化）/ A–F 8/8。消费侧 v2 `e2e/scene3d-roundtrip.spec.ts`
+  4 条（绑定/事件/初始视角/冲突往返，断言库里文档）：旧产物 4 红 → 本地覆盖新产物 4 绿；既有
+  3D 11 + 视觉 6 仍绿。见 v2 仓。
+- **未改（审查报告在册）**：vendor Toolbar 自动保存仍无脏检查（L3）；`save()` 成功时 `version`
+  仍为 -1；面板改 `meta.name` 不落盘（L9）；`sceneService` 的缩略图报错文案仍含后端名（M3）。
+
+### 批次 R18：审查 A 类 BUG 修复（v0.10.6，2026-12-02）
+
+| # | 来源 | 改动 |
+|---|---|---|
+| R18-1 | A1 | `src/scene3d/doc-merge.ts` + `scene-doc.ts`：`mergeSceneDoc` 尊重载荷 `name`/`description` 覆盖 `meta`（其余 meta 键保留）；`docToUpstream` 透传 `meta.description`；`SceneDoc['meta']` 补可选 `description?: string` |
+| R18-2 | A2 | `src/scene3d/doc-merge.ts`：`createUpstreamDbManager` 引入规范 JSON 签名脏检查（`cleanSig`），文档与上次加载/保存完全一致时跳过 `adapter.save`，消除上游定时器无改动时反复 PUT 涨版本 |
+| R18-3 | A3 | `scripts/core-purity.mjs`：修补 3 处门禁盲区——`purity-allow` 改在去注释前检查、扫描范围纳入 `.js/.mjs`（vendor 遗留 IO 显式登记 `VENDOR_IO_EXEMPT`）、新增 `window.<x> =` 规则激活 `GLOBALS_WHITELIST`；导出 `scanSource`/`scanTree` 并补 `tests/purity-gate.test.ts`（3 条） |
+| R18-4 | A4 | `package.json` 声明 `@tweenjs/tween.js: ^25.0.0`；新增 `scripts/check-externals.mjs` 并接入 `artifact-gate.sh`，校验「产物外置依赖 ⊆ package.json 声明面」 |
+| R18-5 | A5 | `src/scene3d/components/mt-scene-editor.vue` 显式 import `sidebar-controls.css` 与 `theme-bridge.css` 并补容器钩子类（`right-panel`/`panel-content`/`edit3d-toolbar`）；修复 `sidebar-controls.css:3` 注释内 `*/` 提前闭合的语法告警。**视觉变更（有意）**：3D 编辑器右侧面板与底栏接入 `--hmi-*`/`--el-*` 主题令牌，滑块控制色不再硬编码 |
+| R18-6 | A6 | `src/assets/css-vars.css`：`#mt-edit.dark` 下 `.el-button`/`.el-card`/`.el-empty` 三处深色覆盖补 `:not([data-hmi-theme="host"])`，受控宿主主题下不再越权覆写 |
+| R18-7 | A7 | `src/scene3d/scene-doc.ts`：`isSceneDoc` 拒绝 `meta: null` 与数组 `meta` |
+| R18-8 | A10 | `src/scene3d/viewer-effects.ts`（新）+ `mt-scene-viewer.vue`：抽出 `applyBindingEffect`，`label` 经 `labelManager.createLabel/updateLabel` 落地、`animationSpeed` 经 `animationManager.setAnimationSpeed` 落地，缺管理器时诚实返回 `false`；+6 条单测 |
+
+- **验证**：purity ✅ / typecheck 两遍 0 / 单测 44 文件 404/404 / build 0 告警 / `artifact-gate.sh --no-build` 全绿。
+
