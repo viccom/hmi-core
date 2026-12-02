@@ -16,3 +16,6 @@ export * from './binding-ops'
 export * from './device-tree-types'
 export { default as MtSceneEditor } from './components/mt-scene-editor.vue'
 export { default as MtSceneViewer } from './components/mt-scene-viewer.vue'
+// vendor core 引擎面（宿主运行页装配用：SceneManager/PersistenceManager）。
+// 从内核唯一 vendor 副本导出，消费仓不再复制 vendor。
+export { SceneManager, PersistenceManager, DBManager } from './vendor/meteor3d/core/index.js'

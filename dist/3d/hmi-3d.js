@@ -1,7 +1,7 @@
 var wB = Object.defineProperty;
 var aB = (t, A, B) => A in t ? wB(t, A, { enumerable: !0, configurable: !0, writable: !0, value: B }) : t[A] = B;
 var UA = (t, A, B) => aB(t, typeof A != "symbol" ? A + "" : A, B);
-import { provide as cB, getCurrentInstance as FB, inject as GB, ref as L, markRaw as MA, onMounted as tA, onBeforeUnmount as cA, openBlock as R, createElementBlock as M, withModifiers as QA, createElementVNode as E, normalizeClass as j, createCommentVNode as p, toDisplayString as K, normalizeStyle as vA, computed as W, watch as iA, nextTick as qA, resolveComponent as $, Fragment as X, renderList as z, createBlock as EA, unref as k, withDirectives as Z, vModelCheckbox as v, vModelText as T, vModelSelect as kA, reactive as yA, createTextVNode as gA, onUnmounted as nB, createVNode as u, defineComponent as rA, withCtx as BA, vShow as DA, renderSlot as HB } from "vue";
+import { provide as cB, getCurrentInstance as FB, inject as GB, ref as L, markRaw as MA, onMounted as tA, onBeforeUnmount as cA, openBlock as R, createElementBlock as M, withModifiers as QA, createElementVNode as E, normalizeClass as j, createCommentVNode as p, toDisplayString as K, normalizeStyle as zA, computed as W, watch as iA, nextTick as qA, resolveComponent as $, Fragment as X, renderList as v, createBlock as EA, unref as k, withDirectives as u, vModelCheckbox as z, vModelText as T, vModelSelect as kA, reactive as yA, createTextVNode as gA, onUnmounted as nB, createVNode as Z, defineComponent as rA, withCtx as BA, vShow as DA, renderSlot as HB } from "vue";
 import * as e from "three";
 import { LoadingManager as lB } from "three";
 import { RGBELoader as UB } from "three/examples/jsm/loaders/RGBELoader.js";
@@ -23,7 +23,7 @@ import { TilesRenderer as pB } from "3d-tiles-renderer";
 import { mergeGeometries as mB } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TransformControls as VB } from "three/examples/jsm/controls/TransformControls.js";
 import { ElMessage as sA } from "element-plus";
-import { defineStore as ZB, storeToRefs as lA } from "pinia";
+import { defineStore as uB, storeToRefs as lA } from "pinia";
 const xA = "agent-hmi.scene3d/1";
 function PB(t) {
   return !!t && typeof t == "object" && t.$schema === xA && typeof t.meta == "object";
@@ -52,7 +52,7 @@ function xo(t) {
     events: []
   };
 }
-function uB(t) {
+function ZB(t) {
   const A = t.split(".");
   return A[0].startsWith("__") || A.slice(1).some((B) => B.startsWith("__"));
 }
@@ -62,7 +62,7 @@ function Ko(t) {
   for (const g of t.nodes ?? [])
     (B = g.points) != null && B.value && A.add(g.points.value), (Q = g.points) != null && Q.status && A.add(g.points.status);
   for (const g of t.bindings ?? [])
-    g != null && g.field && g.field.includes(".") && !uB(g.field) && A.add(g.field);
+    g != null && g.field && g.field.includes(".") && !ZB(g.field) && A.add(g.field);
   for (const g of t.links ?? []) g.flow && A.add(g.flow);
   return [...A].sort();
 }
@@ -137,7 +137,7 @@ function OB(t, A) {
   return (t.bindings ?? []).filter((B) => (B == null ? void 0 : B.field) === A);
 }
 const TB = (t) => Math.max(0.1, Math.min(3, t));
-function zB(t, A) {
+function vB(t, A) {
   const B = t.config ?? {};
   switch (t.kind) {
     case "color": {
@@ -169,8 +169,8 @@ function zB(t, A) {
       return { kind: "none" };
   }
 }
-function vB(t, A, B) {
-  return OB(t, A).map((Q) => ({ binding: Q, effect: zB(Q, B) }));
+function zB(t, A, B) {
+  return OB(t, A).map((Q) => ({ binding: Q, effect: vB(Q, B) }));
 }
 function qB(t) {
   const A = [3066993, 16726862, 16765503], B = Math.max(0, Math.min(A.length - 1, Math.round(Number.isFinite(t) ? t : 0)));
@@ -189,7 +189,7 @@ function Vo(t, A) {
   });
   return Q ? Q.do : null;
 }
-function Zo(t, A = XB()) {
+function uo(t, A = XB()) {
   switch (t.type) {
     case "navigate": {
       const { slug: B, dev: Q } = A(t.slug);
@@ -741,7 +741,7 @@ class eQ {
     } else
       c = new e.Vector3(0, 0, 0);
     s.position.copy(c), (o.x || o.y) && (i.style.transform = `translate(${o.x}px, ${o.y}px)`), this.scene.add(s);
-    const G = new ZA(s, i, this, c.clone());
+    const G = new uA(s, i, this, c.clone());
     return G.id = B, this.labels.set(B, G), B;
   }
   /**
@@ -763,7 +763,7 @@ class eQ {
    */
   removeLabel(A) {
     let B = A, Q = A;
-    A instanceof ZA ? Q = A.id : B = this.labels.get(Q), B && (this.scene.remove(B._object), B._element.remove(), this.labels.delete(Q));
+    A instanceof uA ? Q = A.id : B = this.labels.get(Q), B && (this.scene.remove(B._object), B._element.remove(), this.labels.delete(Q));
   }
   /**
    * 清除所有标签
@@ -801,7 +801,7 @@ class eQ {
     this.clearLabels(), this.cssRenderer.domElement.remove();
   }
 }
-class ZA {
+class uA {
   constructor(A, B, Q, g) {
     this._object = A, this._element = B, this._manager = Q, this._position = g, this._visible = !0;
   }
@@ -2059,7 +2059,7 @@ class UQ {
       (!g.length || g.at(-1).distanceToSquared(F) > 1e-12) && g.push(F);
     }
     if (g.length < 2) return null;
-    const I = g.every((n) => Math.abs(n.y - g[0].y) < 1e-4), C = I ? hQ(g, Q) : uA(g, Q), o = I ? dQ(g, Q) : uA(g, Q * 0.7), i = new e.MeshBasicMaterial({
+    const I = g.every((n) => Math.abs(n.y - g[0].y) < 1e-4), C = I ? hQ(g, Q) : ZA(g, Q), o = I ? dQ(g, Q) : ZA(g, Q * 0.7), i = new e.MeshBasicMaterial({
       color: 2380141,
       side: e.DoubleSide,
       transparent: !0,
@@ -2150,7 +2150,7 @@ function dQ(t, A) {
   const c = new e.BufferGeometry();
   return c.setAttribute("position", new e.Float32BufferAttribute(C, 3)), c.setAttribute("uv", new e.Float32BufferAttribute(o, 2)), c.setIndex(i), c;
 }
-function uA(t, A) {
+function ZA(t, A) {
   const Q = t.slice(1).map((c, G) => c.clone().sub(t[G]).normalize()).map((c) => Math.hypot(c.x, c.z) > 1e-8 ? new e.Vector3(-c.z, 0, c.x).normalize() : null);
   let g = Q.find(Boolean) || new e.Vector3(1, 0, 0);
   for (let c = 0; c < Q.length; c++)
@@ -4352,7 +4352,7 @@ function VQ(t) {
     A > -1 && oA.listeners.splice(A, 1);
   };
 }
-const ZQ = {
+const uQ = {
   success(t, A = 3e3) {
     return hA(t, "success", A);
   },
@@ -4402,7 +4402,7 @@ function PQ(t, A, B = {}) {
         for (let y = S; y <= J; y += 1)
           c.add(`${N},${b},${y}`);
   });
-  const { geometry: G, colliderPartCount: w } = uQ(
+  const { geometry: G, colliderPartCount: w } = ZQ(
     c,
     A,
     i,
@@ -4415,7 +4415,7 @@ function PQ(t, A, B = {}) {
 function wA(t, A, B, Q) {
   return Math.min(Q - 1, Math.max(0, Math.floor((t - A) / B)));
 }
-function uQ(t, A, B, Q) {
+function ZQ(t, A, B, Q) {
   const g = [];
   for (let C = 0; C < Q.y; C += 1)
     for (let o = 0; o < Q.z; o += 1) {
@@ -5117,7 +5117,7 @@ const HA = class HA {
     if (this.disposed || (A = this.sceneManager) != null && A.disposed)
       throw new Error("Cannot create SparkRenderer after disposal");
     if (!this.sceneManager._sparkRenderer) {
-      const { SparkRenderer: Q } = await Promise.resolve().then(() => zA);
+      const { SparkRenderer: Q } = await Promise.resolve().then(() => vA);
       if (this.disposed || (B = this.sceneManager) != null && B.disposed)
         throw new Error("Cannot create SparkRenderer after disposal");
       const g = new Q({
@@ -5137,7 +5137,7 @@ const HA = class HA {
     let B = null;
     try {
       await this.ensureSparkRenderer();
-      const { SplatMesh: C } = await Promise.resolve().then(() => zA);
+      const { SplatMesh: C } = await Promise.resolve().then(() => vA);
       if (this.disposed || (Q = this.sceneManager) != null && Q.disposed)
         throw new Error("Gaussian splat load cancelled");
       if (B = new C({
@@ -5349,7 +5349,7 @@ const HA = class HA {
     }), o && !n.complete && typeof window < "u") {
       const N = i.length + s.length;
       setTimeout(() => {
-        ZQ.warning(
+        uQ.warning(
           `场景有 ${N} 项内容加载失败，自动保存已禁用。请刷新重试或检查资源地址。`,
           7e3
         );
@@ -5420,6 +5420,146 @@ const HA = class HA {
 // 默认 Draco 解码器路径（可通过 setDracoPath 修改）
 UA(HA, "dracoPath", "/draco/");
 let NA = HA;
+class Zo {
+  constructor(A = {}) {
+    this.apiBaseUrl = A.apiBaseUrl || "http://localhost:3001/api";
+  }
+  /**
+   * 初始化数据库连接
+   * 对于 API 模式，这里只是一个占位符
+   * @returns {Promise<void>}
+   */
+  async init() {
+    return console.log("DBManager 初始化完成（使用后端 API）"), Promise.resolve();
+  }
+  /**
+   * 保存或更新对象
+   * @param {Object} objectData - 要保存的对象数据
+   * @returns {Promise<any>}
+   */
+  async saveObject(A) {
+    return console.log("单个对象保存已弃用，请使用 saveScene 批量保存"), Promise.resolve();
+  }
+  /**
+   * 根据 ID 获取对象
+   * @param {string} id - 对象 ID
+   * @returns {Promise<Object>} 对象数据
+   */
+  async getObject(A) {
+    return console.warn("单个对象获取未实现"), Promise.resolve(null);
+  }
+  /**
+   * 获取所有对象
+   * @param {string} sceneId - 场景 ID
+   * @returns {Promise<Array>} 对象数据数组
+   */
+  async getAllObjects(A = "default") {
+    try {
+      const Q = await (await fetch(`${this.apiBaseUrl}/scene/load?sceneId=${A}`)).json();
+      return Q.success ? Q.objects || [] : (console.error("加载场景失败:", Q.message), []);
+    } catch (B) {
+      return console.error("获取所有对象失败:", B), [];
+    }
+  }
+  /**
+   * 删除对象
+   * @param {string} id - 要删除的对象 ID
+   * @returns {Promise<void>}
+   */
+  async deleteObject(A) {
+    return console.warn("单个对象删除未实现"), Promise.resolve();
+  }
+  /**
+   * 清空所有对象
+   * @param {string} sceneId - 场景 ID
+   * @returns {Promise<void>}
+   */
+  async clearAllObjects(A = "default") {
+    try {
+      const Q = await (await fetch(`${this.apiBaseUrl}/scene/clear?sceneId=${A}`, {
+        method: "DELETE"
+      })).json();
+      Q.success || console.error("清空场景失败:", Q.message);
+    } catch (B) {
+      console.error("清空所有对象失败:", B);
+    }
+  }
+  /**
+   * 保存场景（批量保存所有对象）
+   * @param {Object} sceneData - 场景数据，包含 objects 数组和 environmentUrl
+   * @returns {Promise<any>}
+   */
+  async saveScene(A) {
+    try {
+      const B = await fetch(`${this.apiBaseUrl}/scene/save`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          objects: A.objects || [],
+          metadata: {
+            sceneId: A.id || "default",
+            name: A.name,
+            description: A.description,
+            cameraFar: A.cameraFar,
+            lastModified: A.lastModified || Date.now(),
+            objectCount: A.objectCount || 0,
+            environmentUrl: A.environmentUrl || null,
+            // 保存环境贴图 URL
+            lightingConfig: A.lightingConfig,
+            gisConfig: A.gisConfig || null,
+            nodeGraph: A.nodeGraph || [],
+            deletedSourceNodes: A.deletedSourceNodes || []
+          }
+        })
+      }), Q = await B.json();
+      if (Q.success)
+        return console.log("场景保存成功:", Q.message), Q;
+      {
+        console.error("保存场景失败:", Q.message);
+        const g = new Error(Q.message);
+        throw g.code = Q.code, g.status = B.status, g;
+      }
+    } catch (B) {
+      throw console.error("保存场景失败:", B), B;
+    }
+  }
+  /**
+   * 获取场景数据（包含对象和元数据）
+   * @param {string} sceneId - 场景 ID
+   * @returns {Promise<Object>} 场景数据 { objects: [], metadata: {} }
+   */
+  async getSceneData(A = "default") {
+    try {
+      const B = await fetch(`${this.apiBaseUrl}/scene/load?sceneId=${A}`);
+      if (!B.ok)
+        throw new Error(`加载场景失败: HTTP ${B.status}`);
+      const Q = await B.json();
+      if (!Q.success)
+        throw new Error(Q.message || "加载场景失败");
+      return {
+        objects: Q.objects || [],
+        metadata: Q.metadata || {}
+      };
+    } catch (B) {
+      throw console.error("获取场景数据失败:", B), B;
+    }
+  }
+  /**
+   * 获取场景元数据
+   * @param {string} id - 场景 ID
+   * @returns {Promise<Object>} 场景数据
+   */
+  async getScene(A = "default") {
+    try {
+      const Q = await (await fetch(`${this.apiBaseUrl}/scene/load?sceneId=${A}`)).json();
+      return Q.success ? Q.metadata : (console.error("获取场景元数据失败:", Q.message), null);
+    } catch (B) {
+      return console.error("获取场景元数据失败:", B), null;
+    }
+  }
+}
 class XQ {
   constructor(A, B, Q) {
     this.sceneManager = A, this.editorStore = B, this.transformManager = Q, this.mouse = new e.Vector2(), this.clickMoveThreshold = 4, this.pointerDown = null, this.suppressNextClick = !1, this.suppressClickTimer = null, this.canvas = A.renderer.domElement, this.onPointerDown = this.onPointerDown.bind(this), this.onPointerMove = this.onPointerMove.bind(this), this.onPointerUp = this.onPointerUp.bind(this), this.onClickCapture = this.onClickCapture.bind(this), this.onSceneClick = this.onSceneClick.bind(this), this.canvas.addEventListener("pointerdown", this.onPointerDown), this.canvas.addEventListener("click", this.onClickCapture, !0), window.addEventListener("pointermove", this.onPointerMove), window.addEventListener("pointerup", this.onPointerUp), this.sceneManager.on("scene-click", this.onSceneClick);
@@ -5758,7 +5898,7 @@ class TQ {
     A.execute(), this.undoStack.push(A);
   }
 }
-class zQ {
+class vQ {
   constructor(A, B = null) {
     this.sceneManager = A, this.items = [], this.onChange = B;
   }
@@ -5783,7 +5923,7 @@ class zQ {
     (A = this.onChange) == null || A.call(this, this.count);
   }
 }
-const eA = ZB("editor", () => {
+const eA = uB("editor", () => {
   const t = L(null), A = L([]), B = L(!1), Q = L({
     name: "未命名场景",
     description: "",
@@ -5842,7 +5982,7 @@ const eA = ZB("editor", () => {
   for (const [Q, g] of A)
     B[Q] = g;
   return B;
-}, vQ = {
+}, zQ = {
   key: 0,
   class: "scene-loading-overlay"
 }, qQ = {
@@ -6046,7 +6186,7 @@ const eA = ZB("editor", () => {
       }
     };
     return tA(async () => {
-      Q.resetPartialSavePermission(), i = new LQ(B.value), n = new zQ(i, r), window.addEventListener("clear-visual-previews", f), G = new TQ(), l = I.storeAdapter, w = new NA(i, Q, l);
+      Q.resetPartialSavePermission(), i = new LQ(B.value), n = new vQ(i, r), window.addEventListener("clear-visual-previews", f), G = new TQ(), l = I.storeAdapter, w = new NA(i, Q, l);
       const y = I.sceneId || "default";
       let Y = null;
       try {
@@ -6112,7 +6252,7 @@ const eA = ZB("editor", () => {
         ref_key: "canvas",
         ref: B
       }, null, 512),
-      C.value.visible ? (R(), M("div", vQ, [
+      C.value.visible ? (R(), M("div", zQ, [
         E("div", {
           class: j(["scene-loading-card", `is-${C.value.status}`])
         }, [
@@ -6121,7 +6261,7 @@ const eA = ZB("editor", () => {
           E("div", jQ, [
             E("div", {
               class: j(["loading-progress-bar", { "has-error": C.value.status === "degraded" || C.value.status === "error" }]),
-              style: vA({ width: `${C.value.percent}%` })
+              style: zA({ width: `${C.value.percent}%` })
             }, null, 6)
           ]),
           E("div", _Q, [
@@ -6213,7 +6353,7 @@ const eA = ZB("editor", () => {
           ref_key: "treeItem",
           ref: I,
           class: j(["tree-item", { selected: c.value }]),
-          style: vA({ paddingLeft: t.level * 16 + 8 + "px" }),
+          style: zA({ paddingLeft: t.level * 16 + 8 + "px" }),
           draggable: "true",
           onClick: QA(l, ["stop"]),
           onDragstart: QA(n, ["stop"]),
@@ -6235,7 +6375,7 @@ const eA = ZB("editor", () => {
             title: "删除"
           }, " × ")
         ], 38),
-        g.value && o.value ? (R(!0), M(X, { key: 0 }, z(C.value, (H) => (R(), EA(d, {
+        g.value && o.value ? (R(!0), M(X, { key: 0 }, v(C.value, (H) => (R(), EA(d, {
           key: H.userData.bid,
           node: H,
           level: t.level + 1,
@@ -6276,7 +6416,7 @@ const eA = ZB("editor", () => {
     return (s, c) => (R(), M("div", og, [
       c[0] || (c[0] = E("h3", null, "场景树", -1)),
       E("div", eg, [
-        (R(!0), M(X, null, z(I.value, (G) => (R(), EA(ig, {
+        (R(!0), M(X, null, v(I.value, (G) => (R(), EA(ig, {
           key: G.userData.bid,
           node: G,
           level: 0,
@@ -6397,12 +6537,12 @@ const eA = ZB("editor", () => {
           ]),
           E("div", Ug, [
             H[22] || (H[22] = E("label", null, "可见性", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "checkbox",
               "onUpdate:modelValue": H[0] || (H[0] = (S) => I.value = S),
               onChange: U
             }, null, 544), [
-              [v, I.value]
+              [z, I.value]
             ])
           ])
         ]),
@@ -6413,7 +6553,7 @@ const eA = ZB("editor", () => {
           H[27] || (H[27] = E("h4", null, "位置 (Position)", -1)),
           E("div", hg, [
             H[24] || (H[24] = E("label", null, "X", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[1] || (H[1] = (S) => k(B).position.x = S),
               onChange: H[2] || (H[2] = (S) => a("position"))
@@ -6428,7 +6568,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", dg, [
             H[25] || (H[25] = E("label", null, "Y", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[3] || (H[3] = (S) => k(B).position.y = S),
               onChange: H[4] || (H[4] = (S) => a("position"))
@@ -6443,7 +6583,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", Rg, [
             H[26] || (H[26] = E("label", null, "Z", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[5] || (H[5] = (S) => k(B).position.z = S),
               onChange: H[6] || (H[6] = (S) => a("position"))
@@ -6464,7 +6604,7 @@ const eA = ZB("editor", () => {
           H[34] || (H[34] = E("h4", null, "地理坐标 (Lat/Lng/Height)", -1)),
           E("div", rg, [
             H[28] || (H[28] = E("label", null, "经度", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               step: "0.000001",
               "onUpdate:modelValue": H[7] || (H[7] = (S) => i.value = S),
@@ -6481,7 +6621,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", Mg, [
             H[30] || (H[30] = E("label", null, "纬度", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               step: "0.000001",
               "onUpdate:modelValue": H[8] || (H[8] = (S) => s.value = S),
@@ -6498,7 +6638,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", yg, [
             H[32] || (H[32] = E("label", null, "高度", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               step: "0.01",
               "onUpdate:modelValue": H[9] || (H[9] = (S) => c.value = S),
@@ -6551,7 +6691,7 @@ const eA = ZB("editor", () => {
           H[42] || (H[42] = E("h4", null, "缩放 (Scale)", -1)),
           E("div", xg, [
             H[39] || (H[39] = E("label", null, "X", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[13] || (H[13] = (S) => k(B).scale.x = S),
               onChange: H[14] || (H[14] = (S) => a("scale"))
@@ -6566,7 +6706,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", Kg, [
             H[40] || (H[40] = E("label", null, "Y", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[15] || (H[15] = (S) => k(B).scale.y = S),
               onChange: H[16] || (H[16] = (S) => a("scale"))
@@ -6581,7 +6721,7 @@ const eA = ZB("editor", () => {
           ]),
           E("div", Lg, [
             H[41] || (H[41] = E("label", null, "Z", -1)),
-            Z(E("input", {
+            u(E("input", {
               type: "number",
               "onUpdate:modelValue": H[17] || (H[17] = (S) => k(B).scale.z = S),
               onChange: H[18] || (H[18] = (S) => a("scale"))
@@ -6603,16 +6743,16 @@ const eA = ZB("editor", () => {
       ])]));
     };
   }
-}, Vg = /* @__PURE__ */ q(mg, [["__scopeId", "data-v-767dff73"]]), Zg = {
+}, Vg = /* @__PURE__ */ q(mg, [["__scopeId", "data-v-767dff73"]]), ug = {
   key: 0,
   class: "material-panel"
-}, Pg = { class: "section" }, ug = { class: "prop-row" }, Xg = { class: "readonly-val" }, Wg = {
+}, Pg = { class: "section" }, Zg = { class: "prop-row" }, Xg = { class: "readonly-val" }, Wg = {
   key: 0,
   class: "prop-row"
 }, Og = ["value"], Tg = {
   key: 1,
   class: "prop-row"
-}, zg = { class: "readonly-val" }, vg = {
+}, vg = { class: "readonly-val" }, zg = {
   key: 0,
   class: "section"
 }, qg = {
@@ -6669,11 +6809,11 @@ const eA = ZB("editor", () => {
     }, c = () => {
       B.value && (B.value.userData.materialModified = !0, B.value.material && (B.value.material.needsUpdate = !0));
     };
-    return (G, w) => k(B) && k(B).material ? (R(), M("div", Zg, [
+    return (G, w) => k(B) && k(B).material ? (R(), M("div", ug, [
       w[32] || (w[32] = E("h3", null, "材质", -1)),
       E("div", Pg, [
         w[14] || (w[14] = E("h4", null, "基本属性", -1)),
-        E("div", ug, [
+        E("div", Zg, [
           w[11] || (w[11] = E("label", null, "类型", -1)),
           E("span", Xg, K(k(B).material.type), 1)
         ]),
@@ -6687,14 +6827,14 @@ const eA = ZB("editor", () => {
         ])) : p("", !0),
         k(B).material.map !== void 0 ? (R(), M("div", Tg, [
           w[13] || (w[13] = E("label", null, "贴图", -1)),
-          E("span", zg, K(k(B).material.map ? k(B).material.map.name || "Texture" : "无"), 1)
+          E("span", vg, K(k(B).material.map ? k(B).material.map.name || "Texture" : "无"), 1)
         ])) : p("", !0)
       ]),
-      k(B).material.roughness !== void 0 || k(B).material.metalness !== void 0 ? (R(), M("div", vg, [
+      k(B).material.roughness !== void 0 || k(B).material.metalness !== void 0 ? (R(), M("div", zg, [
         w[17] || (w[17] = E("h4", null, "PBR 属性", -1)),
         k(B).material.roughness !== void 0 ? (R(), M("div", qg, [
           w[15] || (w[15] = E("label", null, "粗糙度", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "number",
             min: "0",
             max: "1",
@@ -6712,7 +6852,7 @@ const eA = ZB("editor", () => {
         ])) : p("", !0),
         k(B).material.metalness !== void 0 ? (R(), M("div", jg, [
           w[16] || (w[16] = E("label", null, "金属度", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "number",
             min: "0",
             max: "1",
@@ -6741,7 +6881,7 @@ const eA = ZB("editor", () => {
         ])) : p("", !0),
         k(B).material.emissiveIntensity !== void 0 ? (R(), M("div", BI, [
           w[19] || (w[19] = E("label", null, "强度", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "number",
             min: "0",
             max: "5",
@@ -6762,7 +6902,7 @@ const eA = ZB("editor", () => {
         w[31] || (w[31] = E("h4", null, "渲染选项", -1)),
         E("div", gI, [
           w[21] || (w[21] = E("label", null, "混合模式", -1)),
-          Z(E("select", {
+          u(E("select", {
             "onUpdate:modelValue": w[3] || (w[3] = (l) => k(B).material.blending = l),
             onChange: s
           }, [
@@ -6792,7 +6932,7 @@ const eA = ZB("editor", () => {
         ]),
         E("div", eI, [
           w[22] || (w[22] = E("label", null, "渲染面", -1)),
-          Z(E("select", {
+          u(E("select", {
             "onUpdate:modelValue": w[4] || (w[4] = (l) => k(B).material.side = l),
             onChange: c
           }, [
@@ -6816,12 +6956,12 @@ const eA = ZB("editor", () => {
         ]),
         E("div", wI, [
           w[23] || (w[23] = E("label", null, "透明", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[5] || (w[5] = (l) => k(B).material.transparent = l),
             onChange: c
           }, null, 544), [
-            [v, k(B).material.transparent]
+            [z, k(B).material.transparent]
           ])
         ]),
         k(B).material.opacity !== void 0 ? (R(), M("div", aI, [
@@ -6852,52 +6992,52 @@ const eA = ZB("editor", () => {
         ])) : p("", !0),
         E("div", lI, [
           w[26] || (w[26] = E("label", null, "深度测试", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[6] || (w[6] = (l) => k(B).material.depthTest = l),
             onChange: s
           }, null, 544), [
-            [v, k(B).material.depthTest]
+            [z, k(B).material.depthTest]
           ])
         ]),
         E("div", UI, [
           w[27] || (w[27] = E("label", null, "深度写入", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[7] || (w[7] = (l) => k(B).material.depthWrite = l),
             onChange: s
           }, null, 544), [
-            [v, k(B).material.depthWrite]
+            [z, k(B).material.depthWrite]
           ])
         ]),
         E("div", hI, [
           w[28] || (w[28] = E("label", null, "顶点颜色", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[8] || (w[8] = (l) => k(B).material.vertexColors = l),
             onChange: c
           }, null, 544), [
-            [v, k(B).material.vertexColors]
+            [z, k(B).material.vertexColors]
           ])
         ]),
         k(B).material.wireframe !== void 0 ? (R(), M("div", dI, [
           w[29] || (w[29] = E("label", null, "线框", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[9] || (w[9] = (l) => k(B).material.wireframe = l),
             onChange: s
           }, null, 544), [
-            [v, k(B).material.wireframe]
+            [z, k(B).material.wireframe]
           ])
         ])) : p("", !0),
         k(B).material.flatShading !== void 0 ? (R(), M("div", RI, [
           w[30] || (w[30] = E("label", null, "平面着色", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "checkbox",
             "onUpdate:modelValue": w[10] || (w[10] = (l) => k(B).material.flatShading = l),
             onChange: c
           }, null, 544), [
-            [v, k(B).material.flatShading]
+            [z, k(B).material.flatShading]
           ])
         ])) : p("", !0)
       ])
@@ -6908,10 +7048,10 @@ const eA = ZB("editor", () => {
 }, yI = /* @__PURE__ */ q(MI, [["__scopeId", "data-v-3e135c55"]]), SI = { class: "animation-panel" }, kI = {
   key: 0,
   class: "section"
-}, YI = { class: "section-header" }, fI = ["disabled"], NI = { class: "playback-row" }, JI = { class: "playback-copy" }, xI = ["disabled"], KI = { class: "prop-row" }, LI = ["disabled"], bI = ["value"], pI = { class: "prop-row" }, mI = { class: "label-row" }, VI = { class: "panel-range-value" }, ZI = ["disabled"], PI = {
+}, YI = { class: "section-header" }, fI = ["disabled"], NI = { class: "playback-row" }, JI = { class: "playback-copy" }, xI = ["disabled"], KI = { class: "prop-row" }, LI = ["disabled"], bI = ["value"], pI = { class: "prop-row" }, mI = { class: "label-row" }, VI = { class: "panel-range-value" }, uI = ["disabled"], PI = {
   key: 0,
   class: "empty-state"
-}, uI = {
+}, ZI = {
   key: 1,
   class: "empty-message"
 }, XI = {
@@ -6968,14 +7108,14 @@ const eA = ZB("editor", () => {
           E("label", {
             class: j(["switch", { disabled: !i.value }])
           }, [
-            Z(E("input", {
+            u(E("input", {
               "onUpdate:modelValue": a[0] || (a[0] = (U) => C.value = U),
               type: "checkbox",
               disabled: !i.value,
               onChange: n,
               "aria-label": "开启动画"
             }, null, 40, fI), [
-              [v, C.value]
+              [z, C.value]
             ]),
             a[4] || (a[4] = E("span", {
               class: "switch-track",
@@ -6992,7 +7132,7 @@ const eA = ZB("editor", () => {
           E("label", {
             class: j(["switch", { disabled: !i.value || !C.value }])
           }, [
-            Z(E("input", {
+            u(E("input", {
               id: "animation-playing",
               "onUpdate:modelValue": a[1] || (a[1] = (U) => o.value = U),
               type: "checkbox",
@@ -7000,7 +7140,7 @@ const eA = ZB("editor", () => {
               onChange: F,
               "aria-label": "播放动画"
             }, null, 40, xI), [
-              [v, o.value]
+              [z, o.value]
             ]),
             a[7] || (a[7] = E("span", {
               class: "switch-track",
@@ -7010,7 +7150,7 @@ const eA = ZB("editor", () => {
         ]),
         E("div", KI, [
           a[9] || (a[9] = E("label", { for: "animation-clip" }, "动画片段", -1)),
-          Z(E("select", {
+          u(E("select", {
             id: "animation-clip",
             "onUpdate:modelValue": a[2] || (a[2] = (U) => g.value = U),
             disabled: !i.value,
@@ -7020,7 +7160,7 @@ const eA = ZB("editor", () => {
               value: "",
               disabled: ""
             }, "请选择动画", -1)),
-            (R(!0), M(X, null, z(Q.value, (U) => (R(), M("option", {
+            (R(!0), M(X, null, v(Q.value, (U) => (R(), M("option", {
               key: U.value,
               value: U.value
             }, K(U.label), 9, bI))), 128))
@@ -7033,7 +7173,7 @@ const eA = ZB("editor", () => {
             a[10] || (a[10] = E("label", { for: "animation-speed" }, "播放速度", -1)),
             E("span", VI, K(I.value.toFixed(1)) + "×", 1)
           ]),
-          Z(E("input", {
+          u(E("input", {
             id: "animation-speed",
             "onUpdate:modelValue": a[3] || (a[3] = (U) => I.value = U),
             type: "range",
@@ -7042,7 +7182,7 @@ const eA = ZB("editor", () => {
             step: "0.1",
             disabled: !i.value,
             onInput: h
-          }, null, 40, ZI), [
+          }, null, 40, uI), [
             [
               T,
               I.value,
@@ -7063,7 +7203,7 @@ const eA = ZB("editor", () => {
           E("span", null, "▶", -1),
           E("span", null, "当前对象没有可用动画", -1)
         ])]))
-      ])) : (R(), M("p", uI, "请选择包含动画的模型")),
+      ])) : (R(), M("p", ZI, "请选择包含动画的模型")),
       a[15] || (a[15] = E("div", { class: "ui-note" }, "动画设置仅在当前编辑会话生效，暂未随场景保存", -1))
     ]));
   }
@@ -7077,10 +7217,10 @@ async function TI(t, A) {
     throw new Error("当前环境未注入场景保存桥（setSceneServiceBridge），无法保存初始视角");
   return GA.saveInitialView(A);
 }
-async function zI() {
+async function vI() {
   throw new Error("rs-iot 暂无 3D 场景缩略图端点");
 }
-const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { class: "prop-row" }, _I = { class: "prop-row" }, $I = { class: "section" }, AE = { class: "prop-row" }, BE = { class: "prop-row" }, QE = { class: "section" }, gE = { class: "prop-row switch-row" }, IE = { class: "switch-container" }, EE = { class: "switch" }, CE = ["disabled"], iE = { class: "switch-label" }, oE = { key: 0 }, eE = { class: "panel-range-value" }, sE = ["onUpdate:modelValue", "min", "max", "step", "disabled"], tE = { class: "lighting-actions" }, DE = ["disabled"], wE = ["disabled"], aE = {
+const zI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { class: "prop-row" }, _I = { class: "prop-row" }, $I = { class: "section" }, AE = { class: "prop-row" }, BE = { class: "prop-row" }, QE = { class: "section" }, gE = { class: "prop-row switch-row" }, IE = { class: "switch-container" }, EE = { class: "switch" }, CE = ["disabled"], iE = { class: "switch-label" }, oE = { key: 0 }, eE = { class: "panel-range-value" }, sE = ["onUpdate:modelValue", "min", "max", "step", "disabled"], tE = { class: "lighting-actions" }, DE = ["disabled"], wE = ["disabled"], aE = {
   key: 1,
   class: "hint"
 }, cE = { class: "section" }, FE = ["disabled"], GE = { class: "view-status" }, nE = { class: "section" }, HE = { class: "prop-row switch-row" }, lE = { class: "switch-container" }, UE = { class: "switch" }, hE = { class: "switch-label" }, dE = {
@@ -7095,16 +7235,16 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
 }, kE = { class: "stats-row" }, YE = { class: "stats-value" }, fE = { class: "stats-row" }, NE = { class: "stats-value" }, JE = { class: "stats-row" }, xE = { class: "stats-value" }, KE = { class: "stats-row" }, LE = { class: "stats-value" }, bE = {
   class: "prop-row switch-row",
   style: { "margin-top": "12px" }
-}, pE = { class: "switch-container" }, mE = { class: "switch" }, VE = { class: "switch-label" }, ZE = {
+}, pE = { class: "switch-container" }, mE = { class: "switch" }, VE = { class: "switch-label" }, uE = {
   key: 2,
   class: "hint"
 }, PE = {
   class: "prop-row switch-row",
   style: { "margin-top": "12px" }
-}, uE = { class: "switch-container" }, XE = { class: "switch" }, WE = { class: "switch-label" }, OE = {
+}, ZE = { class: "switch-container" }, XE = { class: "switch" }, WE = { class: "switch-label" }, OE = {
   key: 3,
   class: "bvh-depth-control"
-}, TE = { class: "depth-row" }, zE = { class: "depth-value panel-range-value" }, vE = {
+}, TE = { class: "depth-row" }, vE = { class: "depth-value panel-range-value" }, zE = {
   __name: "SceneSettingsPanel",
   setup(t) {
     const A = eA(), B = L(!1), Q = yA({
@@ -7158,7 +7298,7 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           return;
         }
         try {
-          const m = await zI(r, J);
+          const m = await vI(r, J);
           A.setSceneMetadata({ thumbnail: m }), O.success("初始视角和场景封面已保存");
         } catch (m) {
           O.warning(`初始视角已保存，但场景封面保存失败：${m.message}`);
@@ -7189,13 +7329,13 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
     };
     return cA(() => {
       window.removeEventListener("editor-ready", C), window.editor && window.editor.sceneManager && (window.editor.sceneManager.toggleTriangleStats(!1), window.editor.sceneManager.setBVHHelper(!1));
-    }), (S, r) => (R(), M("div", vI, [
+    }), (S, r) => (R(), M("div", zI, [
       r[39] || (r[39] = E("h3", null, "场景配置", -1)),
       E("div", qI, [
         r[14] || (r[14] = E("h4", null, "基本信息", -1)),
         E("div", jI, [
           r[12] || (r[12] = E("label", null, "场景名称", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "text",
             "onUpdate:modelValue": r[0] || (r[0] = (f) => k(A).sceneMetadata.name = f),
             placeholder: "输入场景名称"
@@ -7205,7 +7345,7 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
         ]),
         E("div", _I, [
           r[13] || (r[13] = E("label", null, "描述", -1)),
-          Z(E("textarea", {
+          u(E("textarea", {
             "onUpdate:modelValue": r[1] || (r[1] = (f) => k(A).sceneMetadata.description = f),
             rows: "3",
             placeholder: "场景描述..."
@@ -7218,7 +7358,7 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
         r[17] || (r[17] = E("h4", null, "环境设置", -1)),
         E("div", AE, [
           r[15] || (r[15] = E("label", null, "背景色", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "color",
             "onUpdate:modelValue": r[2] || (r[2] = (f) => Q.backgroundColor = f)
           }, null, 512), [
@@ -7227,7 +7367,7 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
         ]),
         E("div", BE, [
           r[16] || (r[16] = E("label", null, "相机可视距离 (Far)", -1)),
-          Z(E("input", {
+          u(E("input", {
             type: "number",
             "onUpdate:modelValue": r[3] || (r[3] = (f) => k(A).sceneMetadata.cameraFar = f),
             onChange: F,
@@ -7249,14 +7389,14 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           r[19] || (r[19] = E("label", { for: "manual-lighting-enabled" }, "手动光照", -1)),
           E("div", IE, [
             E("label", EE, [
-              Z(E("input", {
+              u(E("input", {
                 id: "manual-lighting-enabled",
                 type: "checkbox",
                 "onUpdate:modelValue": r[4] || (r[4] = (f) => g.enabled = f),
                 disabled: !I.value,
                 onChange: o
               }, null, 40, CE), [
-                [v, g.enabled]
+                [z, g.enabled]
               ]),
               r[18] || (r[18] = E("span", { class: "slider lighting-switch" }, null, -1))
             ]),
@@ -7264,13 +7404,13 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           ])
         ]),
         g.enabled ? (R(), M("div", oE, [
-          (R(!0), M(X, null, z(k(fA), (f) => (R(), M("label", {
+          (R(!0), M(X, null, v(k(fA), (f) => (R(), M("label", {
             key: f.key,
             class: "lighting-control"
           }, [
             E("span", null, K(f.label), 1),
             E("output", eE, K(g[f.key].toFixed(f.step === 1 ? 0 : 1)), 1),
-            Z(E("input", {
+            u(E("input", {
               type: "range",
               "onUpdate:modelValue": (J) => g[f.key] = J,
               min: f.min,
@@ -7316,12 +7456,12 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           r[25] || (r[25] = E("label", null, "性能监视器", -1)),
           E("div", lE, [
             E("label", UE, [
-              Z(E("input", {
+              u(E("input", {
                 type: "checkbox",
                 "onUpdate:modelValue": r[7] || (r[7] = (f) => s.value = f),
                 onChange: n
               }, null, 544), [
-                [v, s.value]
+                [z, s.value]
               ]),
               r[24] || (r[24] = E("span", { class: "slider" }, null, -1))
             ]),
@@ -7333,12 +7473,12 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           r[27] || (r[27] = E("label", null, "三角形统计", -1)),
           E("div", rE, [
             E("label", ME, [
-              Z(E("input", {
+              u(E("input", {
                 type: "checkbox",
                 "onUpdate:modelValue": r[8] || (r[8] = (f) => c.value = f),
                 onChange: U
               }, null, 544), [
-                [v, c.value]
+                [z, c.value]
               ]),
               r[26] || (r[26] = E("span", { class: "slider" }, null, -1))
             ]),
@@ -7367,29 +7507,29 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
           r[33] || (r[33] = E("label", null, "坐标轴", -1)),
           E("div", pE, [
             E("label", mE, [
-              Z(E("input", {
+              u(E("input", {
                 type: "checkbox",
                 "onUpdate:modelValue": r[9] || (r[9] = (f) => w.value = f),
                 onChange: d
               }, null, 544), [
-                [v, w.value]
+                [z, w.value]
               ]),
               r[32] || (r[32] = E("span", { class: "slider" }, null, -1))
             ]),
             E("span", VE, K(w.value ? "开启" : "关闭"), 1)
           ])
         ]),
-        w.value ? (R(), M("div", ZE, " 显示 XYZ 坐标轴（红=X 绿=Y 蓝=Z） ")) : p("", !0),
+        w.value ? (R(), M("div", uE, " 显示 XYZ 坐标轴（红=X 绿=Y 蓝=Z） ")) : p("", !0),
         E("div", PE, [
           r[35] || (r[35] = E("label", null, "BVH 可视化", -1)),
-          E("div", uE, [
+          E("div", ZE, [
             E("label", XE, [
-              Z(E("input", {
+              u(E("input", {
                 type: "checkbox",
                 "onUpdate:modelValue": r[10] || (r[10] = (f) => l.value = f),
                 onChange: H
               }, null, 544), [
-                [v, l.value]
+                [z, l.value]
               ]),
               r[34] || (r[34] = E("span", { class: "slider" }, null, -1))
             ]),
@@ -7399,9 +7539,9 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
         l.value ? (R(), M("div", OE, [
           E("div", TE, [
             r[36] || (r[36] = E("span", { class: "depth-label" }, "显示深度", -1)),
-            E("span", zE, K(h.value), 1)
+            E("span", vE, K(h.value), 1)
           ]),
-          Z(E("input", {
+          u(E("input", {
             type: "range",
             "aria-label": "BVH 显示深度",
             "onUpdate:modelValue": r[11] || (r[11] = (f) => h.value = f),
@@ -7425,7 +7565,7 @@ const vI = { class: "scene-settings-panel" }, qI = { class: "section" }, jI = { 
       ], -1))
     ]));
   }
-}, qE = /* @__PURE__ */ q(vE, [["__scopeId", "data-v-b769aaa0"]]);
+}, qE = /* @__PURE__ */ q(zE, [["__scopeId", "data-v-b769aaa0"]]);
 async function nA() {
   return [];
 }
@@ -7535,11 +7675,11 @@ const $E = { class: "library-panel" }, AC = {
       D[25] || (D[25] = E("h3", null, "资源库", -1)),
       k(A).length ? (R(), M("div", AC, [
         D[9] || (D[9] = E("h4", null, "工业设备", -1)),
-        (R(!0), M(X, null, z(k(A), (a) => (R(), M(X, {
+        (R(!0), M(X, null, v(k(A), (a) => (R(), M(X, {
           key: a.category
         }, [
           E("div", BC, K(a.label), 1),
-          (R(!0), M(X, null, z(a.parts, (U) => (R(), M("div", {
+          (R(!0), M(X, null, v(a.parts, (U) => (R(), M("div", {
             key: U.id,
             class: "item industrial-item",
             draggable: "true",
@@ -7635,7 +7775,7 @@ const $E = { class: "library-panel" }, AC = {
             title: "刷新"
           }, "🔄")
         ]),
-        o.value ? (R(), M("div", eC, " 加载中... ")) : Q.value.length === 0 ? (R(), M("div", sC, " 暂无模型 ")) : (R(!0), M(X, { key: 2 }, z(Q.value, (a) => (R(), M("div", {
+        o.value ? (R(), M("div", eC, " 加载中... ")) : Q.value.length === 0 ? (R(), M("div", sC, " 暂无模型 ")) : (R(!0), M(X, { key: 2 }, v(Q.value, (a) => (R(), M("div", {
           key: a._id,
           class: "item",
           draggable: "true",
@@ -7651,7 +7791,7 @@ const $E = { class: "library-panel" }, AC = {
         D[20] || (D[20] = E("div", { class: "section-header" }, [
           E("h4", null, "环境贴图")
         ], -1)),
-        o.value ? (R(), M("div", cC, " 加载中... ")) : g.value.length === 0 ? (R(), M("div", FC, " 暂无环境贴图 ")) : (R(!0), M(X, { key: 2 }, z(g.value, (a) => (R(), M("div", {
+        o.value ? (R(), M("div", cC, " 加载中... ")) : g.value.length === 0 ? (R(), M("div", FC, " 暂无环境贴图 ")) : (R(!0), M(X, { key: 2 }, v(g.value, (a) => (R(), M("div", {
           key: a._id,
           class: "item",
           draggable: "true",
@@ -7672,7 +7812,7 @@ const $E = { class: "library-panel" }, AC = {
             title: "刷新"
           }, "🔄")
         ]),
-        o.value ? (R(), M("div", UC, " 加载中... ")) : I.value.length === 0 ? (R(), M("div", hC, " 暂无 3D Tiles ")) : (R(!0), M(X, { key: 2 }, z(I.value, (a) => (R(), M("div", {
+        o.value ? (R(), M("div", UC, " 加载中... ")) : I.value.length === 0 ? (R(), M("div", hC, " 暂无 3D Tiles ")) : (R(!0), M(X, { key: 2 }, v(I.value, (a) => (R(), M("div", {
           key: a._id,
           class: "item",
           draggable: "true",
@@ -7693,7 +7833,7 @@ const $E = { class: "library-panel" }, AC = {
             title: "刷新"
           }, "🔄")
         ]),
-        o.value ? (R(), M("div", yC, " 加载中... ")) : C.value.length === 0 ? (R(), M("div", SC, " 暂无高斯泼溅 ")) : (R(!0), M(X, { key: 2 }, z(C.value, (a) => (R(), M("div", {
+        o.value ? (R(), M("div", yC, " 加载中... ")) : C.value.length === 0 ? (R(), M("div", SC, " 暂无高斯泼溅 ")) : (R(!0), M(X, { key: 2 }, v(C.value, (a) => (R(), M("div", {
           key: a._id,
           class: "item",
           draggable: "true",
@@ -7716,13 +7856,13 @@ const $E = { class: "library-panel" }, AC = {
 }, VC = {
   key: 1,
   class: "file-info"
-}, ZC = { class: "info-text" }, PC = { class: "filename" }, uC = { class: "count" }, XC = { class: "section model-section" }, WC = { class: "model-selector" }, OC = {
+}, uC = { class: "info-text" }, PC = { class: "filename" }, ZC = { class: "count" }, XC = { class: "section model-section" }, WC = { class: "model-selector" }, OC = {
   key: 0,
   class: "loading-text"
 }, TC = {
   key: 1,
   class: "assets-grid"
-}, zC = ["onClick", "title"], vC = { class: "asset-name" }, qC = { class: "dialog-footer" }, jC = {
+}, vC = ["onClick", "title"], zC = { class: "asset-name" }, qC = { class: "dialog-footer" }, jC = {
   key: 0,
   class: "status-text"
 }, _C = { class: "buttons" }, $C = ["disabled"], Ai = `[
@@ -7885,9 +8025,9 @@ const $E = { class: "library-panel" }, AC = {
                 D[8] || (D[8] = E("p", { class: "hint" }, "数组格式，包含 lng, lat 字段", -1))
               ])) : (R(), M("div", VC, [
                 D[9] || (D[9] = E("span", { class: "success-icon" }, "✓", -1)),
-                E("div", ZC, [
+                E("div", uC, [
                   E("span", PC, K(I.value), 1),
-                  E("span", uC, "包含 " + K(g.value.length) + " 个位置点", 1)
+                  E("span", ZC, "包含 " + K(g.value.length) + " 个位置点", 1)
                 ]),
                 E("button", {
                   class: "reupload-btn",
@@ -7900,15 +8040,15 @@ const $E = { class: "library-panel" }, AC = {
             D[11] || (D[11] = E("h4", null, "2. 选择模型资产", -1)),
             E("div", WC, [
               s.value ? (R(), M("div", OC, " 加载资产库中... ")) : (R(), M("div", TC, [
-                (R(!0), M(X, null, z(C.value, (a) => (R(), M("div", {
+                (R(!0), M(X, null, v(C.value, (a) => (R(), M("div", {
                   key: a._id,
                   class: j(["asset-item", { active: o.value === a._id }]),
                   onClick: (U) => o.value = a._id,
                   title: a.name
                 }, [
                   D[10] || (D[10] = E("div", { class: "asset-icon" }, "📦", -1)),
-                  E("div", vC, K(a.name), 1)
-                ], 10, zC))), 128))
+                  E("div", zC, K(a.name), 1)
+                ], 10, vC))), 128))
               ]))
             ])
           ])
@@ -8068,7 +8208,7 @@ const $E = { class: "library-panel" }, AC = {
           disabled: f.value
         }, K(f.value ? "场景已删除，保存已停止" : "💾 保存"), 9, ei)) : p("", !0)
       ]),
-      u(Qi, {
+      Z(Qi, {
         visible: B.value,
         "onUpdate:visible": y[5] || (y[5] = (Y) => B.value = Y)
       }, null, 8, ["visible"]),
@@ -8085,7 +8225,7 @@ const $E = { class: "library-panel" }, AC = {
           }, [
             E("div", ti, [
               y[8] || (y[8] = E("label", { for: "unlock-password" }, "解锁密码", -1)),
-              Z(E("input", {
+              u(E("input", {
                 id: "unlock-password",
                 ref_key: "unlockPasswordInput",
                 ref: i,
@@ -8219,7 +8359,7 @@ const $E = { class: "library-panel" }, AC = {
           ]),
           E("div", li, [
             D[3] || (D[3] = E("span", { class: "bind-label" }, "点位", -1)),
-            u(d, {
+            Z(d, {
               modelValue: C.value,
               "onUpdate:modelValue": D[0] || (D[0] = (J) => C.value = J),
               filterable: "",
@@ -8230,12 +8370,12 @@ const $E = { class: "library-panel" }, AC = {
               class: "bind-select"
             }, {
               default: BA(() => [
-                (R(!0), M(X, null, z(g.value, (J) => (R(), EA(U, {
+                (R(!0), M(X, null, v(g.value, (J) => (R(), EA(U, {
                   key: J.id,
                   label: J.desc || J.id
                 }, {
                   default: BA(() => [
-                    (R(!0), M(X, null, z(J.children, (N) => (R(), EA(a, {
+                    (R(!0), M(X, null, v(J.children, (N) => (R(), EA(a, {
                       key: N.id,
                       value: N.id,
                       label: `${N.label}${N.unit ? " (" + N.unit + ")" : ""}`
@@ -8255,14 +8395,14 @@ const $E = { class: "library-panel" }, AC = {
           ]),
           E("div", hi, [
             D[5] || (D[5] = E("span", { class: "bind-label" }, "作用", -1)),
-            u(d, {
+            Z(d, {
               modelValue: o.value,
               "onUpdate:modelValue": D[1] || (D[1] = (J) => o.value = J),
               size: "small",
               class: "bind-select"
             }, {
               default: BA(() => [
-                (R(!0), M(X, null, z(c.value, (J) => (R(), EA(a, {
+                (R(!0), M(X, null, v(c.value, (J) => (R(), EA(a, {
                   key: J,
                   value: J,
                   label: n[J]
@@ -8270,7 +8410,7 @@ const $E = { class: "library-panel" }, AC = {
               ]),
               _: 1
             }, 8, ["modelValue"]),
-            u(H, {
+            Z(H, {
               size: "small",
               type: "primary",
               disabled: !t.selectedBid || !C.value,
@@ -8290,7 +8430,7 @@ const $E = { class: "library-panel" }, AC = {
             E("span", Mi, K(i.value.length), 1)
           ]),
           i.value.length ? p("", !0) : (R(), M("p", yi, "该对象还没有数据绑定")),
-          (R(!0), M(X, null, z(i.value, (J) => (R(), M("div", {
+          (R(!0), M(X, null, v(i.value, (J) => (R(), M("div", {
             key: J.id,
             class: j(["bind-item", { dangling: s.value.has(J.id) }])
           }, [
@@ -8307,7 +8447,7 @@ const $E = { class: "library-panel" }, AC = {
                 ])]),
                 _: 1
               })) : p("", !0),
-              u(V, {
+              Z(V, {
                 size: "small",
                 type: "info"
               }, {
@@ -8316,7 +8456,7 @@ const $E = { class: "library-panel" }, AC = {
                 ]),
                 _: 2
               }, 1024),
-              u(H, {
+              Z(H, {
                 size: "small",
                 text: "",
                 type: "danger",
@@ -8331,14 +8471,14 @@ const $E = { class: "library-panel" }, AC = {
             E("div", Yi, [
               J.kind === "color" || J.kind === "emissive" ? (R(), M(X, { key: 0 }, [
                 D[10] || (D[10] = E("span", { class: "cfg-label" }, "颜色", -1)),
-                u(S, {
+                Z(S, {
                   "model-value": "#" + Number(J.config.color ?? 1958143).toString(16).padStart(6, "0"),
                   size: "small",
                   onChange: (N) => h(J.id, { config: { ...J.config, color: parseInt(String(N ?? "#1de0ff").slice(1), 16) } })
                 }, null, 8, ["model-value", "onChange"]),
                 J.kind === "emissive" ? (R(), M(X, { key: 0 }, [
                   D[9] || (D[9] = E("span", { class: "cfg-label" }, "强度系数", -1)),
-                  u(r, {
+                  Z(r, {
                     "model-value": Number(J.config.scale ?? 0.1),
                     step: 0.05,
                     min: 0.01,
@@ -8351,7 +8491,7 @@ const $E = { class: "library-panel" }, AC = {
                 ], 64)) : p("", !0)
               ], 64)) : J.kind === "visible" ? (R(), M(X, { key: 1 }, [
                 D[11] || (D[11] = E("span", { class: "cfg-label" }, "大于此值显示", -1)),
-                u(r, {
+                Z(r, {
                   "model-value": Number(J.config.truthyAbove ?? 0.5),
                   step: 0.1,
                   size: "small",
@@ -8361,14 +8501,14 @@ const $E = { class: "library-panel" }, AC = {
                 }, null, 8, ["model-value", "onChange"])
               ], 64)) : J.kind === "label" ? (R(), M(X, { key: 2 }, [
                 D[12] || (D[12] = E("span", { class: "cfg-label" }, "单位", -1)),
-                u(f, {
+                Z(f, {
                   "model-value": String(J.config.unit ?? ""),
                   size: "small",
                   class: "cfg-text",
                   "onUpdate:modelValue": (N) => h(J.id, { config: { ...J.config, unit: N } })
                 }, null, 8, ["model-value", "onUpdate:modelValue"]),
                 D[13] || (D[13] = E("span", { class: "cfg-label" }, "小数位", -1)),
-                u(r, {
+                Z(r, {
                   "model-value": Number(J.config.precision ?? 1),
                   min: 0,
                   max: 4,
@@ -8394,10 +8534,10 @@ const $E = { class: "library-panel" }, AC = {
 }, mi = {
   key: 0,
   class: "evt-add"
-}, Vi = { class: "evt-item-head" }, Zi = { class: "evt-kind" }, Pi = {
+}, Vi = { class: "evt-item-head" }, ui = { class: "evt-kind" }, Pi = {
   key: 0,
   class: "evt-cfg"
-}, ui = {
+}, Zi = {
   key: 1,
   class: "evt-cfg"
 }, Xi = {
@@ -8454,7 +8594,7 @@ const $E = { class: "library-panel" }, AC = {
         ]),
         i.value.length ? p("", !0) : (R(), M("div", mi, [
           F[1] || (F[1] = E("p", { class: "evt-hint" }, "为选中对象添加点击动作：", -1)),
-          (R(), M(X, null, z(o, (d, H) => u(D, {
+          (R(), M(X, null, v(o, (d, H) => Z(D, {
             key: H,
             size: "small",
             class: "evt-add-btn",
@@ -8467,12 +8607,12 @@ const $E = { class: "library-panel" }, AC = {
             _: 2
           }, 1032, ["disabled", "onClick"])), 64))
         ])),
-        (R(!0), M(X, null, z(i.value, (d) => (R(), M("div", {
+        (R(!0), M(X, null, v(i.value, (d) => (R(), M("div", {
           key: d.id,
           class: j(["evt-item", { dangling: s.value.has(d.id) }])
         }, [
           E("div", Vi, [
-            E("span", Zi, K(o[d.do.type]), 1),
+            E("span", ui, K(o[d.do.type]), 1),
             s.value.has(d.id) ? (R(), EA(a, {
               key: 0,
               size: "small",
@@ -8484,7 +8624,7 @@ const $E = { class: "library-panel" }, AC = {
               ])]),
               _: 1
             })) : p("", !0),
-            u(D, {
+            Z(D, {
               size: "small",
               text: "",
               type: "danger",
@@ -8498,7 +8638,7 @@ const $E = { class: "library-panel" }, AC = {
           ]),
           d.do.type === "navigate" ? (R(), M("div", Pi, [
             F[4] || (F[4] = E("span", { class: "evt-cfg-label" }, "目标", -1)),
-            u(U, {
+            Z(U, {
               "model-value": d.do.slug,
               size: "small",
               placeholder: "画面 slug，如 iot-faceplate-wm1",
@@ -8506,16 +8646,16 @@ const $E = { class: "library-panel" }, AC = {
               "onUpdate:modelValue": (H) => h(d.id, { type: "navigate", slug: H, dev: g(d.do) })
             }, null, 8, ["model-value", "onUpdate:modelValue"]),
             F[5] || (F[5] = E("span", { class: "evt-cfg-label" }, "设备", -1)),
-            u(U, {
+            Z(U, {
               "model-value": g(d.do),
               size: "small",
               placeholder: "可选 dev_wm1",
               class: "evt-input",
               "onUpdate:modelValue": (H) => h(d.id, { type: "navigate", slug: I(d.do), dev: H })
             }, null, 8, ["model-value", "onUpdate:modelValue"])
-          ])) : d.do.type === "command" ? (R(), M("div", ui, [
+          ])) : d.do.type === "command" ? (R(), M("div", Zi, [
             F[6] || (F[6] = E("span", { class: "evt-cfg-label" }, "命令", -1)),
-            u(U, {
+            Z(U, {
               "model-value": d.do.cmd,
               size: "small",
               placeholder: "如 start / stop",
@@ -8528,7 +8668,7 @@ const $E = { class: "library-panel" }, AC = {
       ]);
     };
   }
-}), Ti = /* @__PURE__ */ q(Oi, [["__scopeId", "data-v-2813689b"]]), zi = { class: "mt-scene-editor" }, vi = { class: "mt-scene-body" }, qi = { class: "mt-scene-left" }, ji = { class: "mt-scene-tree" }, _i = { class: "mt-scene-library" }, $i = { class: "mt-scene-center" }, Ao = { class: "mt-scene-stage" }, Bo = { class: "mt-scene-right" }, Qo = { class: "mt-scene-tabs" }, go = ["onClick"], Io = { class: "mt-scene-panel" }, Eo = /* @__PURE__ */ rA({
+}), Ti = /* @__PURE__ */ q(Oi, [["__scopeId", "data-v-2813689b"]]), vi = { class: "mt-scene-editor" }, zi = { class: "mt-scene-body" }, qi = { class: "mt-scene-left" }, ji = { class: "mt-scene-tree" }, _i = { class: "mt-scene-library" }, $i = { class: "mt-scene-center" }, Ao = { class: "mt-scene-stage" }, Bo = { class: "mt-scene-right" }, Qo = { class: "mt-scene-tabs" }, go = ["onClick"], Io = { class: "mt-scene-panel" }, Eo = /* @__PURE__ */ rA({
   __name: "mt-scene-editor",
   props: {
     sceneId: {},
@@ -8632,44 +8772,44 @@ const $E = { class: "library-panel" }, AC = {
       getDoc: () => o.value,
       /** 脏标记（宿主顶栏「未保存」徽标） */
       isDirty: () => i.value
-    }), (U, d) => (R(), M("div", zi, [
-      E("div", vi, [
+    }), (U, d) => (R(), M("div", vi, [
+      E("div", zi, [
         E("aside", qi, [
           E("div", ji, [
-            u(Dg)
+            Z(Dg)
           ]),
           E("div", _i, [
-            u(JC)
+            Z(JC)
           ])
         ]),
         E("section", $i, [
           E("div", Ao, [
             (R(), EA(Qg, { key: t.sceneId }))
           ]),
-          u(ai, { class: "mt-scene-toolbar" })
+          Z(ai, { class: "mt-scene-toolbar" })
         ]),
         E("aside", Bo, [
           E("div", Qo, [
-            (R(), M(X, null, z(I, (H) => E("button", {
+            (R(), M(X, null, v(I, (H) => E("button", {
               key: H.id,
               class: j(["mt-scene-tab", { active: C.value === H.id }]),
               onClick: (V) => C.value = H.id
             }, K(H.label), 11, go)), 64))
           ]),
           E("div", Io, [
-            Z(u(Vg, null, null, 512), [
+            u(Z(Vg, null, null, 512), [
               [DA, C.value === "properties"]
             ]),
-            Z(u(yI, null, null, 512), [
+            u(Z(yI, null, null, 512), [
               [DA, C.value === "material"]
             ]),
-            Z(u(WI, null, null, 512), [
+            u(Z(WI, null, null, 512), [
               [DA, C.value === "animation"]
             ]),
-            Z(u(qE, null, null, 512), [
+            u(Z(qE, null, null, 512), [
               [DA, C.value === "settings"]
             ]),
-            o.value ? Z((R(), EA(xi, {
+            o.value ? u((R(), EA(xi, {
               key: 0,
               doc: o.value,
               "selected-bid": G.value,
@@ -8679,7 +8819,7 @@ const $E = { class: "library-panel" }, AC = {
             }, null, 8, ["doc", "selected-bid", "selected-name", "has-animation"])), [
               [DA, C.value === "binding"]
             ]) : p("", !0),
-            o.value ? Z((R(), EA(Ti, {
+            o.value ? u((R(), EA(Ti, {
               key: 1,
               doc: o.value,
               "selected-bid": G.value,
@@ -8693,7 +8833,7 @@ const $E = { class: "library-panel" }, AC = {
       ])
     ]));
   }
-}), uo = /* @__PURE__ */ q(Eo, [["__scopeId", "data-v-1604c87d"]]), Co = { class: "mt-scene-viewer" }, io = {
+}), Xo = /* @__PURE__ */ q(Eo, [["__scopeId", "data-v-1604c87d"]]), Co = { class: "mt-scene-viewer" }, io = {
   key: 0,
   class: "mt-scene-error"
 }, oo = /* @__PURE__ */ rA({
@@ -8743,7 +8883,7 @@ const $E = { class: "library-panel" }, AC = {
     function s(l, h) {
       if (!C) return 0;
       let n = 0;
-      for (const { binding: F, effect: D } of vB(C, l, h))
+      for (const { binding: F, effect: D } of zB(C, l, h))
         i(F.targetBid, D) && n++;
       return n;
     }
@@ -8789,7 +8929,7 @@ const $E = { class: "library-panel" }, AC = {
       ], 512)
     ]));
   }
-}), Xo = /* @__PURE__ */ q(oo, [["__scopeId", "data-v-e81f1d24"]]), eB = () => {
+}), Wo = /* @__PURE__ */ q(oo, [["__scopeId", "data-v-e81f1d24"]]), eB = () => {
   throw new Error("高斯泼溅（Gaussian Splatting）未在本项目启用：请移除 vite.config 的 spark 降级 alias 并安装 @sparkjsdev/spark");
 };
 class eo {
@@ -8802,18 +8942,21 @@ class so {
     eB();
   }
 }
-const zA = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const vA = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   SparkRenderer: eo,
   SplatMesh: so
 }, Symbol.toStringTag, { value: "Module" }));
 export {
   jB as ALL_BINDING_KINDS,
+  Zo as DBManager,
   QB as DEFAULT_CONFIG_BY_KIND,
-  uo as MtSceneEditor,
-  Xo as MtSceneViewer,
+  Xo as MtSceneEditor,
+  Wo as MtSceneViewer,
+  NA as PersistenceManager,
   xA as SCENE3D_SCHEMA_VERSION,
   AB as SCENE_RUNTIME_KEY,
+  LQ as SceneManager,
   AQ as addBinding,
   _B as bindingKindsFor,
   OB as bindingsForField,
@@ -8827,12 +8970,12 @@ export {
   XB as defaultNavParser,
   KA as devIdOfField,
   _A as emptyAssetLibrary,
-  zB as evalBinding,
-  Zo as evalEventAction,
-  vB as evalPointToBindings,
+  vB as evalBinding,
+  uo as evalEventAction,
+  zB as evalPointToBindings,
   bo as isEditorScene,
   PB as isSceneDoc,
-  uB as isSyntheticSceneField,
+  ZB as isSyntheticSceneField,
   po as migrateSceneDoc,
   $B as nextBindingId,
   qB as prioToHighlightHex,

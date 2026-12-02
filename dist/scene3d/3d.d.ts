@@ -16,3 +16,4 @@ export * from './binding-ops';
 export * from './device-tree-types';
 export { default as MtSceneEditor } from './components/mt-scene-editor.vue';
 export { default as MtSceneViewer } from './components/mt-scene-viewer.vue';
+export { SceneManager, PersistenceManager, DBManager } from './vendor/meteor3d/core/index.js';
