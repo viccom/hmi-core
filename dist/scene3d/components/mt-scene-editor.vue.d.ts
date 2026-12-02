@@ -8,6 +8,8 @@ type MtSceneEditorProps = {
     assetLibrary?: SceneAssetLibrary;
     /** 自动保存间隔毫秒；0 = 关闭（默认 0——宿主决定节奏） */
     autoSaveMs?: number;
+    /** [B3] 宿主设备树提供者（绑定面板「选点位」用；后端能力注入，内核不做 IO） */
+    deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
 };
 /** 手动保存（供宿主顶栏「保存」按钮经 ref 调用；也可由自动保存触发） */
 declare function save(): Promise<SceneSaveResult>;

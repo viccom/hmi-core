@@ -36,6 +36,7 @@
             v-show="activeTab === 'binding'"
             :doc="doc" :selected-bid="selectedBid" :selected-name="selectedName"
             :has-animation="hasAnimation"
+            :device-tree="deviceTree"
             @update-doc="onDocUpdate"
           />
           <EventPanel
@@ -77,6 +78,8 @@ type MtSceneEditorProps = {
   assetLibrary?: SceneAssetLibrary;
   /** 自动保存间隔毫秒；0 = 关闭（默认 0——宿主决定节奏） */
   autoSaveMs?: number;
+  /** [B3] 宿主设备树提供者（绑定面板「选点位」用；后端能力注入，内核不做 IO） */
+  deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
 };
 
 const props = withDefaults(defineProps<MtSceneEditorProps>(), {

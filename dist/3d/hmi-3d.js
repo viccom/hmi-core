@@ -8674,7 +8674,8 @@ const $E = { class: "library-panel" }, AC = {
     sceneId: {},
     storeAdapter: {},
     assetLibrary: { default: void 0 },
-    autoSaveMs: { default: 0 }
+    autoSaveMs: { default: 0 },
+    deviceTree: {}
   },
   emits: [
     /** 文档变化（绑定/事件面板写回；宿主可同步自己的状态） */
@@ -8815,8 +8816,9 @@ const $E = { class: "library-panel" }, AC = {
               "selected-bid": G.value,
               "selected-name": w.value,
               "has-animation": l.value,
+              "device-tree": t.deviceTree,
               onUpdateDoc: h
-            }, null, 8, ["doc", "selected-bid", "selected-name", "has-animation"])), [
+            }, null, 8, ["doc", "selected-bid", "selected-name", "has-animation", "device-tree"])), [
               [DA, C.value === "binding"]
             ]) : p("", !0),
             o.value ? u((R(), EA(Ti, {
@@ -8833,7 +8835,7 @@ const $E = { class: "library-panel" }, AC = {
       ])
     ]));
   }
-}), Xo = /* @__PURE__ */ q(Eo, [["__scopeId", "data-v-1604c87d"]]), Co = { class: "mt-scene-viewer" }, io = {
+}), Xo = /* @__PURE__ */ q(Eo, [["__scopeId", "data-v-671529ff"]]), Co = { class: "mt-scene-viewer" }, io = {
   key: 0,
   class: "mt-scene-error"
 }, oo = /* @__PURE__ */ rA({
