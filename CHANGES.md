@@ -350,3 +350,30 @@ A3（M3）实证的是内联 `<use>` 的穿透，结论本身没错，但不适�
 
 **验证**：hmi-core typecheck 0 / 275 测试（新增 29 项）/ 产物门禁通过 / UMD 冒烟 3/3；
 hmi-studio-v2（覆盖新 dist）typecheck 0 / build 通过 / **e2e 34/34**。
+
+### 批次 R7：第三次深度审查修复（v0.8.3，2026-12-02）
+
+响应 `docs/review-2026-12-02.md`（§1 v0.8.2 回归 + §2b 补读发现 + 子代理补录）。
+先补仓内回归测试（4 文件 34 用例），再修；逐条复核见该报告 §10。
+
+| # | 文件（派生） | 改动 | 对应 |
+|---|---|---|---|
+| R7-1 | `components/mt-preview/index.vue` | 装载代次 `loadGeneration` + `previewUnmounted`：同 tick 多次装载只执行最后一次的 mounted 副作用，卸载后不再执行 | N1 / N2 |
+| R7-2 | `data-plane/bindings.ts` | `isSafePath` 拒绝空段（`a..b`/`.a`/`a.`）；`writePath` 写入前留快照，readonly 代理「值未变」判为失败（修 M5 假阳性） | N3 |
+| R7-3 | `components/mt-edit/utils/index.ts` | `--` 自定义属性值只删 `{}`（保留 `;`，data URI 不再被截断）并整串 XML 转义；`positionArrarToPath` 非数组返回 `''`、跳过非有限坐标 | N4 / N10 |
+| R7-4 | `components/mt-edit/components/line-render/index.vue` | 模板统一走 `safePoints`（`point_position` 非数组 → 空数组）；`getCenterPositions` 加数组守卫；鼠标处理前置守卫；`lineMouseUp` 的 emit 从 mousedown 移到 mouseup；`onMouseUp` 空容器守卫 | N10 / N11 / C12' |
+| R7-5 | `components/mt-edit/components/render-core/index.vue` | `onLineMouseUp` 由 `setTimeout(1000)+addHistory` 改 `commitHistoryAfterUpdate` | N11 |
+| R7-6 | `compat/document.ts` | 属性键黑名单扩到 `Object.prototype` 全部成员名（`toString`/`hasOwnProperty`/`toJSON`…），透传分支同样清理；`normalizeDocument` 为 `canvasCfg/gridCfg` 补默认值、`json` 非数组降级，并返回 `repaired/fatal` | N5 / 中危1 |
+| R7-7 | `components/mt-edit/components/import-json/index.vue` | 结构性残缺文档（`fatal`）在写 store 前拒绝，弹「导入失败」，不再让画布崩掉 | 中危1 |
+| R7-8 | `components/mt-dzr/utils/index.ts` | `alignToGrid` 与 mt-edit 统一为 `Math.round`（负坐标不再错位、不产出 `-0`） | N6 |
+| R7-9 | `components/mt-edit/components/layout/right-aside/json-edit.vue` | 打开时从 prop 重新快照；`JSON.parse` try/catch + `ElMessage.error`，非法 JSON 保持对话框 | C15 |
+| R7-10 | `components/mt-edit/index.vue` | 新增 emit `onHelpClick`；帮助按钮不再库内 `window.open('http://mt.yaolm.top')`，交宿主处理 | C8 |
+| R7-11 | `components/mt-edit/components/pattern-grid/index.vue` | `isDark ? 0 : 1` → `isDark.value ? 0 : 1`（暗色主题网格此前恒取浅色） | 子代理低危 |
+| R7-12 | `components/mt-edit/components/layout/left-aside/index.vue` | 上传读取补 `.catch`（提示 + 清理）；`uploadRef.value?.clearFiles()` | 子代理低危 4 |
+| R7-13 | `components/custom-components/sys-button-vue/index.vue` | `<button type="button">`（不再默认 submit） | 子代理低危 15' |
+
+**发版动作未做（待确认）**：`package.json` 版本、`dist/` 同批提交、`v0.8.3` tag 与推送、
+hmi-studio-v2 依赖升级与 e2e 回归。门禁的「dist 与源码不同步」即这条待办的表现。
+
+**验证（本地）**：typecheck 0（含 strict）/ 309 测试（32 文件，+34）/ build 通过 /
+gate 除「dist 待提交」外全绿 / UMD 冒烟 3/3。

@@ -24,10 +24,16 @@ import type { CompareOperator, IDoneJson, IDoneJsonBindList } from '../compat/co
  */
 const FORBIDDEN_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
 
-/** 路径含禁止段则拒绝（空路径同样拒绝） */
+/**
+ * 路径含禁止段则拒绝（空路径同样拒绝）。
+ * N3（review-2026-12-02）：空段（`a..b` / `.a` / `a.`）同样拒绝——否则会在对象上
+ * 创建名为 `''` 的属性，读写都落在这个真实键上，静默污染文档。
+ */
 export function isSafePath(path: string): boolean {
-  if (!path) return false
-  return !path.split('.').some((part) => FORBIDDEN_SEGMENTS.has(part))
+  if (!path || typeof path !== 'string') return false
+  const parts = path.split('.')
+  if (parts.some((part) => part === '')) return false
+  return !parts.some((part) => FORBIDDEN_SEGMENTS.has(part))
 }
 
 /** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
@@ -77,6 +83,10 @@ export function writePath(obj: unknown, path: string, value: unknown): boolean {
   if (cur == null || typeof cur !== 'object') return false
   const last = parts[parts.length - 1]
   const target = cur as Record<string, unknown>
+  // N3：写入前留快照，用来区分「reactive 包装（值确实变了，引用不同）」与
+  // 「readonly 代理静默忽略（值完全没变）」——后者 M5 的兜底会误判为成功。
+  const hadOwn = Object.prototype.hasOwnProperty.call(target, last)
+  const before = hadOwn ? target[last] : undefined
   try {
     target[last] = value
   } catch {
@@ -86,6 +96,8 @@ export function writePath(obj: unknown, path: string, value: unknown): boolean {
   if (!Object.prototype.hasOwnProperty.call(target, last)) return false
   const got = target[last]
   if (Object.is(got, value)) return true
+  // 键本来就有、写完后仍与写入前同一个值 → 赋值被静默忽略
+  if (hadOwn && Object.is(got, before)) return false
   // reactive() 会把对象值包成代理：此时比较引用必然不等，退化为「非空即成功」
   return value !== null && typeof value === 'object' && got != null
 }

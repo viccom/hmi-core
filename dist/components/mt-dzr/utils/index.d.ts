@@ -10,6 +10,11 @@ export declare const autoDestroyMouseMove: (onMousemove: (e: MouseTouchEvent) =>
  * @param position 当前坐标
  * @param grid 网格大小
  * @returns 对应网格的坐标
+ *
+ * N6（第三次审查）：与 mt-edit/utils 的同名函数原本两种算法。原实现在负坐标上错位
+ * （`-15, grid=10 → floor(-1.5)=-2 → -20`，最近的网格点应是 -10），且 `%` 对负数取负、
+ * 让 `fractionalPart >= grid/2` 永不成立——拖到画布左/上方时对齐方向反了。
+ * 统一为「四舍五入到最近网格点」，并把 -0 归一成 0（避免 `-0` 写进文档）。
  */
 export declare const alignToGrid: (position: number, grid?: number) => number;
 /** 根据移动的距离对齐到网格

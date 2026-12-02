@@ -9,17 +9,17 @@
 
 ---
 
-## 当前状态（v0.8.1，2026-12-01 两次深度审查后）
+## 当前状态（v0.8.3 待发版，2026-12-02 第三次深度审查后）
 
 | 门禁 | 结果 |
 |---|---|
 | `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
-| `npm test` | ✅ 246/246（22 文件） |
+| `npm test` | ✅ 309/309（32 文件） |
 | `npm run build`（ES+UMD+CSS） | ✅ |
-| 产物门禁 `npm run gate` | ✅ 全通过（构建→新鲜度→形态→体积→版本纪律） |
+| 产物门禁 `npm run gate` | ⚠️ 除「dist 待与源码同批提交」外全绿（发版动作未做） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| 消费者侧 hmi-studio-v2 回归 | ✅ typecheck 0 / test 823 / build / e2e 28 |
+| 消费者侧 hmi-studio-v2 回归 | ✅ v0.8.2 时 typecheck 0 / build / e2e 34/34；v0.8.3 升级回归待发版 |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、
@@ -108,7 +108,8 @@ node ../maotu-reverse/e2e/l5-probe.mjs http://127.0.0.1:5293 hmi-core
 | `CHANGES.md` | 上游基线、派生来源、本地改动逐条登记（含 meta2d MIT 来源） |
 | `docs/roadmap.md` | **路线图**：已完成里程碑 / 进行中 / 待排期 / 搁浅 / 永久关闭 |
 | `docs/review-2026-12-01.md` | 第一次深度审查（v0.6.0）：正确性/安全/生命周期/测试有效性 + 修复复核 |
-| `docs/review-2026-12-01-b.md` | **第二次深度审查（v0.8.1）**：原型污染新入口、拖拽历史、对齐丢锚点等 |
+| `docs/review-2026-12-01-b.md` | 第二次深度审查（v0.8.1）：原型污染新入口、拖拽历史、对齐丢锚点等 |
+| `docs/review-2026-12-02.md` | **第三次深度审查（v0.8.2 对象）**：v0.8.2 引入的回归（N1–N11）、子代理补录、依赖审计、测试缺口、修复复核 |
 | `docs/compat-matrix.md` | 与 maotu 0.6.5 的逐项兼容对照（差异三态表） |
 | `docs/meta2d-adoption-plan.md` | meta2d.js 采纳计划（代价/风险/批次/验证记录） |
 | `docs/shared-data-plane.md` | 2D/3D 共用数据面设计（绑定/运行驱动/事件） |

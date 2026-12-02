@@ -275,12 +275,12 @@ const onNodeClick = ({ label }: { label: string }) => {
 const onUpLoadChange = (e: UploadFile) => {
   if (!e.raw!.type.includes('image/')) {
     ElMessage.error('只能上传图片!');
-    uploadRef.value.clearFiles();
+    uploadRef.value?.clearFiles();
     up_img_list.value = [];
     return false;
   } else if (e.raw!.size / 1024 / 1024 > 1) {
     ElMessage.error('不能上传超过1MB的图像!');
-    uploadRef.value.clearFiles();
+    uploadRef.value?.clearFiles();
     up_img_list.value = [];
     return false;
   }
@@ -306,10 +306,16 @@ const onUpLoadChange = (e: UploadFile) => {
     }
     local_file.value.push(config);
     leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
-    uploadRef.value.clearFiles();
+    uploadRef.value?.clearFiles();
     up_img_list.value = [];
     selected_node_key.value = '本地文件';
     treeRef.value?.setCurrentKey('本地文件');
+  }).catch((err) => {
+    // 子代理审查（2026-12-02）：FileReader 失败此前是未处理的 Promise 拒绝（无提示、无回滚）
+    console.error('[hmi-core] 读取本地文件失败', err);
+    ElMessage.error('读取文件失败');
+    up_img_list.value = [];
+    uploadRef.value?.clearFiles();
   });
 };
 const onDelLocalFile = ({ id }: ILeftAsideConfigItem) => {

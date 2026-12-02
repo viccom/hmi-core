@@ -20,6 +20,7 @@ type __VLS_TemplateResult = ReturnType<typeof __VLS_template>;
 declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     setImportJson: (exportJson: IExportJson) => boolean;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    onHelpClick: (...args: any[]) => void;
     onPreviewClick: (...args: any[]) => void;
     onReturnClick: (...args: any[]) => void;
     onSaveClick: (...args: any[]) => void;
@@ -27,6 +28,7 @@ declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     onItemResizeDone: (...args: any[]) => void;
     canvasChange: (...args: any[]) => void;
 }, string, import('vue').PublicProps, Readonly<MtEditProps> & Readonly<{
+    onOnHelpClick?: (...args: any[]) => any;
     onOnPreviewClick?: (...args: any[]) => any;
     onOnReturnClick?: (...args: any[]) => any;
     onOnSaveClick?: (...args: any[]) => any;

@@ -165,8 +165,12 @@ const escapeXmlAttr = (v: unknown) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-/** CSS 值净化：去掉能跳出声明/规则的字符（`;{}` 引号与反斜杠） */
-const sanitizeCssValue = (v: unknown) => String(v ?? '').replace(/[;{}"'\\]/g, '').trim();
+/**
+ * CSS 值净化：只去掉能提前闭合声明块/样式属性的 `{` `}`。
+ * N4（review-2026-12-02）：不可再删 `;`——`url("data:image/svg+xml;utf8,…")` 这类合法值
+ * 会被截断成半截 URL；引号/`&`/`<` 由外层 XML 转义（escapeXmlAttr）负责，不需要删。
+ */
+const sanitizeCssValue = (v: unknown) => String(v ?? '').replace(/[{}]/g, '').trim();
 /** symbol id 只保留安全字符（它进 `xlink:href="#id"` 与 `id=""`） */
 const sanitizeSymbolId = (id: unknown) => String(id ?? '').replace(/[^A-Za-z0-9_-]/g, '_');
 /** 属性名白名单：字母/下划线开头，允许数字、`-`、`_`、`.`；`--` 开头为自定义属性 */
@@ -219,7 +223,8 @@ export const genDomPropstr = (props: ILeftAsideConfigItemPublicProps) => {
     if (key.startsWith('--')) cssVars.push(`${key}:${sanitizeCssValue(raw)}`);
     else res += ` ${key}="${escapeXmlAttr(raw)}"`;
   }
-  if (cssVars.length) res += ` style="${cssVars.join(';')}"`;
+  // N4：值里的引号/`&` 必须走 XML 转义（data URI 值是合法 CSS），整串最后统一转义。
+  if (cssVars.length) res += ` style="${escapeXmlAttr(cssVars.join(';'))}"`;
   return res;
 };
 /**
@@ -563,12 +568,17 @@ export const positionArrarToPath = (
   offset_x = 0,
   offset_y = 0
 ) => {
+  // N10：非数组（画面 JSON 被改坏）→ 空路径（svg 不画），坐标非有限的坏点跳过。
+  if (!Array.isArray(position_arr)) return '';
+  const valid = position_arr.filter(
+    (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)
+  );
   let path_str = '';
-  for (let index = 0; index < position_arr.length; index++) {
+  for (let index = 0; index < valid.length; index++) {
     if (index === 0) {
-      path_str += `M ${position_arr[index].x + offset_x} ${position_arr[index].y + offset_y}`;
+      path_str += `M ${valid[index].x + offset_x} ${valid[index].y + offset_y}`;
     } else {
-      path_str += ` L ${position_arr[index].x + offset_x} ${position_arr[index].y + offset_y}`;
+      path_str += ` L ${valid[index].x + offset_x} ${valid[index].y + offset_y}`;
     }
   }
   return path_str;

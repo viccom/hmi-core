@@ -1,5 +1,9 @@
 import { CompareOperator, IDoneJson } from '../compat/compat-types';
-/** 路径含禁止段则拒绝（空路径同样拒绝） */
+/**
+ * 路径含禁止段则拒绝（空路径同样拒绝）。
+ * N3（review-2026-12-02）：空段（`a..b` / `.a` / `a.`）同样拒绝——否则会在对象上
+ * 创建名为 `''` 的属性，读写都落在这个真实键上，静默污染文档。
+ */
 export declare function isSafePath(path: string): boolean;
 /** 按点分路径读值（deep=true 时递归 children 按 id 找图元） */
 export declare function readPath(obj: unknown, path: string): unknown;

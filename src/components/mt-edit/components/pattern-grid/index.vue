@@ -65,7 +65,9 @@ const color = computed(() => {
     ['#e4e4e4', '#ebebeb'],
     ['#414141', '#363636']
   ];
-  const [bigGrid, grid] = colors[isDark ? 0 : 1];
+  // 子代理审查（2026-12-02）：原来写成 `isDark ? 0 : 1`——isDark 是 ref，对象恒为真值，
+  // 深色主题下网格仍取浅色配色。必须取 `.value`。
+  const [bigGrid, grid] = colors[isDark.value ? 0 : 1];
   return { bigGrid, grid };
 });
 

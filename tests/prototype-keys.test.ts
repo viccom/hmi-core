@@ -86,3 +86,26 @@ describe('H1 props 键名不得污染 Object.prototype', () => {
     }
   })
 })
+
+describe('N5 原型成员名 + 透传分支（第三次审查）', () => {
+  it('未注册 tag 的透传 props：__proto__ / toString 都被清掉', () => {
+    const doc = JSON.parse(
+      '{"canvasCfg":{},"gridCfg":{},"json":[{"id":"u1","tag":"nope","type":"svg","binfo":{},"props":{"__proto__":"X","toString":{"a":1},"ok":1}}]}',
+    )
+    const warns: string[] = []
+    const r = normalizeDocument(doc as any, mkRegistry() as any, (m) => warns.push(m))
+    const props = (r.importDoneJson[0] as any).props
+    expect(Object.keys(props)).toEqual(['ok'])
+    // 若 toString 成了自有非函数属性，String() 会抛 "toString is not a function"
+    expect(() => String(props)).not.toThrow()
+    expect(warns.some((w) => w.includes('__proto__'))).toBe(true)
+  })
+
+  it('已注册图元的 toString 属性键也被拒绝（不遮蔽共享函数对象）', () => {
+    const r = normalizeDocument(rawDoc('{"toString":{"a":1},"fill":"#fff"}'), mkRegistry() as any, () => {})
+    const props = (r.importDoneJson[0] as any).props
+    expect(Object.prototype.hasOwnProperty.call(props, 'toString')).toBe(false)
+    expect(props.fill.val).toBe('#fff')
+    expect(() => String(props)).not.toThrow()
+  })
+})

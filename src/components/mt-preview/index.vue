@@ -336,8 +336,15 @@ const setupAnimations = () => {
  * 装载文档（onMounted 与 setImportJson 共用）。
  * 审查 H3：换文档前先 dispose 上一份文档注册的定时器——否则操作员切到别的画面后，
  * 旧画面的定时器仍在跑：继续上抛 navigate/link、继续执行 js。
+ *
+ * N1/N2（review-2026-12-02）：mounted 页级事件被推迟到 nextTick，但推迟期间文档可能
+ * 又被换掉（宿主 prop 更新 + 立即 setImportJson），或实例已被卸载。凭代次号只让
+ * 最后一次装载的副作用执行，卸载后一律不执行——否则会跑旧脚本、上抛错误的 navigate。
  */
+let loadGeneration = 0;
+let previewUnmounted = false;
 const loadDocument = (exportJson: IExportJson) => {
+  const generation = ++loadGeneration;
   actionTimers.dispose();
   const { canvasCfg, gridCfg, importDoneJson, eventList, previewSign } = normalizeDocument(
     exportJson as IExportJson & { eventList?: unknown[]; eventFlow?: unknown[]; previewSign?: string },
@@ -357,6 +364,8 @@ const loadDocument = (exportJson: IExportJson) => {
     // 第二次审查 M3：maotu 把它包在 nextTick 里——同步执行时本批图元还没进 DOM，
     // mounted 脚本里 `document.getElementById(id)` 必然拿到 null。这里同样推迟一拍。
     nextTick(() => {
+      // N1/N2：已被后续装载取代 / 实例已卸载 → 这次推迟的副作用作废
+      if (previewUnmounted || generation !== loadGeneration) return;
       const results = dispatchMountedEvents(event_list.value, currentDoc(), runCustomCode);
       results.filter((r) => r.matched).forEach((r) => dispatchPageActions(event_list.value, r.eventId));
       setupAnimations();
@@ -374,6 +383,7 @@ onMounted(() => {
   if (mtPreviewProps.exportJson) loadDocument(mtPreviewProps.exportJson);
 });
 onUnmounted(() => {
+  previewUnmounted = true;
   teardownAnimations();
   actionTimers.dispose();
   unregisterGlobals();

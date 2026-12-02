@@ -164,7 +164,17 @@ const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   deviceInfo: () => [],
   groupEditMode: false
 });
-const emits = defineEmits(['onPreviewClick', 'onReturnClick', 'onSaveClick', 'onThumbnailClick', 'onItemResizeDone', 'canvasChange']);
+const emits = defineEmits([
+  'onPreviewClick',
+  'onReturnClick',
+  'onSaveClick',
+  'onThumbnailClick',
+  'onItemResizeDone',
+  'canvasChange',
+  // 子代理审查（2026-12-02）：帮助按钮此前在库内直接 window.open('http://mt.yaolm.top')，
+  // 宿主拿不到点击、内网/离线点了没反应、外链还是 http。改为交给宿主处理。
+  'onHelpClick'
+]);
 const slots = useSlots();
 const mainPanelRef = ref<InstanceType<typeof MainPanel>>();
 const importJsonRef = ref<InstanceType<typeof ImportJson>>();
@@ -233,7 +243,7 @@ const onAlignSelected = (
   mainPanelRef.value?.onAlignSelected(type);
 };
 const onHelpClick = () => {
-  window.open('http://mt.yaolm.top');
+  emits('onHelpClick');
 };
 const onRedoClick = () => {
   mainPanelRef.value?.onRedo();

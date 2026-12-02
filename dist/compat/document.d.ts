@@ -8,6 +8,17 @@ export interface NormalizeResult {
     importDoneJson: IDoneJson[];
     previewSign: string;
     eventFlow: unknown[];
+    /**
+     * 归一化过程中是否修补过缺失/类型错误的字段（补默认值）。
+     * setImportJson（宿主/服务端文档）直接容忍修补，保证渲染层永远拿到合法形状。
+     */
+    repaired: boolean;
+    /**
+     * 结构性残缺（canvasCfg/gridCfg 不是对象、json 不是数组）——只有这种文档会被导入对话框
+     * 拒绝（弹「导入失败」而不是把画布清空）。缺个别数值字段的老文档只 repaired 不 fatal，
+     * 避免把 maotu 0.3.1 等旧导出物误判为非法。
+     */
+    fatal: boolean;
 }
 export interface RegisteredConfig {
     config: Map<string, ILeftAsideConfigItem[]>;

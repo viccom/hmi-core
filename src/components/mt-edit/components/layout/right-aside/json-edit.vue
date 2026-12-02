@@ -25,8 +25,8 @@
 </template>
 <script setup lang="ts">
 import { VAceEditor } from 'vue3-ace-editor';
-import { ElButton, ElDialog } from 'element-plus';
-import { ref } from 'vue';
+import { ElButton, ElDialog, ElMessage } from 'element-plus';
+import { ref, watch } from 'vue';
 const props = defineProps({
   contentObj: {
     type: Object,
@@ -36,8 +36,19 @@ const props = defineProps({
 const dialogVisible = ref(false);
 const emits = defineEmits(['update:contentObj']);
 const content = ref(JSON.stringify(props.contentObj, null, 2));
+// 子代理审查（2026-12-02）：打开时从 prop 重新快照——只在 setup 快照会让「对话框开着时
+// 外部改了属性（绑定数据/其它面板）」被旧文本覆盖（实测 emit 回旧值）。
+watch(dialogVisible, (open) => {
+  if (open) content.value = JSON.stringify(props.contentObj, null, 2);
+});
 const onYesBtnClick = () => {
-  emits('update:contentObj', JSON.parse(content.value));
-  dialogVisible.value = false;
+  // 非法 JSON：提示并保持对话框打开（此前 JSON.parse 直接抛，点确定毫无反应）
+  try {
+    const parsed = JSON.parse(content.value);
+    emits('update:contentObj', parsed);
+    dialogVisible.value = false;
+  } catch {
+    ElMessage.error('JSON 格式错误，请检查后再提交');
+  }
 };
 </script>

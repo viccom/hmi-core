@@ -98,3 +98,14 @@ describe('L5 alignToGrid 负数对齐到最近格', () => {
     expect(alignToGrid(15, 10)).toBe(20)
   })
 })
+
+describe('N6 mt-dzr 与 mt-edit 的 alignToGrid 必须同算法（第三次审查）', () => {
+  it('负坐标/半格/零网格取值一致，且不产出 -0', async () => {
+    const { alignToGrid: dzrAlign } = await import('../src/components/mt-dzr/utils/index')
+    for (const pos of [-16, -15, -14, -6, -5, -4, -0.4, 0, 4, 5, 6, 14, 15, 16, 25]) {
+      expect(dzrAlign(pos, 10), `pos=${pos}`).toBe(alignToGrid(pos, 10))
+      expect(Object.is(dzrAlign(pos, 10), -0), `pos=${pos} 不应得到 -0`).toBe(false)
+    }
+    expect(dzrAlign(7, 0)).toBe(7)
+  })
+})

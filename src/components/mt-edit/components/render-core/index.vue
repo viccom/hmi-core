@@ -91,7 +91,7 @@ import type { onItemMoveParams } from './types';
 import { eventToVOn } from '../../utils';
 // 审查 H4：MtPreview 注入的实例运行时（多实例互不串扰；未注入时 eventToVOn 回退 window 全局）
 import { ITEM_EVENT_RUNTIME, type ItemEventRuntime } from '@/data-plane/item-events';
-import { cacheStore } from '../../store/cache';
+import { commitHistoryAfterUpdate } from '../../store/history-commit';
 import { getCurrentInstance } from 'vue';
 import TextVue from '@/components/custom-components/text-vue/index.vue';
 import CardVue from '@/components/custom-components/card-vue/index.vue';
@@ -285,8 +285,8 @@ const onRightClick = (e: MouseEvent, item: IDoneJson) => {
   renderCoreEmits('onItemRightClick', e, item);
 };
 const onLineMouseUp = () => {
-  setTimeout(() => {
-    cacheStore.addHistory(globalStore.done_json);
-  }, 1000);
+  // N11（review-2026-12-02）：原来这里 setTimeout(1000) 抢拍记历史——如果用户 1s 内
+  // 再拖一次，第一步历史记的是中间态；改成等本次 update:itemJson 落定后记（与拖图元同路径）。
+  commitHistoryAfterUpdate(() => globalStore.done_json);
 };
 </script>

@@ -1,6 +1,8 @@
 <template>
   <div style="width: 100%; height: 100%">
-    <button class="w-1/1 h-1/1" :style="getStyle(props.type, props.round)">
+    <!-- 子代理审查（2026-12-02）：原生 button 缺 type 时默认是 submit，放进宿主表单里
+         一点就提交表单。补 type="button"（纯行为修正，不改视觉）。 -->
+    <button type="button" class="w-1/1 h-1/1" :style="getStyle(props.type, props.round)">
       <el-text>{{ props.text }}</el-text>
     </button>
   </div>

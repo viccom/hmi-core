@@ -41,7 +41,7 @@
       <path
         :d="
           positionArrarToPath(
-            lineRenderProps.itemJson.props.point_position.val,
+            safePoints,
             lineRenderProps.itemJson.binfo.left + offset,
             lineRenderProps.itemJson.binfo.top + offset
           )
@@ -98,7 +98,7 @@
       <path
         :d="
           positionArrarToPath(
-            lineRenderProps.itemJson.props.point_position.val,
+            safePoints,
             lineRenderProps.itemJson.binfo.left + offset,
             lineRenderProps.itemJson.binfo.top + offset
           )
@@ -125,7 +125,7 @@
         v-if="lineRenderProps.itemJson.props.ani_type.val === 'waterdrop'"
         :d="
           positionArrarToPath(
-            lineRenderProps.itemJson.props.point_position.val,
+            safePoints,
             lineRenderProps.itemJson.binfo.left + offset,
             lineRenderProps.itemJson.binfo.top + offset
           )
@@ -170,7 +170,7 @@
         <animateMotion
           :path="
             positionArrarToPath(
-              lineRenderProps.itemJson.props.point_position.val,
+              safePoints,
               lineRenderProps.itemJson.binfo.left + offset,
               lineRenderProps.itemJson.binfo.top + offset
             )
@@ -201,7 +201,7 @@
       </g>
       <g v-if="lineRenderProps.itemJson.active">
         <circle
-          v-for="(item, index) in lineRenderProps.itemJson.props.point_position.val"
+          v-for="(item, index) in safePoints"
           :key="index"
           pointer-events="fill"
           :id="`point-${lineRenderProps.itemJson.id}-${index}`"
@@ -214,7 +214,7 @@
           :class="
             lineRenderProps.mode === 'line-edit' &&
             index !== 0 &&
-            index !== lineRenderProps.itemJson.props.point_position.val.length - 1
+            index !== safePoints.length - 1
               ? 'cursor-remove'
               : 'cursor-pointer'
           "
@@ -258,6 +258,15 @@ const grid_align_size = computed(() =>
   !lineRenderProps.grid.align || !lineRenderProps.grid.enabled ? 1 : lineRenderProps.grid.size
 );
 const addPointPosition = ref();
+/**
+ * N10（review-2026-12-02）：point_position 是画面 JSON 里的普通字段，属性面板的 jsonEdit
+ * 可以把它改成非数组。原实现在模板与 watcher 里直接 `.length` / `.forEach`，一条坏连线
+ * 会让整个 MtPreview 挂载失败（同屏其它图元一起消失）。模板渲染面统一走这个规范化数组。
+ */
+const safePoints = computed<{ x: number; y: number }[]>(() => {
+  const raw = lineRenderProps.itemJson.props?.point_position?.val;
+  return Array.isArray(raw) ? raw : [];
+});
 const onMouseDown = (
   de: MouseTouchEvent,
   point_index: number,
@@ -267,6 +276,8 @@ const onMouseDown = (
   if (lineRenderProps.lockState) {
     return;
   }
+  // N10：point_position 非数组时模板不渲染任何点/命中区，这里也不做点编辑
+  if (!safePoints.value.length) return;
 
   de.stopPropagation();
   // 如果是编辑模式 并且不是第一个点或者不是最后一个点
@@ -274,10 +285,10 @@ const onMouseDown = (
     lineRenderProps.mode === 'line-edit' &&
     type == 'edit' &&
     point_index !== 0 &&
-    point_index !== lineRenderProps.itemJson.props.point_position.val.length - 1
+    point_index !== safePoints.value.length - 1
   ) {
     //删除该点
-    const new_point_position = lineRenderProps.itemJson.props.point_position.val;
+    const new_point_position = safePoints.value;
     new_point_position.splice(point_index, 1);
     lineRenderEmits('update:itemJson', {
       ...lineRenderProps.itemJson,
@@ -416,10 +427,17 @@ const onMouseDown = (
     document.removeEventListener('mouseup', onMouseUp);
     document.removeEventListener('touchmove', onMouseMove);
     document.removeEventListener('touchend', onMouseUp);
-    const itemRect = document
-      .querySelector(`#${lineRenderProps.itemJson.id} g .real`)!
-      .getBoundingClientRect();
-    const canvas_area_bounding_info = lineRenderProps.canvasDom!.getBoundingClientRect();
+    const real = document.querySelector(`#${lineRenderProps.itemJson.id} g .real`);
+    const canvasDom = lineRenderProps.canvasDom;
+    lineRenderEmits('setIntention', 'none');
+    // N11：历史提交移到本函数末尾——onMouseDown 里就 emit 会导致拖拽过程按「按下前的
+    // 快照」记历史（拖完不可撤销/记到错的坐标）。这里等 update:itemJson 发完再通知宿主。
+    if (!real || !canvasDom) {
+      lineRenderEmits('lineMouseUp');
+      return;
+    }
+    const itemRect = real.getBoundingClientRect();
+    const canvas_area_bounding_info = canvasDom.getBoundingClientRect();
     const new_left =
       (itemRect?.left - canvas_area_bounding_info?.left) / lineRenderProps.canvasCfg.scale;
     const new_top =
@@ -440,7 +458,7 @@ const onMouseDown = (
         ...lineRenderProps.itemJson.props,
         point_position: {
           ...lineRenderProps.itemJson.props.point_position,
-          val: lineRenderProps.itemJson.props.point_position.val.map(
+          val: safePoints.value.map(
             (m: { x: number; y: number }) => {
               return {
                 x: m.x - move_x,
@@ -451,15 +469,17 @@ const onMouseDown = (
         }
       }
     });
+    lineRenderEmits('lineMouseUp');
   };
   document.addEventListener('mousemove', onMouseMove);
   document.addEventListener('mouseup', onMouseUp);
   document.addEventListener('touchmove', onMouseMove);
   document.addEventListener('touchend', onMouseUp);
-  lineRenderEmits('lineMouseUp');
 };
 const getCenterPositions = (point_position: { x: number; y: number }[]) => {
   const res: { x: number; y: number }[] = [];
+  // N10：非数组（jsonEdit 把 point_position.val 改坏）/ 空数组 → 无中点
+  if (!Array.isArray(point_position)) return res;
   //根据当前点坐标计算每两点的中点坐标
   point_position.forEach((item, index) => {
     if (index === point_position.length - 1) {
