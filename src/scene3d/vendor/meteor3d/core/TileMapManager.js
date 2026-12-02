@@ -12,8 +12,14 @@ export class TileMapManager {
         this.zoom = 18; // Default high resolution
         this.clippingEnabled = true;
 
-        // Tianditu Token
-        this.token = 'd3940c4f1d55fdfb8b053ad7f1e0c80d';
+        // [PATCH-08] 瓦片服务密钥由宿主注入（SceneManager.setTileMapToken / SceneRuntime.tileMapToken）：
+        // 内核不内置任何凭据；缺省空串 = 不加载底图瓦片。
+        this.token = '';
+    }
+
+    /** 设置瓦片服务密钥（宿主自己的 key）；空串 = 停止加载底图 */
+    setToken(token) {
+        this.token = typeof token === 'string' ? token : '';
     }
 
     /**
@@ -78,6 +84,8 @@ export class TileMapManager {
      */
     update(camera) {
         if (!this.minTile || !this.maxTile) return;
+        // [PATCH-08] 无密钥零请求：加载失败会出缓存、本方法每帧重试——无密钥时等于对瓦片服务热重试
+        if (!this.token) return;
 
         // Update Frustum
         const frustum = new THREE.Frustum();

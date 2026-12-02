@@ -95,6 +95,14 @@ check "package.json exports 根入口指向 dist/index.d.ts" \
 check "产物外置依赖 ⊆ package.json 声明面（审查 A4）" \
   node scripts/check-externals.mjs
 
+# 3D 样式产物（审查 B 类 P1，2026-12-03）：./3d 组件的样式打进独立的 dist/hmi-core.css，
+# 宿主须与 style.css 一起引入（v2 main.ts）——此前未在 exports 显式声明、门禁也不查，丢了没人发现。
+check "package.json exports 显式声明 dist/hmi-core.css（3D 样式产物）" \
+  node -e "process.exit(require('./package.json').exports['./dist/hmi-core.css'] === './dist/hmi-core.css' ? 0 : 1)"
+if [ -f dist/hmi-core.css ]; then ok "dist/hmi-core.css 存在（$(du -h dist/hmi-core.css | cut -f1)）"; else bad "dist/hmi-core.css 缺失"; fi
+check "dist/hmi-core.css 含 3D 壳层样式与 C2 控件/主题桥（.mt-scene-editor / .right-panel）" \
+  node -e "const s=require('fs').readFileSync('dist/hmi-core.css','utf8'); process.exit(s.includes('mt-scene-editor') && s.includes('right-panel') ? 0 : 1)"
+
 if [ -f "$ES" ]; then
   # ES 产物：框架运行时必须是外置 import，而不是被打进来
   for pkg in vue element-plus "@vueuse/core" "vue/server-renderer"; do
@@ -197,6 +205,19 @@ if [ -f "$ES" ]; then
     if grep -q "from \"$pkg\"" "dist/3d/hmi-3d.js"; then ok "3D 外置 $pkg"; else bad "3D 未外置 $pkg"; fi
   done
 fi
+
+# 3D 出口面（审查 B 类 P1，2026-12-03）：
+# - 上游后端客户端 DBManager 不再从 ./3d 导出，且其代码不得残留在产物里（地址指纹 localhost:3001）
+# - 宿主自装配运行页要复用的内核逻辑必须在出口上（否则消费仓又会复制一份）
+# - vendor 里不得内置瓦片服务密钥（上游写死了作者的天地图 token）
+check "3D 子入口不导出 DBManager（上游后端客户端；存储面是注入式 SceneStoreAdapter）" \
+  node -e "const s=require('fs').readFileSync('dist/3d/hmi-3d.js','utf8'); process.exit(/[A-Za-z0-9_$]+ as DBManager\b/.test(s) ? 1 : 0)"
+check "3D 子入口产物不含上游后端客户端代码（localhost:3001 指纹）" \
+  node -e "const s=require('fs').readFileSync('dist/3d/hmi-3d.js','utf8'); process.exit(s.includes('localhost:3001') ? 1 : 0)"
+check "3D 子入口导出 docToUpstream 与 applyBindingEffect（宿主自装配运行页复用）" \
+  node -e "const s=require('fs').readFileSync('dist/3d/hmi-3d.js','utf8'); process.exit(/[A-Za-z0-9_$]+ as docToUpstream\b/.test(s) && /[A-Za-z0-9_$]+ as applyBindingEffect\b/.test(s) ? 0 : 1)"
+check "3D 子入口不含内置瓦片密钥（token 类标识 = 32 位十六进制字面量）" \
+  node -e "const s=require('fs').readFileSync('dist/3d/hmi-3d.js','utf8'); process.exit(/\b(?:token|tk|key)\w*\s*[:=]\s*['\"][0-9a-f]{32}['\"]/i.test(s) ? 1 : 0)"
 
 # ── 4. 体积预算 ─────────────────────────────────────────────────
 echo "=== 4. 体积预算（超出说明有第二份运行时或死依赖被打进来）==="

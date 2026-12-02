@@ -10,6 +10,8 @@ type MtSceneEditorProps = {
     autoSaveMs?: number;
     /** [B3] 宿主设备树提供者（绑定面板「选点位」用；后端能力注入，内核不做 IO） */
     deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
+    /** GIS 底图瓦片服务密钥（宿主自己的 key；内核不内置凭据，缺省 = 不加载底图瓦片） */
+    tileMapToken?: string;
 };
 /** 手动保存（供宿主顶栏「保存」按钮经 ref 调用） */
 declare function save(): Promise<SceneSaveResult>;
@@ -99,5 +101,6 @@ declare const _default: import('vue').DefineComponent<MtSceneEditorProps, {
 }>, {
     assetLibrary: SceneAssetLibrary;
     autoSaveMs: number;
+    tileMapToken: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;
 export default _default;

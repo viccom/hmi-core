@@ -107,6 +107,8 @@ export class SceneManager {
         this.environmentUrl = null; // 当前环境贴图 URL
         this.geoSystem = null;      // Layer 1: 坐标系统
         this.tileMapManager = null; // Layer 2: 瓦片地图
+        this.tileMapToken = '';     // 瓦片服务密钥（[PATCH-08] 宿主经 setTileMapToken 注入；内核不内置）
+        this.tileMapTokenWarned = false; // 「底图缺密钥」只提示一次
         this.gisConfig = null;
         this.gridHelper = null; // 网格辅助平面
         this.gridVisible = false;
@@ -1200,6 +1202,16 @@ export class SceneManager {
     }
 
     /**
+     * [PATCH-08] 设置 GIS 底图瓦片服务密钥（宿主自己的 key；内核不内置任何凭据）。
+     * 空串 = 不加载底图瓦片。可在任意时刻调用：管理器已存在则就地更新。
+     * @param {string} token
+     */
+    setTileMapToken(token) {
+        this.tileMapToken = typeof token === 'string' ? token : '';
+        this.tileMapManager?.setToken(this.tileMapToken);
+    }
+
+    /**
      * 配置 GIS 投影：中心锚定在 (0,0,0)
      * @param {{center:{lng:number,lat:number},size:number,bounds:{maxLat,minLat,maxLng,minLng},enable:boolean}} config
      */
@@ -1227,11 +1239,18 @@ export class SceneManager {
             if (!this.tileMapManager) {
                 this.tileMapManager = new TileMapManager(this.scene, this.geoSystem);
             }
+            // [PATCH-08] 密钥由宿主注入；没有密钥则底图不加载（只提示一次，不每帧刷日志）
+            this.tileMapManager.setToken(this.tileMapToken);
+            const showBaseMap = config.showBaseMap ?? false;
+            if (showBaseMap && !this.tileMapToken && !this.tileMapTokenWarned) {
+                this.tileMapTokenWarned = true;
+                console.warn('[SceneManager] GIS 底图需要瓦片服务密钥：请经 setTileMapToken() 注入宿主自己的 key；未配置时不加载底图');
+            }
 
             // 3. 更新地图状态
             const size = config.size || 1000;
             this.tileMapManager.updateMap(size, true);
-            this.tileMapManager.setVisible(config.showBaseMap ?? false);
+            this.tileMapManager.setVisible(showBaseMap);
 
             // 4. 网格辅助线
             const segments = Math.max(1, Math.round(size / 10));

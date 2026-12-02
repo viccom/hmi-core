@@ -583,3 +583,33 @@ R-6 非宿主裸场景 fallback 无自动化。
 
 - **验证**：purity ✅ / typecheck 两遍 0 / 单测 44 文件 404/404 / build 0 告警 / `artifact-gate.sh --no-build` 全绿。
 
+### 批次 R19：审查 B 类架构债 P1——3D 出口与纯度收口（v0.11.0，2026-12-03）
+
+范围 = 审查报告 B 类中「高收益、低风险」的内核批（方案经用户确认：按方案执行 P1）。含 **1 处破坏性
+出口变更**（`./3d` 不再导出 `DBManager`，故升 minor）与 **1 个新发现的功能 BUG 修复**（资产图元拖放）。
+每条动工前都对当前代码重新取证，方案里有 4 处描述与实际不符，已按实际情况处理并在下文注明。
+
+| # | 来源 | 改动 |
+|---|---|---|
+| R19-1 | **BUG**（复核 M1 时发现，此前审查漏判） | vendor `Viewport.vue` 的资产对象工厂声明在 `onMounted` 回调**内部**，而拖放处理 `onDrop` 在 setup 作用域——词法上取不到 → **拖入资产图元直接 `ReferenceError`**（v0.10.6 消费仓 e2e 实测 `buildPartObjects is not defined`；自 B2 起即坏，此前无任何用例覆盖该路径）。修复：工厂抽到内核 `src/scene3d/part-factory.ts`（`createPartFactory(THREE)`：three 构造面的结构化最小面，**不新增依赖**——备选 `@types/three` 会连带拉进 rapier3d/fflate/meshoptimizer 等仅类型用途的包；序号按工厂实例递增，与原 per-Viewport 语义一致），Viewport 在 setup 作用域经 import 取用。+6 条单测 |
+| R19-2 | M2 | `src/scene3d/3d.ts`：**移除 `DBManager` 导出**（上游 Meteor 自带后端客户端，外部零消费；移除后被 tree-shaking 摇掉，产物不再含上游后端地址 `localhost:3001`）；**新增导出** `docToUpstream`、`applyBindingEffect`（及 `UpstreamSceneData` / `ViewerSceneManagerLike` 等类型）——宿主自装配运行页时复用，消费仓不再各留一份 |
+| R19-3 | M4 | vendor `TileMapManager.js` 不再内置上游作者的天地图 token（缺省空串 + `setToken()`）。**只清 token 不够**：`update()` 每帧扫视锥内瓦片、失败即出缓存下帧重试，无密钥 = 对瓦片服务热重试——故同时加「无密钥直接返回（零请求）」守卫；`SceneManager.setTileMapToken()`（管理器已存在则就地更新，底图请求缺密钥只 warn 一次）；注入通道 `SceneRuntime.tileMapToken` + `MtSceneEditor` 新 prop `tile-map-token`（缺省 `''`）。**行为变更（有意）**：GIS 底图需宿主注入自己的密钥；当前无消费方使用 GIS（v2 仅 `gisConfig: null`）。+4 条单测 |
+| R19-4 | M3 | `sceneService.js`：文案与注释去掉宿主/后端名（封面报错改为「内核未提供场景封面存储能力…」），删除 5 个零引用的上游同名 stub（方案原文只要求改文案；核对后 stub 无人引用，一并删）；删除零引用的本地替换 `editor/config.js`（唯一含 `import.meta.env` 的文件，零 importer——方案原文是「去掉残留」，实际整文件是死代码）；`LibraryPanel.vue` 两处与代码不符的 PATCH-06 注释改正（`Industrial:` → `Asset:`、数据来源）；`Toolbar.vue` 清除无效选项 `stripBindings: true` 与过时注释（PATCH-04 早已撤销该开关，`saveScene` 只读 `allowIncomplete`） |
+| R19-5 | A3 更正 | `scripts/core-purity.mjs` 的 `VENDOR_IO_EXEMPT` **移除 2 条多余豁免**（`editor/config.js`、`editor/services/sceneService.js`）。R18-3 登记这 5 条时依据的是一份含「rs-iot 字样」规则的试跑，而正式规则集并不命中这两个文件——多余豁免会掩盖这些文件里将来真实引入的违禁代码。逐项复核（换一个不在豁免表内的 key 重新扫描）：保留的 3 条确属必要（`DBManager.js` 5 处 / `loadScene.js` 1 处 / `basis_transcoder.js` 2 处） |
+| R19-6 | M6 | `package.json` `exports` 显式声明 `./dist/hmi-core.css`；`artifact-gate.sh` 新增 7 条（3D 样式产物的声明/存在/内容；3D 出口不导出 `DBManager`、产物无上游后端地址、导出 `docToUpstream`+`applyBindingEffect`、不含内置瓦片密钥——4 条出口检查已在 v0.10.6 旧产物上验证全红）；删除孤立入口 `src/scene3d/index.ts`（零引用、未在 exports 声明）；`*.vue` 全局声明去重为单一来源 `src/env.d.ts`——方案原文是「删重复的 vue-shim」，实际该文件只有第一个块重复，另两个 vendor JS 模块声明仍在用，故只删重复块并修正 `tsconfig.strict.json` 的 include（原写的根 `env.d.ts` 并不存在） |
+| R19-7 | M3 | `PATCHES.md` **按对上游 `5ca4b84` 的实际 diff 重写**（逐文件比对，不凭注释推断）：补丁 PATCH-01~08（方案原文只要求改 02/05/06 三行；实际 01/03 的描述也与代码有出入，一并校正；新增 PATCH-08 瓦片密钥）、原样带入文件清单、本地替换/新增表（修正 spark 桩路径、删除 config 行）、已知边界（`window.editor` 总线 / 保存桥模块单例 / pinia store id `'editor'`） |
+
+- **验证**：purity ✅ / typecheck 两遍 0 / 单测 46 文件 414/414（+10）/ build 0 告警 / 主产物
+  （`hmi-core.{es,umd}.js`、`style.css`、`packs/industry.js`、`index.d.ts`）逐字节未变 / A–F 8/8。
+  `dist/hmi-core.css` 的唯一差异是 `Viewport.vue` 的 scoped 哈希（源码变更所致，无视觉变化）。
+  产物门禁新增 7 条全绿；提交前唯一红项是 §5 版本纪律（HEAD 仍挂 v0.10.6 tag，属发版中间态）。
+- **消费侧回归**（本地覆盖新产物，跑完恢复 node_modules）：新增 `e2e/scene3d-part-drop.spec.ts`
+  PD-1——v0.10.6 红（页面错误 `buildPartObjects is not defined`、场景树 101→101）→ 新产物绿
+  （场景树 +6 子件、零脚本错误、保存后库里 objects +6 且 bid 互不相同）；既有 3D e2e 保持绿
+  （往返 6 / 组态 11 / 视觉 6）。见 v2 仓。
+- **升级须知**：`./3d` 的 `DBManager` 导出已移除——如有消费方自行 `new DBManager()` 打 Meteor 后端，
+  v0.11.0 起需自备（内核走注入式 `SceneStoreAdapter`）；需要 GIS 底图的宿主传 `tile-map-token`。
+- **未改（在册）**：`window.editor` 总线（P3，决定不替换，已在 PATCHES.md 登记为已知边界）；
+  `MtSceneViewer` 定位（P2）；pinia store id / 保存桥模块单例 / `three >=0.150` 过宽的 peer 范围（M5）；
+  内核非 vendor 代码注释里以宿主/后端名举例的说明文字（纯注释，不影响耦合）。
+

@@ -1,4 +1,4 @@
-# hmi-core 架构与契约（2026-12-02）
+# hmi-core 架构与契约（2026-12-03 更新）
 
 > 本文是内核对外契约的**权威快照**：分层归属、出口规则、注入点、宿主接入纪律。
 > 配套：`AGENTS.md`（五问准入与底线）、`CHANGES.md`（R 批次登记）、
@@ -30,10 +30,11 @@ hmi-core = **2D + 3D 组态编辑器/查看器的通用核心设施**（行业�
 |---|---|---|---|
 | `@iotgit/hmi-core` | `dist/hmi-core.{es,umd}.js` + `dist/style.css` | 2D 编辑器/查看器/数据面/兼容层 | vue、element-plus、@vueuse/core（peer） |
 | `@iotgit/hmi-core/packs/industry` | `dist/packs/industry.js` | 行业图元包（FUXA 112 + Consigne 30） | 无运行时依赖；**ESM-only**（UMD `<script>` 不可用，R-3） |
-| `@iotgit/hmi-core/3d` | `dist/3d/hmi-3d.js` + `dist/scene3d/3d.d.ts` | 3D 契约 + `MtSceneEditor`/`MtSceneViewer` + vendor 引擎面（`SceneManager`/`PersistenceManager`/`DBManager`） | three、pinia、three-mesh-bvh@^0.9.10、3d-tiles-renderer（**optional peer**）；2D 消费者零负担（gate §3.6 主 bundle 零 three 指纹） |
+| `@iotgit/hmi-core/3d` | `dist/3d/hmi-3d.js` + `dist/scene3d/3d.d.ts` + `dist/hmi-core.css` | 3D 契约 + `MtSceneEditor`/`MtSceneViewer` + vendor 引擎面（`SceneManager`/`PersistenceManager`；**不含** `DBManager`，v0.11.0 起）+ 宿主自装配运行页复用的 `docToUpstream`/`applyBindingEffect` | three、pinia、three-mesh-bvh@^0.9.10、3d-tiles-renderer（**optional peer**）；2D 消费者零负担（gate §3.6 主 bundle 零 three 指纹） |
 
-**CSS 注意**：3D 组件的 scoped css 打进 **`dist/hmi-core.css`**（独立于 `style.css`）——
-使用 `./3d` 组件的宿主需同时引入两个 css（v2 main.ts 即此做法，2026-12-02 实施发现）。
+**CSS 注意**：3D 组件的样式打进 **`dist/hmi-core.css`**（独立于 `style.css`；v0.11.0 起在 `exports`
+显式声明并由 gate 校验存在与内容）——使用 `./3d` 组件的宿主需同时引入两个 css（v2 main.ts 即此做法，
+2026-12-02 实施发现）。
 
 ---
 
@@ -49,6 +50,7 @@ hmi-core = **2D + 3D 组态编辑器/查看器的通用核心设施**（行业�
 | `SceneAssetLibrary` | `{list,byId}` | 3D 行业部件（参数化几何 spec） |
 | `deviceTree` | `() => Promise<RichDeviceNode[]>` | 绑定面板选点位（后端能力注入） |
 | `SceneFieldPolicy` / `NavParser` | 函数 | 3D 求值的合成字段判定 / navigate 解析（宿主语义） |
+| `tileMapToken`（`SceneRuntime` / `MtSceneEditor` 的 `tile-map-token`） | string（缺省 `''`） | GIS 底图瓦片服务密钥——宿主自己的 key，**内核不内置任何凭据**；缺省 = 不加载底图瓦片（零请求）。直接 `new SceneManager()` 的宿主调 `setTileMapToken()` |
 
 **CSS 加载顺序契约（R-4）**：宿主的 `--hmi-*` 品牌覆盖必须在 `hmi-core/dist/style.css`
 **之后**加载（v2 theme-bridge.css 即此模式）——顺序颠倒宿主会被内核默认值压掉。
@@ -71,6 +73,11 @@ border(-strong) / text-1..3 / accent / grid-minor(+major)`，全部 `var(--el-*,
 ## 5. vendor（Meteor3D）纪律
 
 - 唯一副本在 `src/scene3d/vendor/meteor3d/`；**消费仓不得复制**（两份漂移防线）。
-- 升级 = 拷新版 vendor → 按 `PATCHES.md` 重放补丁（PATCH-01~07，07 为视口主题化）→
-  4 个宿主触点改写保持（`SceneRuntimeContext` 注入）。
-- vendor 是 JS/SFC——不补 d.ts；面向内核的类型化入口在 B1 契约文件。
+- vendor 是 JS/SFC——不补 d.ts；面向内核的类型化入口在 B1 契约文件。**内核逻辑不放 vendor 目录**：
+  存储桥 `doc-merge.ts`、资产工厂 `part-factory.ts`、绑定落地 `viewer-effects.ts` 都在 `src/scene3d/`
+  下，vendor 组件经 import 取用（可单测；放错作用域曾导致拖放 `ReferenceError`，见 CHANGES R19-1）。
+- 升级 = 拷新版 vendor → 按 `PATCHES.md` 重放补丁（PATCH-01~08；07 视口主题化、08 瓦片密钥不内置）
+  → 宿主触点保持 `SceneRuntimeContext` 注入。
+- `PATCHES.md` 的依据是对上游 commit 的**实际 diff**（2026-12-03 起逐文件比对），不是注释推断。
+- 已知边界（登记不修）：`window.editor` 总线、保存桥模块单例、pinia store id `'editor'`——见
+  `PATCHES.md`「已知边界」。

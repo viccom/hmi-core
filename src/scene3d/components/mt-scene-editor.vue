@@ -89,11 +89,14 @@ type MtSceneEditorProps = {
   autoSaveMs?: number;
   /** [B3] 宿主设备树提供者（绑定面板「选点位」用；后端能力注入，内核不做 IO） */
   deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
+  /** GIS 底图瓦片服务密钥（宿主自己的 key；内核不内置凭据，缺省 = 不加载底图瓦片） */
+  tileMapToken?: string;
 };
 
 const props = withDefaults(defineProps<MtSceneEditorProps>(), {
   assetLibrary: undefined,
   autoSaveMs: 0,
+  tileMapToken: '',
 });
 
 const emits = defineEmits([
@@ -136,6 +139,7 @@ provideSceneRuntime({
   autoSaveMs: 0,
   getDoc: () => (doc.value ? toRaw(doc.value) : null),
   saveInitialView: (view) => saveInitialViewDoc(view),
+  get tileMapToken() { return props.tileMapToken; },
 });
 import { emptyAssetLibrary } from '../asset-library';
 const emptyFallback = emptyAssetLibrary();

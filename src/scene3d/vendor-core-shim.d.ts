@@ -5,5 +5,4 @@
 declare module '*/vendor/meteor3d/core/index.js' {
   export const SceneManager: any
   export const PersistenceManager: any
-  export const DBManager: any
 }

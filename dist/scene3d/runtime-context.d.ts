@@ -18,6 +18,11 @@ export interface SceneRuntime {
     getDoc?: () => SceneDoc | null;
     /** 保存初始视角的唯一写路径（替代 sceneService 的 window.__hmi3d.saveInitialView 委派）：写 doc 并落库，返回已保存视角 */
     saveInitialView?: (view: SceneView) => Promise<SceneView>;
+    /**
+     * GIS 底图瓦片服务密钥（PATCH-08）：宿主自己的 key，内核不内置任何凭据。
+     * 缺省空串 = 不加载底图瓦片（零请求）。
+     */
+    tileMapToken?: string;
 }
 export declare const SCENE_RUNTIME_KEY: InjectionKey<SceneRuntime>;
 /** vendor 组件侧读取；脱离提供方单独渲染时抛错（缺 storeAdapter 无法加载场景，属配置错误） */

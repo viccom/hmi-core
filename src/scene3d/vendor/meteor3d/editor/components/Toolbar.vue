@@ -170,11 +170,9 @@ const save = async (isAutoSave = false) => {
   isSaving.value = true;
   try {
     await persistenceManager.saveScene({
-      allowIncomplete: allowPartialSave.value,
-      // 2026-11-26 本地补：本编辑器未使用「跨模型节点重挂」，而 nodeGraph/nodeBindings
-      // 恢复链路对同一 GLTF 多实例场景有骨骼重挂缺陷（实测四肢飞至 150m）。
-      // 剥离后加载端跳过该恢复段，各实例保持克隆标准姿势。详见 PersistenceManager.saveScene。
-      stripBindings: true
+      allowIncomplete: allowPartialSave.value
+      // （PATCH-04）曾在此传 `stripBindings: true` 剥离 nodeGraph——该开关已撤销，
+      // saveScene 只读 allowIncomplete；残留的无效选项与过时注释于 2026-12-03 清除。
     });
     if (!isAutoSave) {
       message.success('场景已保存！');

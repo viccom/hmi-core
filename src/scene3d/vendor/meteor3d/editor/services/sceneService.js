@@ -1,21 +1,18 @@
 /**
  * sceneService 适配桩（本地替换上游 `services/sceneService.js`）。
  *
- * 上游服务层打 Meteor 自带后端（`/api/scene/...`，Express+MongoDB）。本项目文档走
- * rs-iot 的 `scenes` 资源族，故这里只实现被面板用到、且语义可映射的两个函数：
- *   - saveInitialView(sceneId, view)      → 写 doc.scene.initialView
- *   - uploadSceneThumbnail(...)           → 不支持（rs-iot 无缩略图端点），显式报错
- * 其余上游函数（列表/新建/删除/精选）由 hmi-studio 的列表页承担，不在 vendor 内实现。
+ * 上游服务层打 Meteor 自带后端（`/api/scene/...`，Express+MongoDB）。内核不绑定任何后端
+ * （五问 Q1）：这里只保留被面板用到的两个函数，写路径全部**委派**给注入的保存桥——
+ *   - saveInitialView(sceneId, view)   → 委派壳层保存桥（适配器 + 乐观锁 + 语义层合并）
+ *   - uploadSceneThumbnail(...)        → 内核不提供封面存储能力，显式报错
+ * 列表/新建/删除/精选属应用生命周期（五问 Q4），由宿主页面承担，不在内核实现。
  *
  * **写路径纪律（2026-11-28 收口）**：本文件**不得自己 GET+PUT**。
  * 原实现自己读-改-写文档，绕开了适配器 → ① 服务器版本已 +1 而适配器缓存的 version 变旧
  * → 下一次保存必撞 409；② 适配器合并时用旧 `lastDoc.scene` 打底 → 刚存的视角被回退。
- * 现在只做**委派**：视角写入由 hmi-studio 壳层经 `window.__hmi3d.saveInitialView`
- * 走唯一保存链路完成（适配器 + 乐观锁 + 语义层合并）。
  */
 
-// [B2] 保存桥由注入上下文带入（不再读 window.__hmi3d）：
-// MtSceneEditor 在 provide 后调 setSceneServiceBridge(runtime) 完成绑定。
+// [B2] 保存桥由注入上下文带入：MtSceneEditor 在 provide 后调 setSceneServiceBridge(...) 完成绑定。
 let sceneBridge = null
 export function setSceneServiceBridge(bridge) {
   sceneBridge = bridge
@@ -30,15 +27,8 @@ export async function saveInitialView(sceneId, view) {
   return sceneBridge.saveInitialView(view)
 }
 
-/** 不支持场景封面（rs-iot 无对应端点）——**显式抛错**，让上游面板显示
- *  「初始视角已保存，但场景封面保存失败」，而不是谎报「已保存」 */
+/** 场景封面：内核不提供缩略图存储（后端能力须由宿主注入，目前无此注入点）——**显式抛错**，
+ *  让上游面板显示「初始视角已保存，但场景封面保存失败」，而不是谎报「已保存」 */
 export async function uploadSceneThumbnail() {
-  throw new Error('rs-iot 暂无 3D 场景缩略图端点')
+  throw new Error('内核未提供场景封面存储能力（宿主尚未注入缩略图存储）')
 }
-
-/** 上游列表页用，本模块不用（保留导出避免任何残留引用报错） */
-export async function getScenes() { return { scenes: [] } }
-export async function createScene() { throw new Error('not supported in hmi-studio') }
-export async function deleteScene() { throw new Error('not supported in hmi-studio') }
-export async function getSceneData() { throw new Error('not supported in hmi-studio') }
-export async function updateSceneFeaturedStatus() { throw new Error('not supported in hmi-studio') }

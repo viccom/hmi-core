@@ -41,13 +41,16 @@ import { storeToRefs } from 'pinia';
 import { useSceneRuntime } from '../../../../runtime-context';
 // [PATCH-01 / B2] 存储桥（注入适配器 → 上游 DBManager 形状）是内核逻辑，不放 vendor 目录
 import { createUpstreamDbManager } from '../../../../doc-merge';
+// [PATCH-05] 资产工厂（AssetLibrary spec → three Mesh 数组）是内核逻辑，不放 vendor 目录
+import { createPartFactory } from '../../../../part-factory';
 
 const container = ref(null);
 const canvas = ref(null);
 const editorStore = useEditorStore();
 const { selectedObject } = storeToRefs(editorStore);
-/** 同类资产的实例序号（同拖两台不能同名——设备反查按名称前缀分组，hmi-studio 实测） */
-let partInstanceSeq = 0;
+/** 资产工厂按编辑器实例创建：同类资产的实例序号在实例内递增（同拖两台不能同名——
+ *  设备反查按名称前缀分组，hmi-studio 实测） */
+const partFactory = createPartFactory(THREE);
 // [B2] PATCH-02 重写：场景 id 来自注入上下文（内核组件不依赖 vue-router）
 const sceneRuntime = useSceneRuntime();
 
@@ -303,14 +306,13 @@ const onDrop = async (event) => {
       return;
     }
   } else if (type.startsWith('Asset:')) {
-    // [PATCH-05] 工业图元：一个图元 = 一组基础几何子件（各自独立 bid，可单独绑点位）。
-    // 由 hmi-studio 的 adapter/industrial-parts 提供 spec；这里只负责建 three 对象并入场景。
+    // [PATCH-05] 资产图元：一个图元 = 一组基础几何子件（各自独立 bid，可单独绑点位）。
+    // spec 来自注入的 AssetLibrary（宿主资产包）；three 对象由内核 part-factory 构建。
     const partId = type.slice('Asset:'.length)
-    // [B2] PATCH-05 重写：资产 spec 来自注入的 AssetLibrary；three 对象由本地工厂构建
     const entry = sceneRuntime.assetLibrary.byId(partId)
-    if (!entry) { console.error('未知工业图元:', partId); return }
+    if (!entry) { console.error('未知资产图元:', partId); return }
     const dropPosition = getDropPosition(event);
-    const objects = buildPartObjects(entry, dropPosition)
+    const objects = partFactory.build(entry, dropPosition)
     if (!objects?.length) { console.error('资产无子件:', partId); return }
     // 多子件各自独立入场景（**不能包 Group**：上游序列化按 group 存成一个对象，
     // 子件的 bid/几何会丢，绑定点位也无从谈起）。一次 CompositeCommand 统一撤销。
@@ -366,6 +368,8 @@ const onDrop = async (event) => {
 onMounted(async () => {
   editorStore.resetPartialSavePermission();
   sceneManager = new SceneManager(canvas.value);
+  // [PATCH-08] GIS 底图瓦片密钥由宿主经注入上下文带入（内核不内置凭据；空 = 不加载底图）
+  sceneManager.setTileMapToken(sceneRuntime.tileMapToken ?? '');
   visualPreviewManager = new VisualPreviewManager(sceneManager, emitVisualPreviewCount);
   window.addEventListener('clear-visual-previews', clearVisualPreviews);
   historyManager = new HistoryManager();
@@ -386,53 +390,9 @@ onMounted(async () => {
     getAllObjects: async () => [],
   });
 
-  // [B2] PATCH-05 的对象工厂（原 hmi-studio Scene3DEditView.buildIndustrialPart，MIT）：
-  // AssetLibrary spec → three Mesh 数组。每个子件独立 Mesh（不包 Group——上游序列化
-  // 按对象存，Group 会吞子件 bid/几何）。
-  function makePartGeometry(g) {
-    const p = g.parameters || {};
-    switch (g.type) {
-      case 'BoxGeometry': return new THREE.BoxGeometry(p.width, p.height, p.depth);
-      case 'SphereGeometry': return new THREE.SphereGeometry(p.radius, p.widthSegments, p.heightSegments);
-      case 'CylinderGeometry': return new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, p.radialSegments);
-      case 'ConeGeometry': return new THREE.ConeGeometry(p.radius, p.height, p.radialSegments);
-      case 'PlaneGeometry': return new THREE.PlaneGeometry(p.width, p.height);
-      default: return new THREE.BoxGeometry(1, 1, 1);
-    }
-  }
-  function buildPartObjects(entry, origin) {
-    const meshes = [];
-    const seq = ++partInstanceSeq;
-    const prefix = `${entry.name} ${seq}`;
-    for (const r of entry.specs) {
-      const geo = makePartGeometry(r.geometry);
-      const mat = new THREE.MeshStandardMaterial({
-        color: Number(r.material.color ?? 0x6b8299),
-        roughness: Number(r.material.roughness ?? 0.8),
-        metalness: Number(r.material.metalness ?? 0.1),
-        ...(r.material.emissive !== undefined ? { emissive: Number(r.material.emissive), emissiveIntensity: Number(r.material.emissiveIntensity ?? 1) } : {}),
-        ...(r.material.opacity !== undefined ? { transparent: true, opacity: Number(r.material.opacity) } : {}),
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.name = `${prefix}/${r.name}`;
-      mesh.userData.bid = makeBid();
-      mesh.position.set(
-        r.position[0] + origin.x,
-        r.position[1] + origin.y,
-        r.position[2] + origin.z
-      );
-      const rot = r.rotation ?? [0, 0, 0];
-      mesh.rotation.set(rot[0], rot[1], rot[2]);
-      const scl = r.scale ?? [1, 1, 1];
-      mesh.scale.set(scl[0], scl[1], scl[2]);
-      meshes.push(mesh);
-    }
-    return meshes;
-  }
-  function makeBid() {
-    const rnd = () => Math.random().toString(36).slice(2, 10);
-    return `bid_${rnd()}_${rnd()}`;
-  }
+  // [PATCH-05] 资产对象工厂在内核 `src/scene3d/part-factory.ts`（setup 作用域经 import 取用；
+  // 曾放在本回调内部，拖放处理 onDrop 取不到 → ReferenceError）。
+
   persistenceManager = new PersistenceManager(sceneManager, editorStore, dbManager);
 
   // [B2] PATCH-02 重写：sceneId 来自 props/注入

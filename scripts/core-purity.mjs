@@ -33,13 +33,13 @@ const GLOBALS_WHITELIST = new Set([
   'scene3d/vendor/meteor3d/editor/components/Viewport.vue', // 上游 vendor `window.editor` 总线（架构债 M1）
 ])
 
-// vendor 显式豁免（审查 A3：.js/.mjs 纳入扫描后，对上游 vendor 遗留 IO 显式登记，不掩盖新引入的违禁代码）
+// vendor 显式豁免（审查 A3：.js/.mjs 纳入扫描后，对**上游原样带入**、含 IO 的文件显式登记；
+// 不掩盖新引入的违禁代码）。每条都必须是必要的：去掉豁免后该文件确实报违规（2026-12-03 逐项复核，
+// 本地替换文件 config.js / sceneService.js 不含任何违禁模式，不在此表）。
 const VENDOR_IO_EXEMPT = new Set([
-  'scene3d/vendor/meteor3d/core/DBManager.js', // 上游 vendor 自带后端客户端（架构债 M2）
-  'scene3d/vendor/meteor3d/core/loadScene.js', // 上游 vendor 场景加载器（上游文件，未改）
+  'scene3d/vendor/meteor3d/core/DBManager.js', // 上游 Meteor 自带后端客户端；内核出口不导出它（v0.11.0），产物被摇掉
+  'scene3d/vendor/meteor3d/core/loadScene.js', // 上游场景加载器（fetch GLTF 等资源）
   'scene3d/vendor/meteor3d/core/assets/basis/basis_transcoder.js', // Emscripten WASM 加载器
-  'scene3d/vendor/meteor3d/editor/config.js', // 本地替换配置（架构债 M3）
-  'scene3d/vendor/meteor3d/editor/services/sceneService.js', // 本地替换服务桥（架构债 M3）
 ])
 
 // 行业词表（Q2）：出现即意味着行业语义进了内核——只允许 src/packs/industry/**

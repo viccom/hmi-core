@@ -2,7 +2,7 @@
   <div class="library-panel">
     <h3>资源库</h3>
     
-    <!-- [PATCH-06] 工业图元：来自 hmi-studio 的 adapter/industrial-parts（站点可维护清单） -->
+    <!-- [PATCH-06] 资产图元：条目来自注入的 AssetLibrary（宿主资产包，经 SceneRuntimeContext 带入） -->
     <div v-if="industrialGroups.length" class="section">
       <h4>工业设备</h4>
       <template v-for="g in industrialGroups" :key="g.category">
@@ -254,7 +254,7 @@ const industrialGroups = Object.entries(
   parts,
 }))
 
-/** 拖工业图元：type 前缀 `Industrial:<id>`，由 Viewport 的 PATCH-05 分支接住 */
+/** 拖资产图元：type 前缀 `Asset:<id>`，由 Viewport 的 PATCH-05 分支接住 */
 function onDragStartIndustrial(event, partId) {
   if (!event.dataTransfer) return
   event.dataTransfer.setData('type', `Asset:${partId}`)
