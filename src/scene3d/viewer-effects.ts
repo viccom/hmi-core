@@ -1,3 +1,4 @@
+import { toPositionTuple } from './position'
 import type { BindingEffect } from './runtime'
 import type { SceneViewPoint } from './scene-doc'
 
@@ -46,17 +47,10 @@ function materialsOf(obj: ViewerObjectLike): ViewerMaterialLike[] {
   return out
 }
 
+/** 位置配置/对象位置（three Vector3 亦有 x/y/z）→ 标签管理器要的 `{x,y,z}`；取不到返回 null */
 function toViewPoint(p: unknown): SceneViewPoint | null {
-  if (Array.isArray(p) && p.length >= 3 && p.every((n) => typeof n === 'number' && Number.isFinite(n))) {
-    return { x: p[0], y: p[1], z: p[2] }
-  }
-  if (p && typeof p === 'object') {
-    const o = p as Record<string, unknown>
-    if (typeof o.x === 'number' && typeof o.y === 'number' && typeof o.z === 'number') {
-      return { x: o.x, y: o.y, z: o.z }
-    }
-  }
-  return null
+  const t = toPositionTuple(p)
+  return t ? { x: t[0], y: t[1], z: t[2] } : null
 }
 
 /** 把一条 BindingEffect 落到场景对象；成功落地返回 true，否则 false */

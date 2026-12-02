@@ -7,9 +7,10 @@
  *  - `parseNavTarget`（navigate 目标串解析，2D 用 `slug?dev=` 形态）→ `NavParser`
  * 内核不知道「合成字段」「导航目标」的业务含义——只提供求值骨架与默认实现。
  *
- * 渲染端（applyBinding 的材质/标签/动画落点）留在 B2 的 `MtSceneViewer`——
+ * 渲染端（applyBindingEffect 的材质/标签/动画落点）在 `viewer-effects.ts`——
  * 这里只输出**决策**（该把哪个 bid 调成什么效果），不碰 three 对象。
  */
+import { toPositionTuple } from './position'
 import type { SceneBinding, SceneDoc, SceneEventAction, SceneEventRule, Vec3 } from './scene-doc'
 
 /** 字段语义策略（宿主注入；默认实现 = hmi-studio 的 `__` 前缀合成点约定） */
@@ -120,13 +121,12 @@ export function evalBinding(b: SceneBinding, value: number): BindingEffect {
     case 'label': {
       const precision = Number(cfg.precision ?? 1)
       const text = `${value.toFixed(Number.isFinite(precision) ? precision : 1)}${String(cfg.unit ?? '')}`
-      const pos = cfg.position as Vec3 | undefined
       const offset = cfg.offset as { x: number; y: number } | undefined
       return {
         kind: 'label',
         id: `lbl_${b.id}`,
         text,
-        position: Array.isArray(pos) ? pos : undefined,
+        position: toPositionTuple(cfg.position),
         offset,
         color: typeof cfg.color === 'string' ? cfg.color : '#1de0ff',
       }

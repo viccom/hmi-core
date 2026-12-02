@@ -127,3 +127,26 @@ describe('prioToHighlightHex', () => {
     expect(prioToHighlightHex(NaN)).toBe(0x2ecc71)
   })
 })
+
+describe('label 绑定的 position：对象形 {x,y,z} 与元组形 [x,y,z] 都认（审查 B 类 P1，2026-12-03）', () => {
+  const label = (config: Record<string, unknown>) => b({ id: 'lb', kind: 'label', config })
+  const posOf = (config: Record<string, unknown>): unknown => {
+    const e = evalBinding(label(config), 1)
+    return e.kind === 'label' ? e.position : undefined
+  }
+
+  it('对象形（hmi-studio 面板写入的形状；现有场景 10 条 label 绑定全是它）归一为元组——此前被静默丢弃', () => {
+    expect(posOf({ position: { x: 1.5, y: 2, z: -3 } })).toEqual([1.5, 2, -3])
+  })
+
+  it('元组形原样透传；未给 position → undefined（落地层回退对象自身位置）', () => {
+    expect(posOf({ position: [1, 2, 3] })).toEqual([1, 2, 3])
+    expect(posOf({})).toBeUndefined()
+  })
+
+  it('非法位置不抛、按未给处理：字符串 / 缺轴 / NaN', () => {
+    expect(posOf({ position: 'abc' })).toBeUndefined()
+    expect(posOf({ position: { x: 1, y: 2 } })).toBeUndefined()
+    expect(posOf({ position: [1, NaN, 3] })).toBeUndefined()
+  })
+})

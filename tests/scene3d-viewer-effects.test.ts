@@ -59,6 +59,13 @@ describe('applyBindingEffect（审查 A10）', () => {
     expect(applyBindingEffect(smNoPos, 'b1', { kind: 'label', id: 'lbl_3', text: 'no', color: '#fff' })).toBe(false)
   })
 
+  it('label：绑定里配置的位置优先于对象自身位置（数值牌挂在配置处，不是对象原点）', () => {
+    const createLabel = vi.fn(() => 'lbl_4')
+    const sm = makeSm({ labelManager: { createLabel, updateLabel: vi.fn() } })
+    expect(applyBindingEffect(sm, 'b1', { kind: 'label', id: 'lbl_4', text: '12', position: [7, 8, 9], color: '#fff' })).toBe(true)
+    expect(createLabel).toHaveBeenCalledWith(expect.objectContaining({ position: { x: 7, y: 8, z: 9 } }))
+  })
+
   it('color / emissive / visible 正常落地；目标不存在或 none 返回 false', () => {
     const setColor = vi.fn()
     const setEmissive = vi.fn()

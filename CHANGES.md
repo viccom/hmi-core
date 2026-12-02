@@ -613,3 +613,21 @@ R-6 非宿主裸场景 fallback 无自动化。
   `MtSceneViewer` 定位（P2）；pinia store id / 保存桥模块单例 / `three >=0.150` 过宽的 peer 范围（M5）；
   内核非 vendor 代码注释里以宿主/后端名举例的说明文字（纯注释，不影响耦合）。
 
+### 批次 R20：label 绑定位置兼容对象形（v0.11.1，2026-12-03）
+
+- **现象**：`label` 绑定的 `config.position` 若是对象形 `{x,y,z}`，`evalBinding` 输出 `position: undefined`，
+  落地层只能回退到对象自身位置——数值牌挂错地方。现有数据全是对象形：只读清点 rs-iot 的 7 个场景，
+  10 条 label 绑定的 `config.position` **10/10 为对象形**（hmi-studio 绑定面板写入的形状）。
+- **根因**：`evalBinding` 只认元组形（`Array.isArray(pos) ? pos : undefined`）。R18-8（A10）只让落地层
+  `applyBindingEffect` 兼容了两种形状，求值层在它之前就把对象形丢了——那一批没做完的一半。
+  此前 v2 运行页用的是自己的一份 `applyBinding`（直接读对象形），所以消费侧没暴露；
+  R19-2 之后 v2 要复用内核路径，做等价性比对时才发现。
+- R20-1 | `src/scene3d/position.ts`（新，**内部工具、不从 `./3d` 导出**，故本次为 patch）：
+  `toPositionTuple(p)`——元组形 / 对象形都归一为 `[x,y,z]`，非法输入（非数值/缺轴/NaN）返回 `undefined`。
+- R20-2 | `src/scene3d/runtime.ts`：`evalBinding` 的 label 分支改用它；`viewer-effects.ts` 的本地转换
+  删除、改用同一函数（求值层与落地层共用一处判定，不再两套规则）。
+- **验证**：`tests/scene3d-runtime.test.ts` +3（修复前 2 红：`expected undefined to deeply equal [1.5, 2, -3]`、
+  `[1, NaN, 3]` 未被拒绝）；`tests/scene3d-viewer-effects.test.ts` +1（配置位置优先于对象位置）；
+  typecheck 两遍 0 / 单测 46 文件 418/418 / build 0 告警 / `dist/scene3d/3d.d.ts` 无 `toPositionTuple`
+  （公开面未扩大）。消费侧回归见 v2 仓（`adapter/bindings.test.ts` 的对象形位置用例：v0.11.0 红 → v0.11.1 绿）。
+
