@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -51,7 +51,8 @@
     "vue": "^3.5.0",
     "three": ">=0.150.0",
     "pinia": ">=2.0.0",
-    "3d-tiles-renderer": "^0.4.24"
+    "3d-tiles-renderer": "^0.4.24",
+    "three-mesh-bvh": "^0.9.10"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.4",
@@ -78,6 +79,9 @@
       "optional": true
     },
     "3d-tiles-renderer": {
+      "optional": true
+    },
+    "three-mesh-bvh": {
       "optional": true
     }
   }
