@@ -372,11 +372,16 @@ onMounted(async () => {
   // hmi-studio 在模块入口设置 window.__hmi3d.createDbManager 注入适配器，
   // 把 getSceneData/saveScene 换成 rs-iot 的 scenes 资源族（见 adapter/store-adapter.ts）。
   // [B2] PATCH-01 重写：存储适配器来自注入上下文（不再读 window.__hmi3d）。
-  // vendor PersistenceManager.init() 会调 dbManager.init()（上游 DBManager 有连接态）——
-  // 内核契约 SceneStoreAdapter 无 init（宿主适配器无连接态），这里包一层幂等兜底。
-  const injected = sceneRuntime.storeAdapter;
-  dbManager = Object.assign(Object.create(Object.getPrototypeOf(injected)), injected, {
+  // vendor PersistenceManager 需要上游 DBManager 完整面（init/saveObject/deleteObject/
+  // getSceneData/saveScene/apiBaseUrl）；内核契约是文档级 SceneStoreAdapter——
+  // 这里做「上游形状包装」：load/save 桥接适配器，save 时用上游载荷重组文档（同
+  // hmi-studio ScenesDbManager 的合并语义：语义层以编辑器 doc 为准）。
+  const upstreamFromAdapter = makeUpstreamDbManager(sceneRuntime.storeAdapter);
+  dbManager = Object.assign(upstreamFromAdapter, {
     init: async () => {},
+    saveObject: async () => {},
+    deleteObject: async () => {},
+    getAllObjects: async () => [],
   });
 
   // [B2] PATCH-05 的对象工厂（原 hmi-studio Scene3DEditView.buildIndustrialPart，MIT）：
@@ -425,6 +430,55 @@ onMounted(async () => {
   function makeBid() {
     const rnd = () => Math.random().toString(36).slice(2, 10);
     return `bid_${rnd()}_${rnd()}`;
+  }
+  // [B2] SceneStoreAdapter → 上游 DBManager 形状桥（loadScene/saveScene 用）。
+  // 语义层合并：adapter.load 的 doc 含 bindings/events；saveScene 载荷只有 objects/scene
+  //（上游不认识语义层）——以「加载时的 doc」打底，载荷覆盖 objects/scene，语义层保留。
+  function makeUpstreamDbManager(adapter) {
+    let lastDoc = null;
+    let version = 0;
+    return {
+      apiBaseUrl: '',
+      async getSceneData(sceneId) {
+        const r = await adapter.load(sceneId);
+        if (!r) throw new Error(`场景不存在：${sceneId}`);
+        lastDoc = r.doc;
+        version = r.version;
+        const scene = r.doc.scene ?? {};
+        const metadata = { name: r.doc.meta?.name, group: r.doc.meta?.group };
+        for (const k of ['cameraFar','environmentUrl','lightingConfig','gisConfig','nodeGraph','deletedSourceNodes','initialView','thumbnail']) {
+          if (k in scene) metadata[k] = scene[k];
+        }
+        return { objects: r.doc.objects ?? [], metadata };
+      },
+      async saveScene(payload) {
+        const id = String(payload.id ?? sceneRuntime.sceneId ?? 'default');
+        const base = lastDoc;
+        const next = {
+          ...(base ?? {}),
+          $schema: base?.$schema ?? 'agent-hmi.scene3d/1',
+          meta: base?.meta ?? { name: String(payload.name ?? id), group: '', unit_m: 1, home: { pos: [15,11,17], target: [-2,1,-1] } },
+          objects: payload.objects ?? [],
+          scene: { ...(base?.scene ?? {}), cameraFar: payload.cameraFar, environmentUrl: payload.environmentUrl, lightingConfig: payload.lightingConfig, gisConfig: payload.gisConfig, nodeGraph: payload.nodeGraph, deletedSourceNodes: payload.deletedSourceNodes },
+          bindings: base?.bindings ?? [],
+          events: base?.events ?? [],
+        };
+        for (const k of ['cameraFar','environmentUrl','lightingConfig','gisConfig','nodeGraph','deletedSourceNodes']) {
+          if (next.scene?.[k] === undefined) delete next.scene[k];
+        }
+        const r = await adapter.save(id, next, version);
+        if (!r.ok) {
+          const err = new Error(r.reason === 'conflict'
+            ? `场景已被其他窗口修改（服务端当前版本 ${r.currentVersion}）`
+            : (r.message ?? '保存失败'));
+          err.status = r.reason === 'conflict' ? 409 : 500;
+          err.body = { current_version: r.reason === 'conflict' ? r.currentVersion : 0 };
+          throw err;
+        }
+        version = r.version;
+        return { success: true, version: r.version };
+      },
+    };
   }
   persistenceManager = new PersistenceManager(sceneManager, editorStore, dbManager);
 
