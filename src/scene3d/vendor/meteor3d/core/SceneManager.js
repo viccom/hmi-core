@@ -33,7 +33,9 @@ export class SceneManager {
         this.disposed = false;
         this.animationFrameId = null;
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x000000); // 深灰色背景，便于观察
+        // [PATCH-07] C3 视口主题化：背景从页面 CSS 变量取（--hmi-workspace-bg），
+        // 深浅主题自动跟随；取不到时回退原黑色。setViewportTheme 可在主题切换时重算。
+        this.scene.background = new THREE.Color(this.readThemeColor('--hmi-workspace-bg', 0x000000));
         // UI 辅助物使用独立场景，在主场景及后处理完成后单独渲染。
         // 这样 TransformControls 等辅助物不会进入 OutlinePass 的遮罩和深度计算。
         this.overlayScene = new THREE.Scene();
@@ -1115,6 +1117,32 @@ export class SceneManager {
      * @param {number} size - 网格大小（米）
      * @param {number} divisions - 分段数
      */
+    /**
+     * [PATCH-07] C3 视口主题化：读取页面 CSS 变量的颜色值。
+     * @param {string} varName CSS 变量名（如 --hmi-workspace-bg）
+     * @param {number} fallbackHex 取不到时的回退色（hex number）
+     * @returns {number} hex 颜色
+     */
+    readThemeColor(varName, fallbackHex) {
+        try {
+            const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+            if (v && v.startsWith('#')) return parseInt(v.slice(1), 16);
+        } catch { /* 非浏览器环境/取色失败：回退 */ }
+        return fallbackHex;
+    }
+
+    /**
+     * [PATCH-07] 主题切换时重算视口背景/网格颜色（宿主在 html.dark 变化时调用）。
+     * 已有的用户环境贴图（scene.background 为 texture）不覆盖。
+     */
+    setViewportTheme() {
+        this.scene.background = new THREE.Color(this.readThemeColor('--hmi-workspace-bg', 0x000000));
+        if (this.gridHelper) {
+            const mat = this.gridHelper.material;
+            mat.color = new THREE.Color(this.readThemeColor('--hmi-grid-minor', 0x555555));
+        }
+    }
+
     setGridHelper(visible, length = 30, width = 30, widthSegments, lengthSegments) {
         this.gridVisible = visible;
         if (this.gisConfig) {
@@ -1137,7 +1165,8 @@ export class SceneManager {
             // 使用 PlaneGeometry 构建可分段网格（wireframe 方式）
             const geometry = new THREE.PlaneGeometry(resolvedWidth, resolvedLength, segW, segL);
             const material = new THREE.MeshBasicMaterial({
-                color: 0x555555,
+                // [PATCH-07] 网格线色从主题派生（--hmi-grid-minor），保持线框可读
+                color: this.readThemeColor('--hmi-grid-minor', 0x555555),
                 wireframe: true,
                 transparent: true,
                 opacity: 0.6,

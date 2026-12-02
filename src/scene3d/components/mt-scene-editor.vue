@@ -13,7 +13,6 @@
           <!-- [B2] PATCH-02 重写：sceneId 经 SceneRuntimeContext 注入，Viewport 不再读 route -->
           <Viewport :key="sceneId" />
         </div>
-        <Toolbar class="mt-scene-toolbar" />
       </section>
 
       <aside class="mt-scene-right">
@@ -48,6 +47,11 @@
         </div>
       </aside>
     </div>
+
+    <!-- C1：底栏 40px（与 2D el-footer 同度量）；vendor Toolbar 从舞台底部移入 -->
+    <footer class="mt-scene-footer">
+      <Toolbar class="mt-scene-toolbar" />
+    </footer>
   </div>
 </template>
 
@@ -191,6 +195,17 @@ async function save(): Promise<SceneSaveResult> {
 }
 
 let autoTimer = 0;
+/** [C3] 主题切换 → 视口重算（背景/网格）；观察 html.dark（宿主主题链的唯一出口） */
+let themeObserver: MutationObserver | null = null;
+function watchViewportTheme(): void {
+  if (themeObserver || typeof document === 'undefined') return;
+  themeObserver = new MutationObserver(() => {
+    const ed = (window as unknown as { editor?: { sceneManager?: { setViewportTheme?: () => void } } }).editor;
+    ed?.sceneManager?.setViewportTheme?.();
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+onBeforeUnmount(() => { themeObserver?.disconnect(); themeObserver = null; });
 onMounted(async () => {
   // 保存桥（SceneSettingsPanel 的「保存初始视角」经 sceneService 走这里；视角本体
   // 已在 provideSceneRuntime 的 saveInitialView 里写入 doc.scene.initialView）
@@ -203,6 +218,8 @@ onMounted(async () => {
   } catch (e) {
     console.error('[hmi-core] 场景读取失败', e);
   }
+
+  watchViewportTheme();
 
   // 自动保存：只在脏时保存；间隔 0 = 关闭
   if (props.autoSaveMs > 0) {
@@ -232,6 +249,13 @@ defineExpose({
   width: 200px; flex-shrink: 0; display: flex; flex-direction: column;
   border-right: 1px solid var(--hmi-border, var(--el-border-color-light));
 }
+/* C1：底栏 40px——vendor Toolbar（原在舞台内约 50px）整体收纳，与 2D footer 同度量 */
+.mt-scene-footer {
+  height: 40px; flex: 0 0 40px; display: flex; align-items: center;
+  border-top: 1px solid var(--hmi-border, var(--el-border-color-light));
+  overflow: hidden;
+}
+.mt-scene-footer :deep(.toolbar) { padding: 4px 10px; background: transparent; }
 .mt-scene-tree { flex: 1; min-height: 0; overflow: auto; }
 .mt-scene-library { flex: 0 0 45%; min-height: 0; overflow: auto; border-top: 1px solid var(--hmi-border, var(--el-border-color-light)); }
 .mt-scene-center { flex: 1; min-width: 0; display: flex; flex-direction: column; }

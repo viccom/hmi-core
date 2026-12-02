@@ -1,11 +1,12 @@
 /* Shared by every right sidebar category, including nested property editors.
    Keep native range semantics so keyboard, min/max and input events stay intact. */
+/* C2（里程碑 C）：控制色从硬编码接 --hmi-*/--el-* token（原 #0066cc/#444/#8bbcf0） */
 .right-panel {
-  --control-accent: #0066cc;
-  --control-accent-hover: #2687e8;
-  --control-track: #444;
-  --control-value: #8bbcf0;
-  --control-focus: #8bbcf0;
+  --control-accent: var(--hmi-accent, #409eff);
+  --control-accent-hover: color-mix(in srgb, var(--hmi-accent, #409eff) 80%, #fff);
+  --control-track: var(--hmi-border-strong, #4c4d4f);
+  --control-value: var(--hmi-text-1, #e5eaf3);
+  --control-focus: var(--hmi-accent, #409eff);
 }
 
 .right-panel .panel-content input[type="range"] {

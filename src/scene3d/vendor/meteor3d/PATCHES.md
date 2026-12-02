@@ -22,6 +22,7 @@ vendor 范围（相对上游）：
 | PATCH-03 | `editor/components/Toolbar.vue` | 自动保存间隔从 `window.__hmi3d?.autoSaveMs` 读，`0` = 关闭 | 上游硬编码 10s 无条件保存，与 rs-iot `if_version` 乐观锁冲突（多标签静默互相覆盖，实测过）。P2 改为「脏标记 + 409 即停」 |
 | PATCH-05 | `editor/components/Viewport.vue` | 新增 `Industrial:<id>` 拖放分支：调 `window.__hmi3d.buildIndustrialPart` 生成**独立 Mesh 数组**（不包 Group——上游按对象序列化，Group 会吞掉子件 bid/几何），用 `CompositeCommand` 统一撤销 | 工业图元库（P3）：一台设备 = 多个基础几何子件，每个子件独立 bid 可单独绑定点位 |
 | PATCH-06 | `editor/components/LibraryPanel.vue` | 物料库顶部加「工业设备」分组（数据源 `adapter/industrial-parts`，站点可增删） | 让工业图元可拖放；同时把"未启用的模型/3D Tiles/泼溅"区留在下方不干扰 |
+| PATCH-07 | `core/SceneManager.js` | `scene.background`/网格线色从页面 CSS 变量读（`--hmi-workspace-bg`/`--hmi-grid-minor`，回退原色），新增 `readThemeColor`/`setViewportTheme` 方法 | C3 视口主题化：深浅主题自动跟随（宿主在 `html.dark` 切换时调 `setViewportTheme()`）；语义色（轴/选中/状态灯）不参与 |
 | PATCH-04 | `core/PersistenceManager.js` | **撤销**曾经的 `stripBindings` 开关，恢复完整保存 `nodeGraph`/`nodeBindings` | 该开关源于对「多 GLTF 实例骨骼重挂缺陷」的误判（真因是 scale 设错）；且 3D 文档已迁到 1 MiB 的 `scenes` 族，放得下（实测 217 KiB / 43 对象）。保留会导致**保存一次丢 nodeGraph**（展厅 292 条，实测 nodeGraph 292→0） |
 
 ## 本地替换（非上游文件，替代其同名模块）

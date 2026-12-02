@@ -513,3 +513,15 @@ R-6 非宿主裸场景 fallback 无自动化。
 **依赖变化**：peerDependencies 新增 three/pinia/3d-tiles-renderer（均 optional）——纯 2D 消费者零负担。
 **主 bundle 副作用**：ES 2379→2223KB / UMD 2058→1897KB（2D 面未变，差异来自本轮 tree-shake）。
 **验证**：typecheck 0（strict 含 scene3d，vendor 排除）/ 374 测试 / gate 含 §3.6 / UMD 3/3。
+
+### 批次 R15：里程碑 C——3D 视觉一致性收尾（v0.10.5，2026-12-02）
+
+| # | 内容 | 对应 |
+|---|---|---|
+| R15-1 | C1：MtSceneEditor 壳层度量对齐 2D（左 200/右 260 已在 B2；底栏 40px 收纳 vendor Toolbar——原在舞台内） | C1 |
+| R15-2 | C2：vendor 覆盖契约补齐（theme-bridge.css：`.section/.divider/.toolbar/.mode-status/switch/select/滚动条/空态`；sidebar-controls.css `--control-*` 接 `--hmi-*`）——语义色不参与；登记制（PATCHES 重放清单） | C2 |
+| R15-3 | C3（**PATCH-07**）：SceneManager `scene.background`/网格线色从 `--hmi-workspace-bg`/`--hmi-grid-minor` 读取（回退原色），新增 `readThemeColor/setViewportTheme`；MtSceneEditor 观察宿主 `html.dark` 切换并调用 | C3 |
+| R15-4 | C4 已在 A6 完成（pattern-grid token 化），本轮无重复 | — |
+
+**验证**：typecheck 0 / 374 测试 / 三入口 build / gate（§0 purity+§3.5 入口分离+§3.6 3D）/ UMD 3/3。
+消费侧（v2 visual-coherence e2e）见 v2 仓提交。

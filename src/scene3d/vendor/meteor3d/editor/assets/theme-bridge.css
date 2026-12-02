@@ -84,3 +84,71 @@
   color: #fff !important;
   border-color: var(--el-color-primary) !important;
 }
+
+/* ── C2（里程碑 C）覆盖契约补齐：vendor 残余硬编码 → token ─────────────────
+ * 登记制：新增选择器必须同步 PATCHES.md 的升级重放清单。
+ * 语义色（状态灯红绿黄/坐标轴/告警）不接 token（见方案 §3.3）。
+ */
+
+/* 面板内通用卡片/分组（原 #2a2a2a） */
+:where(.properties-panel, .material-panel, .animation-panel, .scene-settings-panel,
+  .library-panel) :where(.section) {
+  background-color: var(--hmi-panel-bg, #262727) !important;
+  border-color: var(--hmi-border, #414243) !important;
+}
+/* 分区分隔线（原 #383838/#444） */
+:where(.animation-panel) :where(.divider) {
+  background: var(--hmi-border, #414243) !important;
+}
+/* 分组标题说明文字（原 #777） */
+:where(.animation-panel, .properties-panel) :where(.section-header p, .playback-copy span, .range-marks) {
+  color: var(--hmi-text-3, #909399) !important;
+}
+/* 面板 label（原 #aaa） */
+:where(.animation-panel) :where(.playback-copy label, .prop-row > label, .label-row label) {
+  color: var(--hmi-text-2, #cfd3dc) !important;
+}
+/* select（原 #1d1d1d/#444） */
+:where(.animation-panel) :where(select) {
+  background-color: var(--el-fill-color-blank, transparent) !important;
+  color: var(--el-text-color-primary, #e5eaf3) !important;
+  border-color: var(--hmi-border-strong, #4c4d4f) !important;
+}
+:where(.animation-panel) :where(select:focus) {
+  border-color: var(--hmi-accent, #409eff) !important;
+}
+/* 开关（vendor 自绘 switch 轨道/旋钮） */
+:where(.animation-panel) :where(.switch-track) {
+  background: var(--hmi-border-strong, #4c4d4f) !important;
+}
+:where(.animation-panel) :where(.switch input:checked + .switch-track, .switch.on .switch-track) {
+  background: var(--hmi-accent, #409eff) !important;
+}
+
+/* 工具条容器（原 #333）与模式状态文字（原 #aaa） */
+:where(.toolbar) {
+  background-color: var(--hmi-chrome-bg, #141414) !important;
+}
+:where(.toolbar) :where(.mode-status) {
+  color: var(--hmi-text-3, #909399) !important;
+}
+
+/* 滚动条：接边框 token（原默认亮白thumb刺眼） */
+:where(.scene-tree-panel, .properties-panel, .material-panel, .animation-panel,
+  .scene-settings-panel, .library-panel) ::-webkit-scrollbar-thumb {
+  background: var(--hmi-border-strong, #4c4d4f);
+  border-radius: 3px;
+}
+:where(.scene-tree-panel, .properties-panel, .material-panel, .animation-panel,
+  .scene-settings-panel, .library-panel) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+:where(.scene-tree-panel, .properties-panel, .material-panel, .animation-panel,
+  .scene-settings-panel, .library-panel) ::-webkit-scrollbar-thumb:hover {
+  background: var(--hmi-accent, #409eff);
+}
+
+/* 场景树空态/悬空提示（原 #666） */
+:where(.scene-tree-panel) :where(.empty-message) {
+  color: var(--hmi-text-3, #909399) !important;
+}
