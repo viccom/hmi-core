@@ -371,8 +371,13 @@ onMounted(async () => {
   // [PATCH-01] 存储后端注入点：默认用上游 DBManager（打 Meteor 自带后端），
   // hmi-studio 在模块入口设置 window.__hmi3d.createDbManager 注入适配器，
   // 把 getSceneData/saveScene 换成 rs-iot 的 scenes 资源族（见 adapter/store-adapter.ts）。
-  // [B2] PATCH-01 重写：存储适配器来自注入上下文（不再读 window.__hmi3d）
-  dbManager = sceneRuntime.storeAdapter;
+  // [B2] PATCH-01 重写：存储适配器来自注入上下文（不再读 window.__hmi3d）。
+  // vendor PersistenceManager.init() 会调 dbManager.init()（上游 DBManager 有连接态）——
+  // 内核契约 SceneStoreAdapter 无 init（宿主适配器无连接态），这里包一层幂等兜底。
+  const injected = sceneRuntime.storeAdapter;
+  dbManager = Object.assign(Object.create(Object.getPrototypeOf(injected)), injected, {
+    init: async () => {},
+  });
 
   // [B2] PATCH-05 的对象工厂（原 hmi-studio Scene3DEditView.buildIndustrialPart，MIT）：
   // AssetLibrary spec → three Mesh 数组。每个子件独立 Mesh（不包 Group——上游序列化
