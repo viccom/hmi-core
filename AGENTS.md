@@ -117,10 +117,13 @@ typecheck/test/build/e2e 全绿 → 提交推送）。core 的每一次发版都
 
 - **里程碑 A（已完成，v0.9.0–v0.9.4）**：五问约束落地——A1 行业包出默认出口、
   A2 分组逻辑键/展示名分离、A3 持久化注入、A4 命名空间退出、A5 purity 门禁、A6 `--hmi-*` 语义 token。
-- **里程碑 B（下一步）**：3D 内核化 `./3d` 子入口——B1 契约先行（SceneDoc schema / SceneStoreAdapter /
-  AssetLibrary / 3D 绑定求值运行时，全注入零 IO），B2 `MtSceneEditor`/`MtSceneViewer`，
-  B3 消费仓接入。详见 `../hmi-studio-v2/docs/plans/2026-12-02-3d-2d-visual-coherence.md`。
-- **里程碑 C**：视觉一致性收尾（3D 壳层度量、vendor 覆盖契约、视口主题化）。
+- **里程碑 B（已完成，v0.10.0–v0.10.4）**：3D 内核化 `./3d` 子入口——契约
+  （`SceneDoc`/`SceneStoreAdapter`/`AssetLibrary`/求值运行时，全注入零 IO）+ vendor 迁入
+  （唯一副本，`window.__hmi3d`×3 与 vue-router×1 改 `SceneRuntimeContext` 注入）+
+  `MtSceneEditor`/`MtSceneViewer` + gate §3.6。
+- **里程碑 C（已完成，v0.10.5）**：视觉一致性收尾——3D 壳层度量对齐 2D、vendor 覆盖契约
+  补齐、视口主题化（PATCH-07）。
+- 契约权威快照：`docs/architecture.md`。
 - 不在范围：事件流 x6 全量重写、0.6.x 全量 UI 复刻。
 
 ---
