@@ -16,13 +16,13 @@ const onMouseDown = (de: MouseTouchEvent) => {
   let move_x = 0;
   let move_y = 0;
   // 记录最开始点击时鼠标位置
-  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].pageX;
-  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].pageY;
+  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].clientX;
+  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].clientY;
   emits('dragCanvasMouseDown', d_x, d_y);
   const onMouseMove = (e: MouseTouchEvent) => {
     // 记录鼠标移动的位置
-    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].pageX;
-    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].pageY;
+    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
+    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].clientY;
     // 移动的距离
     move_x = (m_x - d_x) / 1;
     move_y = (m_y - d_y) / 1;

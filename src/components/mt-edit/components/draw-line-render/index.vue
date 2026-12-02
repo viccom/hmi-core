@@ -124,14 +124,14 @@ const onMouseDown = (de: MouseTouchEvent, point_index: number, item: { x: number
   // 记录鼠标按下时实际点的坐标
   const { x: realityX, y: realityY } = item;
   // 记录最开始点击时鼠标位置
-  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].pageX;
-  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].pageY;
+  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].clientX;
+  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].clientY;
   let new_x = 0;
   let new_y = 0;
   const onMouseMove = (e: MouseTouchEvent) => {
     // 记录鼠标移动的位置
-    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].pageX;
-    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].pageY;
+    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
+    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].clientY;
     // 移动的距离
     const move_x = de.ctrlKey ? 0 : alignToGrid((m_x - d_x) / lineRenderProps.canvasCfg.scale, 1); //感觉对齐网格有点体验不好 所以固定为一了
     const move_y = de.shiftKey ? 0 : alignToGrid((m_y - d_y) / lineRenderProps.canvasCfg.scale, 1);
@@ -156,10 +156,13 @@ const onMouseDown = (de: MouseTouchEvent, point_index: number, item: { x: number
     document.removeEventListener('mouseup', onMouseUp);
     document.removeEventListener('touchmove', onMouseMove);
     document.removeEventListener('touchend', onMouseUp);
-    const itemRect = document
-      .querySelector(`#${lineRenderProps.itemJson.id} g .real`)!
-      .getBoundingClientRect();
-    const canvas_area_bounding_info = lineRenderProps.canvasDom!.getBoundingClientRect();
+    // C12'（第三次审查补读）：图元隐藏/已删除时 querySelector 返回 null，
+    // 原非空断言会在 mouseup 抛 TypeError（与 line-render 同源，已同步修）。
+    const real = document.querySelector(`#${lineRenderProps.itemJson.id} g .real`);
+    const canvasDom = lineRenderProps.canvasDom;
+    if (!real || !canvasDom) return;
+    const itemRect = real.getBoundingClientRect();
+    const canvas_area_bounding_info = canvasDom.getBoundingClientRect();
     const new_left =
       (itemRect?.left - canvas_area_bounding_info?.left) / lineRenderProps.canvasCfg.scale;
     const new_top =

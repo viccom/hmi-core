@@ -81,9 +81,13 @@ export const globalStore: IGlobalStore = reactive({
   },
   //删除选中的组件
   deleteSelectedItems: () => {
-    const done_json_temp = [...globalStore.done_json].filter(
-      (m) => !globalStore.selected_items_id.includes(m.id)
-    );
+    // 锁定语义（第二次/第三次审查遗留项，最优解）：lock 的用途是保护内容不被误改；
+    // 允许删除等于把「锁定」变成只锁移动——误按 Delete 就丢图元。锁定图元一律跳过，
+    // 需要删除先解锁（画布锁定态同理整体跳过）。
+    if (globalStore.lock) return;
+    const deletable = (m: IDoneJson) =>
+      globalStore.selected_items_id.includes(m.id) && !m.lock && !m.children?.some((c) => c.lock);
+    const done_json_temp = globalStore.done_json.filter((m) => !deletable(m));
     globalStore.setGlobalStoreDoneJson(done_json_temp);
     globalStore.selected_items_id = [];
   },

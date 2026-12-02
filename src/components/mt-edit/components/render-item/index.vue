@@ -36,6 +36,7 @@
       draggable="false"
       :is="item_json.tag"
       v-bind="prosToVBind(item_json.props)"
+      :paused="renderItemProps.thumbnail && item_json.tag === 'now-time-vue' ? true : undefined"
       @update:modelValue="(val: any) => onUpdateModelValue(item_json.props, val)"
     ></component>
     <img
@@ -90,10 +91,13 @@ type RenderItemProps = {
   doneJson?: IDoneJson[];
   lockState: boolean;
   lineAppendEnable?: boolean;
+  /** 缩略图模式（见 render-core）：只影响自走图元是否暂停 */
+  thumbnail?: boolean;
 };
 const renderItemProps = withDefaults(defineProps<RenderItemProps>(), {
   doneJson: () => [],
-  lineAppendEnable: false
+  lineAppendEnable: false,
+  thumbnail: false
 });
 const emits = defineEmits(['update:itemJson', 'setIntention', 'lineMouseUp']);
 const item_json = computed({

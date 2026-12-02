@@ -7,7 +7,7 @@
     ></el-input>
     <div class="h-85/100">
       <el-scrollbar class="pr-10px" :view-style="{ height: '100%' }">
-        <el-collapse v-model="active_names">
+        <el-collapse v-model="collapse_model">
           <el-collapse-item
             v-for="config_item_key in checked_keys"
             :key="config_item_key"
@@ -17,8 +17,9 @@
             <div class="flex flex-wrap">
               <div
                 draggable="true"
-                @dragstart="onDragStart(config_item_key, item.id)"
-                @touchstart.passive="onDragStart(config_item_key, item.id)"
+                @dragstart="onDragStart(config_item_key, item.id, $event)"
+                @dragend="onDragCancel"
+                @touchstart.passive="onDragStart(config_item_key, item.id, undefined, true)"
                 class="w-40px h-40px"
                 v-for="(item, index) in getFilteritems(
                   leftAsideProps.leftAsideConfig.get(config_item_key)
@@ -160,33 +161,62 @@ import {
   type UploadFile
 } from 'element-plus';
 import SvgAnalysis from '@/components/mt-edit/components/svg-analysis/index.vue';
-import { useDark, useLocalStorage } from '@vueuse/core';
+import { useLocalStorage } from '@vueuse/core';
 import type {
   ILeftAsideConfig,
   ILeftAsideConfigItem,
   ILeftAsideConfigItemPublic
 } from '@/components/mt-edit/store/types';
 import { globalStore } from '@/components/mt-edit/store/global';
-import { blobToBase64 } from '@/components/mt-edit/utils';
+import { useEditorTheme } from '@/components/mt-edit/store/theme';
+import {
+  MT_SYMBOL_DRAG_MIME,
+  type MtSymbolDragPayload
+} from '@/components/mt-edit/store/drag';
+import { blobToBase64, nextLocalFileId } from '@/components/mt-edit/utils';
 type LeftAsideProps = {
   leftAsideConfig: ILeftAsideConfig;
 };
 const leftAsideProps = withDefaults(defineProps<LeftAsideProps>(), {
   leftAsideConfig: () => new Map<string, ILeftAsideConfigItem[]>()
 });
-const isDark = useDark({
-  selector: '#mt-edit'
-});
+// 中危2：主题从 MtEdit 注入
+const { isDark } = useEditorTheme();
 const uploadRef = ref();
 // 从本地储存中查被禁用的类别
 const disable_classify = useLocalStorage<string[]>('mt-disable-classify', []);
 // 上传的文件也存到本地储存中
-const local_file = useLocalStorage<ILeftAsideConfigItem[]>('mt-local-file', []);
+// 子代理审查（2026-12-02，低3）：localStorage 写满时 vueuse 只 console.error，内存照加——
+// 面板里看得到、刷新后丢，还会挤占宿主自己的存储。这里失败即提示并回滚到已落盘内容。
+// 单文件 1MB、总预算 4MB 左右（留下宿主余量）；超预算在上传前就拒绝。
+const LOCAL_FILE_KEY = 'mt-local-file';
+const LOCAL_FILE_BUDGET = 3.5 * 1024 * 1024;
+const handleLocalFileStorageError = () => {
+  ElMessage.error('浏览器本地存储已满：本次上传未保存（刷新后会丢失），请先删除不用的本地文件');
+  try {
+    const raw = localStorage.getItem(LOCAL_FILE_KEY);
+    local_file.value = raw ? (JSON.parse(raw) as ILeftAsideConfigItem[]) : [];
+    leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
+  } catch {
+    /* 存储本身不可用：保持内存态，用户可继续本次会话使用 */
+  }
+};
+const local_file = useLocalStorage<ILeftAsideConfigItem[]>(LOCAL_FILE_KEY, [], {
+  onError: () => handleLocalFileStorageError()
+});
 leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
 const treeRef = ref();
 const is_show_tooltip: Record<string, boolean> = reactive({});
 const active_names = ref([]);
 const search_str = ref();
+// 子代理审查（2026-12-02，低7）：搜索只过滤组内条目，分组折叠时命中项不可见（看起来像搜不到）。
+// 搜索期间强制展开全部已启用分组——用 computed，不改用户自己的折叠状态，清空搜索后恢复。
+const collapse_model = computed({
+  get: () => (search_str.value ? checked_keys.value : active_names.value),
+  set: (v: string[]) => {
+    active_names.value = v
+  }
+});
 const manage_dialog_visiable = ref(false);
 const up_img_list = ref<UploadUserFile[]>([]);
 const show_del_local_file = ref<null | string>(null);
@@ -244,9 +274,24 @@ const getFilteritems = (
   }
   return arr;
 };
-const onDragStart = (config_item_key: string, item_id: string) => {
+const onDragStart = (
+  config_item_key: string,
+  item_id: string,
+  e?: DragEvent,
+  byTouch?: boolean
+) => {
   if (!config_item_key || !item_id) {
     console.error('拖拽初始化失败', config_item_key, item_id);
+    return;
+  }
+  // 触摸没有 dragstart/dragend：再点同一个已 arming 的图元 = 取消（给触摸用户一个取消手段）
+  if (
+    byTouch &&
+    globalStore.intention === 'create' &&
+    globalStore.create_item_info?.item_id === item_id &&
+    globalStore.create_item_info?.config_key === config_item_key
+  ) {
+    onDragCancel();
     return;
   }
   is_show_tooltip[`${config_item_key}${item_id}`] = false;
@@ -255,6 +300,19 @@ const onDragStart = (config_item_key: string, item_id: string) => {
     config_key: config_item_key,
     item_id
   });
+  // 低5：模板信息进 dataTransfer，drop 侧据此确认是内部图元拖拽
+  if (e?.dataTransfer) {
+    const payload: MtSymbolDragPayload = { config_key: config_item_key, item_id };
+    e.dataTransfer.setData(MT_SYMBOL_DRAG_MIME, JSON.stringify(payload));
+    e.dataTransfer.effectAllowed = 'copy';
+  }
+};
+/** 拖拽取消（落在画布外 / Esc / 浏览器中断）：清掉创建意图，避免下次落点误建图元 */
+const onDragCancel = () => {
+  if (globalStore.intention === 'create') {
+    globalStore.setIntention('none');
+    globalStore.setCreateItemInfo(null);
+  }
 };
 const onManageClick = () => {
   manage_dialog_visiable.value = true;
@@ -285,10 +343,21 @@ const onUpLoadChange = (e: UploadFile) => {
     return false;
   }
   blobToBase64(e.raw!).then((base64) => {
-    const id = e.name.split('.')[0];
+    const base_id = e.name.split('.')[0];
+    // C1：避开与内置/其它组图元同名的 tag（存量 id 与同名覆盖语义不变）
+    const taken = new Set<string>();
+    for (const [group, items] of leftAsideProps.leftAsideConfig) {
+      if (group === '本地文件') continue;
+      for (const it of items) taken.add(it.id);
+    }
+    const id = nextLocalFileId(
+      base_id,
+      taken,
+      local_file.value.some((f) => f.id === base_id)
+    );
     const config: ILeftAsideConfigItem = {
       id: id,
-      title: id,
+      title: base_id,
       type: 'img',
       thumbnail: base64 as string,
       props: {},
@@ -299,6 +368,14 @@ const onUpLoadChange = (e: UploadFile) => {
         repeat: 'infinite'
       }
     };
+    // 先估算写入后的总大小，超预算直接拒绝（避免写失败又回滚的闪烁）
+    const projected = [...local_file.value.filter((f) => f.id !== id), config];
+    if (JSON.stringify(projected).length > LOCAL_FILE_BUDGET) {
+      ElMessage.error('本地文件总容量已满（约 4MB），请先删除不用的本地文件再上传');
+      up_img_list.value = [];
+      uploadRef.value?.clearFiles();
+      return;
+    }
     const find_index = local_file.value.findIndex((f) => f.id == id);
     if (find_index != -1) {
       ElMessage.info('存在同名文件,已覆盖!');

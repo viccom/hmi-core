@@ -9,6 +9,8 @@ type RenderCoreProps = {
     preivewMode?: boolean;
     lineAppendEnable?: boolean;
     showPopover?: boolean;
+    /** 缩略图模式：暂停 now-time 等自走图元（子代理审查低危：列表页 N 张缩略图 N 个 500ms 定时器） */
+    thumbnail?: boolean;
 };
 declare const _default: import('vue').DefineComponent<RenderCoreProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
     onMouseDown: (...args: any[]) => void;

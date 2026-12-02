@@ -228,6 +228,26 @@ export const genDomPropstr = (props: ILeftAsideConfigItemPublicProps) => {
   return res;
 };
 /**
+ * 本地上传图元的 id 避让（第三次审查 C1，最优解）：
+ * id 与内置/其它组图元同名时会被 render-item 按 tag 命中成**别的图元**（如文件名叫
+ * `text-vue.png` → 渲染成内置文本图元）。给新上传加 `-local` 后缀避让；同名覆盖与存量
+ * id 保持不变（存量画面不受影响）。
+ */
+export const nextLocalFileId = (
+  base: string,
+  taken: ReadonlySet<string>,
+  existsInLocal: boolean
+) => {
+  if (!base || existsInLocal || !taken.has(base)) return base;
+  let id = `${base}-local`;
+  let i = 1;
+  while (taken.has(id)) {
+    i += 1;
+    id = `${base}-local${i}`;
+  }
+  return id;
+};
+/**
  * 生成随机字符串
  * @param len 生成个数
  */
@@ -258,8 +278,8 @@ export function getRealityXY(
     realityY = 0;
   if (isTouchEvent(e)) {
     const touch = e.targetTouches[0];
-    realityX = canvas_dom_rect ? touch.pageX - canvas_dom_rect.x : 0;
-    realityY = canvas_dom_rect ? touch.pageY - canvas_dom_rect.y : 0;
+    realityX = canvas_dom_rect ? touch.clientX - canvas_dom_rect.x : 0;
+    realityY = canvas_dom_rect ? touch.clientY - canvas_dom_rect.y : 0;
   } else {
     realityX = canvas_dom_rect ? e.clientX - canvas_dom_rect.x : e.clientX;
     realityY = canvas_dom_rect ? e.clientY - canvas_dom_rect.y : e.clientY;

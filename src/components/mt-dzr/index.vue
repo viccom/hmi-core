@@ -16,6 +16,7 @@
   <div
     v-if="!MtDzrProps.hide"
     :id="MtDzrProps.id"
+    data-mt-item="1"
     ref="dzrRef"
     :class="`${MtDzrProps.class} absolute select-none touch-none ${
       MtDzrProps.lock ? 'opacity-50' : ''

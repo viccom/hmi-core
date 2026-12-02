@@ -15,7 +15,7 @@ import { ElCard } from 'element-plus';
 const props = defineProps({
   shadow: {
     type: String,
-    default: ''
+    default: 'always'
   },
   backGroundColor: {
     type: String,
@@ -27,7 +27,7 @@ const props = defineProps({
   }
 });
 </script>
-<style lang="less">
+<style lang="less" scoped>
 .custom-card {
   .el-card.is-always-shadow {
     box-shadow: v-bind('`0px 0px 12px ${$props.boxShadow}`') !important;

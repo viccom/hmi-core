@@ -47,6 +47,7 @@
           :done-json="renderCoreProps.doneJson"
           :lock-state="renderCoreProps.globalLock ? true : item.lock"
           :line-append-enable="renderCoreProps.lineAppendEnable"
+      :thumbnail="renderCoreProps.thumbnail"
           @update:item-json="onUpdateItemJson(index, $event)"
           @set-intention="(val) => renderCoreEmits('setIntention', val)"
           @line-mouse-up="onLineMouseUp"
@@ -68,6 +69,7 @@
       :done-json="renderCoreProps.doneJson"
       :lock-state="renderCoreProps.globalLock ? true : item.lock"
       :line-append-enable="renderCoreProps.lineAppendEnable"
+      :thumbnail="renderCoreProps.thumbnail"
       @update:item-json="onUpdateItemJson(index, $event)"
       @set-intention="(val) => renderCoreEmits('setIntention', val)"
       @line-mouse-up="onLineMouseUp"
@@ -92,33 +94,12 @@ import { eventToVOn } from '../../utils';
 // 审查 H4：MtPreview 注入的实例运行时（多实例互不串扰；未注入时 eventToVOn 回退 window 全局）
 import { ITEM_EVENT_RUNTIME, type ItemEventRuntime } from '@/data-plane/item-events';
 import { commitHistoryAfterUpdate } from '../../store/history-commit';
-import { getCurrentInstance } from 'vue';
-import TextVue from '@/components/custom-components/text-vue/index.vue';
-import CardVue from '@/components/custom-components/card-vue/index.vue';
-import NowTimeVue from '@/components/custom-components/now-time-vue/index.vue';
-import KvVue from '@/components/custom-components/kv-vue/index.vue';
-import SysButtonVue from '@/components/custom-components/sys-button-vue/index.vue';
 import { ElPopover } from 'element-plus';
 const eventRuntime = inject(ITEM_EVENT_RUNTIME, null);
 // 模板里 ref 会自动解包；这里统一暴露解包后的值（未注入时为 undefined → eventToVOn 回退 window 全局）
 const eventRuntimeValue = computed<ItemEventRuntime | undefined>(() => eventRuntime?.value);
-const instance = getCurrentInstance();
-const now_include_keys = Object.keys(instance?.appContext?.components as any);
-if (!now_include_keys.includes('text-vue')) {
-  instance?.appContext.app.component('text-vue', TextVue);
-}
-if (!now_include_keys.includes('card-vue')) {
-  instance?.appContext.app.component('card-vue', CardVue);
-}
-if (!now_include_keys.includes('now-time-vue')) {
-  instance?.appContext.app.component('now-time-vue', NowTimeVue);
-}
-if (!now_include_keys.includes('kv-vue')) {
-  instance?.appContext.app.component('kv-vue', KvVue);
-}
-if (!now_include_keys.includes('sys-button-vue')) {
-  instance?.appContext.app.component('sys-button-vue', SysButtonVue);
-}
+// 内置 vue 图元的全局注册统一由 custom-components/register.ts 负责（MtEdit/MtPreview 都会调用）。
+// 低12（子代理审查）：此处原有一份重复注册（app.component 覆盖宿主同名组件），已删除。
 type RenderCoreProps = {
   doneJson: IDoneJson[];
   canvasCfg: IGlobalStoreCanvasCfg;
@@ -129,6 +110,8 @@ type RenderCoreProps = {
   preivewMode?: boolean;
   lineAppendEnable?: boolean;
   showPopover?: boolean;
+  /** 缩略图模式：暂停 now-time 等自走图元（子代理审查低危：列表页 N 张缩略图 N 个 500ms 定时器） */
+  thumbnail?: boolean;
 };
 const renderCoreProps = withDefaults(defineProps<RenderCoreProps>(), {
   doneJson: () => [],

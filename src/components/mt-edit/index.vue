@@ -1,5 +1,5 @@
 <template>
-  <div id="mt-edit" class="relative flex-auto w-1/1 h-1/1 dark">
+  <div id="mt-edit" class="relative flex-auto w-1/1 h-1/1" :class="{ dark: isEditorDark }">
     <el-container class="h-1/1">
       <el-header
         height="45px"
@@ -87,10 +87,14 @@
     <el-dialog
       v-model="export_visible"
       title="数据导出"
+      destroy-on-close
       @close="mainPanelRef?.beginListenerKeyDown()"
     >
+      <!-- 子代理审查（2026-12-02，低8）：对话框关闭时父组件仍会求值 :done-json——
+           每次都克隆整份文档（缩略图带内嵌图时 301 图元 ≈ 每次渲染多 1s 级开销）。
+           仅在可见时克隆；配合 destroy-on-close，隐藏期间不再序列化/重设 ace 内容。 -->
       <export-json
-        :done-json="objectDeepClone(globalStore.done_json)"
+        :done-json="export_visible ? objectDeepClone(globalStore.done_json) : []"
         :canvas-cfg="globalStore.canvasCfg"
         :grid-cfg="globalStore.gridCfg"
         :event-list="globalStore.eventList ?? []"
@@ -124,13 +128,16 @@ import {
   ElDialog,
   ElDrawer,
   ElButton,
-  ElMessage
+  ElMessage,
+  ElMessageBox
 } from 'element-plus';
 import { globalStore } from '@/components/mt-edit/store/global';
-import { computed, reactive, ref, useSlots, getCurrentInstance } from 'vue';
+import { computed, reactive, ref, useSlots, getCurrentInstance, provide } from 'vue';
+import { useLocalStorage, useMutationObserver, usePreferredDark } from '@vueuse/core';
 import DoneTree from '@/components/mt-edit/components/done-tree/index.vue';
 import { cacheStore } from './store/cache';
 import { resetEditorTransientState } from './store/editor-state';
+import { EDITOR_HOST_DARK, EDITOR_THEME_KEY } from './store/theme';
 import ExportJson from '@/components/mt-edit/components/export-json/index.vue';
 import ImportJson from '@/components/mt-edit/components/import-json/index.vue';
 import { objectDeepClone } from './utils';
@@ -164,6 +171,42 @@ const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   deviceInfo: () => [],
   groupEditMode: false
 });
+// ── 主题唯一事实源（子代理审查 2026-12-02 中危2）──────────────────────────
+// 受控模式（useThemeToggle=false，宿主自有主题链）：只读宿主 html.dark，不读系统、不写 storage；
+// 非受控：auto 跟随系统 + 本地记忆（key 改为 mt-color-scheme，不占用 vueuse 公共 key）。
+const themeControlled = computed(() => !mtEidtProps.useThemeToggle);
+const systemDark = usePreferredDark();
+// 受控模式下不创建 storage（useLocalStorage 初始化即会写入默认值——受控时不应留下任何 key）
+const themeScheme = themeControlled.value
+  ? null
+  : useLocalStorage<'auto' | 'dark' | 'light'>('mt-color-scheme', 'auto');
+const autoDark = computed(() => {
+  if (!themeScheme) return false;
+  return themeScheme.value === 'auto' ? systemDark.value : themeScheme.value === 'dark';
+});
+const hostDark = ref(
+  typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+);
+useMutationObserver(
+  document.documentElement,
+  () => {
+    hostDark.value = document.documentElement.classList.contains('dark');
+  },
+  { attributes: true, attributeFilter: ['class'] }
+);
+const isEditorDark = computed(() =>
+  themeControlled.value ? hostDark.value : autoDark.value
+);
+provide(EDITOR_THEME_KEY, {
+  isDark: isEditorDark,
+  controlled: themeControlled.value,
+  toggle: () => {
+    if (!themeScheme) return;
+    themeScheme.value = autoDark.value ? 'light' : 'dark';
+  }
+});
+provide(EDITOR_HOST_DARK, hostDark);
+
 const emits = defineEmits([
   'onPreviewClick',
   'onReturnClick',
@@ -186,7 +229,14 @@ const hasDeviceBindSlot = computed(() => {
   return !!slots.deviceBind;
 });
 const header_delete_enabled = computed(() => {
-  return globalStore.selected_items_id.length > 0;
+  if (globalStore.lock || globalStore.selected_items_id.length === 0) return false;
+  // 锁定图元不可删（删除在 store 里也会跳过；这里同步禁用按钮/右键菜单项）
+  return globalStore.done_json.some(
+    (m) =>
+      globalStore.selected_items_id.includes(m.id) &&
+      !m.lock &&
+      !m.children?.some((c) => c.lock)
+  );
 });
 const header_group_enabled = computed(() => {
   return globalStore.selected_items_id.length > 1;
@@ -252,6 +302,19 @@ const onUndoClick = () => {
   mainPanelRef.value?.onUndo();
 };
 const onImportYes = async () => {
+  // 子代理审查（2026-12-02，低9）：导入会整体替换画布且不可撤销。当前文档非空时先确认，
+  // 避免粘贴错文件/截断文件后旧内容被清空（配合 import-json 的 fatal 拒绝，双重保护）。
+  if (globalStore.done_json.length > 0) {
+    try {
+      await ElMessageBox.confirm('导入会替换当前画布内容（不可撤销），是否继续？', '导入确认', {
+        type: 'warning',
+        confirmButtonText: '继续导入',
+        cancelButtonText: '取消'
+      });
+    } catch {
+      return; // 用户取消
+    }
+  }
   const res = await importJsonRef.value?.onImport();
   if (res) {
     import_visible.value = false;

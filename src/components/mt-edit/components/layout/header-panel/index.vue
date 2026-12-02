@@ -255,7 +255,8 @@
   </div>
 </template>
 <script setup lang="ts">
-import { useDark, useToggle, useFullscreen } from '@vueuse/core';
+import { useFullscreen } from '@vueuse/core';
+import { useEditorTheme } from '../../../store/theme';
 import {
   ElIcon,
   ElDivider,
@@ -315,11 +316,9 @@ const emits = defineEmits([
   'onDrawLineClick',
   'onThumbnailClick'
 ]);
-const isDark = useDark({
-  selector: '#mt-edit'
-});
+// 中危2：主题从 MtEdit 注入（单一事实源），不再各自 useDark
+const { isDark, toggle: toggleDark } = useEditorTheme();
 const { isFullscreen, toggle } = useFullscreen();
-const toggleDark = useToggle(isDark);
 const drawline_selected = ref(false);
 const is_npm_env = ref(import.meta.env.MODE === 'npm');
 const onGroupClick = () => {

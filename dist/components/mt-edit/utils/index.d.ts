@@ -57,6 +57,13 @@ export declare const svgToImgSrc: (svgStr: string) => string;
  */
 export declare const genDomPropstr: (props: ILeftAsideConfigItemPublicProps) => string;
 /**
+ * 本地上传图元的 id 避让（第三次审查 C1，最优解）：
+ * id 与内置/其它组图元同名时会被 render-item 按 tag 命中成**别的图元**（如文件名叫
+ * `text-vue.png` → 渲染成内置文本图元）。给新上传加 `-local` 后缀避让；同名覆盖与存量
+ * id 保持不变（存量画面不受影响）。
+ */
+export declare const nextLocalFileId: (base: string, taken: ReadonlySet<string>, existsInLocal: boolean) => string;
+/**
  * 生成随机字符串
  * @param len 生成个数
  */

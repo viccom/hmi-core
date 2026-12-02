@@ -33,10 +33,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useDark } from '@vueuse/core';
-const isDark = useDark({
-  selector: '#mt-edit'
-});
+import { useEditorTheme } from '../../store/theme';
+// 中危2：主题从 MtEdit 注入（同时修正原 `isDark ? 0 : 1` 的 ref 真值误用）
+const { isDark } = useEditorTheme();
 
 const props = defineProps({
   grid: {

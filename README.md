@@ -9,17 +9,17 @@
 
 ---
 
-## 当前状态（v0.8.3 待发版，2026-12-02 第三次深度审查后）
+## 当前状态（v0.8.4，2026-12-02 第三次深度审查 + 开放项复核后）
 
 | 门禁 | 结果 |
 |---|---|
 | `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
-| `npm test` | ✅ 309/309（32 文件） |
+| `npm test` | ✅ 326/326（35 文件） |
 | `npm run build`（ES+UMD+CSS） | ✅ |
-| 产物门禁 `npm run gate` | ⚠️ 除「dist 待与源码同批提交」外全绿（发版动作未做） |
+| 产物门禁 `npm run gate` | ✅ 全通过（构建→新鲜度→形态→体积→版本纪律） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| 消费者侧 hmi-studio-v2 回归 | ✅ v0.8.2 时 typecheck 0 / build / e2e 34/34；v0.8.3 升级回归待发版 |
+| 消费者侧 hmi-studio-v2 回归 | ✅ v0.8.4：typecheck 0 / 单测 829 / build / e2e 34/34 |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、

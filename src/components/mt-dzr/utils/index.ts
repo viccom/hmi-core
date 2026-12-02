@@ -71,8 +71,8 @@ export function getXY(e: MouseTouchEvent) {
     clientY = 0;
   if (isTouchEvent(e)) {
     const touch = e.targetTouches[0];
-    clientX = touch.pageX;
-    clientY = touch.pageY;
+    clientX = touch.clientX;
+    clientY = touch.clientY;
   } else {
     clientX = e.clientX;
     clientY = e.clientY;

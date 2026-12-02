@@ -20,6 +20,7 @@
           :canvas-dom="canvasAreaRef"
           :global-lock="false"
           :preivew-mode="true"
+          :thumbnail="!isLive"
           :show-popover="isLive && mtPreviewProps.showPopover"
         ></render-core>
       </div>

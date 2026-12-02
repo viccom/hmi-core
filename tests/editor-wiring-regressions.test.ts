@@ -197,3 +197,88 @@ describe('L3 数值输入：宽高有下限，清空不写坏文档', () => {
     }
   })
 })
+
+/**
+ * 子代理审查（2026-12-02）低5 / 低13 的回归测试。
+ * 低5：内部图元拖拽必须在 dataTransfer 里带 MIME；外部 drop 不建图元、不吞事件。
+ * 低13：右键菜单打开后，画布/图元左键点击或 Esc 都要关闭（否则菜单项作用于新选中图元）。
+ */
+const fakeDataTransfer = () => {
+  const store = new Map<string, string>()
+  const types: string[] = []
+  return {
+    types,
+    effectAllowed: 'none',
+    setData(type: string, val: string) { store.set(type, val); if (!types.includes(type)) types.push(type) },
+    getData(type: string) { return store.get(type) ?? '' },
+  }
+}
+const dragEvent = (type: string, dt: ReturnType<typeof fakeDataTransfer>, clientX = 10, clientY = 10) => {
+  const e = new Event(type, { bubbles: true, cancelable: true }) as Event & Record<string, unknown>
+  e.dataTransfer = dt
+  e.clientX = clientX
+  e.clientY = clientY
+  e.pageX = clientX
+  e.pageY = clientY
+  e.targetTouches = []
+  return e
+}
+
+describe('低5 拖拽取消 + 外部 drop：不得误建图元', () => {
+  it('外部文件 drop（无 MIME）：done_json 不变、intention 清空', async () => {
+    const { canvas } = await mountEdit(exportDoc([]))
+    const area = canvas()
+    stubBox(area)
+    globalStore.setIntention('create')
+    globalStore.setCreateItemInfo({ config_key: '系统组件', item_id: 'sys-line' } as never)
+    area.dispatchEvent(dragEvent('drop', fakeDataTransfer()))
+    await nextTick()
+    expect(globalStore.done_json.length, '外部 drop 不应建图元').toBe(0)
+    expect(globalStore.intention, '残留 create 意图应被清掉').toBe('none')
+  })
+
+  it('内部图元 drop（带 MIME）：照常建图元', async () => {
+    const { canvas } = await mountEdit(exportDoc([]))
+    const area = canvas()
+    stubBox(area)
+    const dt = fakeDataTransfer()
+    dt.setData('application/x-mt-symbol', JSON.stringify({ config_key: '系统组件', item_id: 'sys-line' }))
+    globalStore.setIntention('create')
+    globalStore.setCreateItemInfo({ config_key: '系统组件', item_id: 'sys-line' } as never)
+    area.dispatchEvent(dragEvent('drop', dt, 120, 140))
+    await nextTick(); await nextTick()
+    expect(globalStore.done_json.length, '内部 drop 应建 1 个图元').toBe(1)
+  })
+})
+
+describe('低13 右键菜单：左键点画布、Esc 都要关闭', () => {
+  // 打开菜单走 @click.right（Vue 的按钮修饰符），jsdom 不合成右键 click；这里直接置位
+  // intention（与 onItemRightClick 的产物一致），验证修复点：外部点击/Esc 必须关闭。
+  it('菜单打开时左键点画布 → 关闭（intention 回 none）', async () => {
+    const { canvas } = await mountEdit(exportDoc([item('a')]))
+    const area = canvas()
+    stubBox(area)
+    globalStore.setIntention('showContextMenu')
+    area.dispatchEvent(new MouseEvent('mousedown', { clientX: 5, clientY: 5, bubbles: true, button: 0 }))
+    await nextTick()
+    // 关菜单后画布左键会继续进入框选（beginMulSelect）——菜单不再显示即可
+    expect(globalStore.intention, '画布左键应关闭菜单').not.toBe('showContextMenu')
+  })
+
+  it('菜单打开时左键点另一个图元 → 关闭', async () => {
+    await mountEdit(exportDoc([item('a'), item('b')]))
+    globalStore.setIntention('showContextMenu')
+    const dzrB = document.getElementById('b') as HTMLElement
+    dzrB.dispatchEvent(new MouseEvent('mousedown', { clientX: 20, clientY: 20, bubbles: true, button: 0 }))
+    await nextTick()
+    expect(globalStore.intention, '点图元应关闭菜单').toBe('none')
+  })
+
+  it('Esc 关闭菜单', async () => {
+    await mountEdit(exportDoc([item('a')]))
+    globalStore.setIntention('showContextMenu')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await nextTick()
+    expect(globalStore.intention).toBe('none')
+  })
+})

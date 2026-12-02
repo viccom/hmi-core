@@ -770,7 +770,8 @@ declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}
                 getCurrentNode: () => import('element-plus/es/components/tree/src/model/node.mjs').default | null;
                 setCurrentNode: (currentNode: import('element-plus/es/components/tree/src/model/node.mjs').default) => void;
                 setUserCurrentNode: (node: import('element-plus/es/components/tree/src/model/node.mjs').default, shouldAutoExpandParent?: boolean) => void;
-                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent?: boolean) => void;
+                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent
+                /** @type { typeof __VLS_ctx.treeRef } */ ? /** @type { typeof __VLS_ctx.treeRef } */: boolean) => void;
             };
             isLeafByUser: boolean | undefined;
             isLeaf: boolean | undefined;
@@ -2408,7 +2409,8 @@ declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}
                 getCurrentNode: () => import('element-plus/es/components/tree/src/model/node.mjs').default | null;
                 setCurrentNode: (currentNode: import('element-plus/es/components/tree/src/model/node.mjs').default) => void;
                 setUserCurrentNode: (node: import('element-plus/es/components/tree/src/model/node.mjs').default, shouldAutoExpandParent?: boolean) => void;
-                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent?: boolean) => void;
+                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent
+                /** @type { typeof __VLS_ctx.treeRef } */ ? /** @type { typeof __VLS_ctx.treeRef } */: boolean) => void;
             };
             isLeafByUser: boolean | undefined;
             isLeaf: boolean | undefined;

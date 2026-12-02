@@ -377,3 +377,28 @@ hmi-studio-v2 依赖升级与 e2e 回归。门禁的「dist 与源码不同步�
 
 **验证（本地）**：typecheck 0（含 strict）/ 309 测试（32 文件，+34）/ build 通过 /
 gate 除「dist 待提交」外全绿 / UMD 冒烟 3/3。
+
+### 批次 R8：开放项复核修复（v0.8.4，2026-12-02）
+
+对 `docs/review-2026-12-02.md` §10.4 的「未修」逐条复核，确认是 BUG 的修复（判定依据见该报告 §11）：
+
+| # | 文件（派生） | 改动 | 对应 |
+|---|---|---|---|
+| R8-1 | `components/mt-edit/store/theme.ts`（新增）、`mt-edit/index.vue`、`layout/header-panel`、`layout/left-aside`、`pattern-grid` | 主题收敛为单一事实源并 provide/inject；受控模式（`useThemeToggle=false`）只读宿主 `html.dark`、不读系统、不写 storage；非受控保留 auto+记忆（key `mt-color-scheme`） | 中危2 |
+| R8-2 | `layout/left-aside/index.vue` | 上传前按 3.5MB 预算拒绝；`useLocalStorage({onError})` 失败提示并回滚 | 低3 |
+| R8-3 | `store/drag.ts`（新增）、`layout/left-aside/index.vue`、`layout/main-panel/index.vue` | 拖拽写 `application/x-mt-symbol` MIME；drop 校验 MIME；`dragend` 与锁定拦截清创建意图 | 低5 |
+| R8-4 | `layout/left-aside/index.vue` | 搜索期间强制展开分组（computed，不改折叠状态） | 低7 |
+| R8-5 | `mt-edit/index.vue` | 导出对话框仅可见时克隆 + `destroy-on-close`；导入前非空文档二次确认 | 低8 / 低9 |
+| R8-6 | `layout/main-panel/index.vue` | 画布/图元 mousedown 与 Esc 关闭右键菜单 | 低13 |
+| R8-7 | `custom-components/kv-vue`、`custom-components/card-vue` | `<style scroped>`→`scoped`；card 加 `scoped`、`shadow` 默认 `'always'` | 低11 / C14 |
+| R8-8 | `draw-line-render`、`drag-canvas`、`selected-area`、`line-render`、`mt-edit/utils`、`mt-dzr/utils` | 去掉 querySelector 非空断言；触摸坐标统一 clientX/clientY | C12' / C17 |
+| R8-9 | `store/global.ts`、`mt-edit/index.vue`、`layout/main-panel/index.vue` | **锁定图元禁止删除**（store 过滤 + 删除按钮/右键菜单同步）；右键菜单 delete 不再无条件出现 | 低10（最优解） |
+| R8-10 | `components/render-core/index.vue` | 删除第二套全局组件注册，只保留 `custom-components/register.ts` | 低12（最优解） |
+| R8-11 | `mt-edit/utils/index.ts`、`layout/left-aside/index.vue` | 上传 id 与内置/其它 tag 冲突时加 `-local` 后缀（存量 id 与同名覆盖不变） | C1（最优解） |
+| R8-12 | `mt-preview/index.vue`、`render-core`、`render-item`、`now-time-vue` | 缩略图模式传 `thumbnail/paused`，暂停 now-time 的 500ms 定时器 | 性能（最优解） |
+| R8-13 | `mt-dzr/index.vue`、`layout/main-panel/index.vue`、`layout/left-aside/index.vue` | 触摸落在图元上不被画布创建逻辑消费（`data-mt-item`）；再点同一图元取消 arming | 低6（最优解） |
+
+**保持 maotu 渲染一致（不改）**：`text-vue` 的 `<p>` 默认 margin、`sys-button` 原生视觉——
+改动会平移 28 张存量画面的文字/按钮，破坏 v2 的 1:1 视觉基线（详见 review §11.2）。
+
+**验证**：typecheck 0 / 326 测试（35 文件）/ build / UMD 3/3 / 产物门禁全绿（v0.8.4）。

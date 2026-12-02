@@ -117,6 +117,7 @@ import { useUpdateSysLine } from '@/components/mt-edit/composables/sys-line';
 import DragCanvas from '@/components/mt-edit/components/drag-canvas/index.vue';
 import ContextMenu from '@/components/mt-edit/components/context-menu/index.vue';
 import { contextMenuStore } from '@/components/mt-edit/store/context-menu';
+import { MT_SYMBOL_DRAG_MIME } from '@/components/mt-edit/store/drag';
 import DrawLineRender from '@/components/mt-edit/components/draw-line-render/index.vue';
 import { configStore } from '@/components/mt-edit/store/config';
 type MainPanelProps = {
@@ -191,8 +192,29 @@ const draw_line_init_data: IDoneJson = {
 const draw_line_data = ref<IDoneJson>(objectDeepClone(draw_line_init_data));
 const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
   beginListenerKeyDown();
+  // 低5（子代理审查）：非触摸 drop 必须是内部图元拖拽（dataTransfer 带 MT_SYMBOL_DRAG_MIME）——
+  // 拖拽取消后残留的 create 意图 + 外部文件 drop 不再误建图元，也不再吞掉外部 drop。
+  if (!isTouch) {
+    const dt = (e as DragEvent).dataTransfer;
+    const isInternal = !!dt && Array.from(dt.types ?? []).includes(MT_SYMBOL_DRAG_MIME);
+    if (!isInternal) {
+      if (globalStore.intention === 'create') {
+        globalStore.setIntention('none');
+        globalStore.setCreateItemInfo(null);
+      }
+      return;
+    }
+  }
   if (globalStore.lock && globalStore.intention === 'create') {
     ElMessage.error('画布已锁定，请先解锁！');
+    // 锁定拦截同样要清意图，否则解锁后第一次落点会补建一个图元
+    globalStore.setIntention('none');
+    globalStore.setCreateItemInfo(null);
+    return;
+  }
+  // 触摸落在图元上：交给图元自己的 mousedown/touchstart（选中/拖动），画布不再消费——
+  // 否则 armed 状态下点图元会同时「选中」和「放一个新图元」。
+  if (isTouch && (e.target as HTMLElement | null)?.closest?.('[data-mt-item]')) {
     return;
   }
   e.preventDefault();
@@ -319,6 +341,10 @@ const onDragOver = (e: DragEvent) => {
 };
 const onRenderCoreMouseDown = (item: IDoneJson, e: MouseEvent) => {
   beginListenerKeyDown();
+  // 同上：点另一个图元即关闭残留的右键菜单
+  if (globalStore.intention === 'showContextMenu') {
+    globalStore.setIntention('none');
+  }
   if (globalStore.lock) {
     return;
   }
@@ -360,6 +386,11 @@ const onRenderCoreMouseDown = (item: IDoneJson, e: MouseEvent) => {
 };
 const onMouseDown = (e: MouseEvent) => {
   beginListenerKeyDown();
+  // C16'（第三次审查补读）：右键菜单打开后，左键点画布要关掉它——否则菜单还在，
+  // 菜单项作用于「新选中的图元」（实测：右键 A → 左键 B → 点删除删的是 B）。
+  if (globalStore.intention === 'showContextMenu') {
+    globalStore.setIntention('none');
+  }
   globalStore.cancelAllSelect();
   // 锁定状态或者右键点击进行画布拖动
   if (globalStore.lock || e.button == 2) {
@@ -834,15 +865,16 @@ const onCanvasRightClick = (e: MouseEvent) => {
   globalStore.setIntention('showContextMenu');
 };
 const onItemRightClick = (e: MouseEvent, item: IDoneJson) => {
-  const show_item: ContextMenuInfoType[] = ['copy', 'delete'];
+  // 低12/锁定：delete 只在可用时出现（原实现先无条件 push 再 push 一次，等于永远可用）
+  const show_item: ContextMenuInfoType[] = ['copy'];
+  if (mainPanelProps.deleteEnabled) {
+    show_item.push('delete');
+  }
   if (mainPanelProps.groupEnabled) {
     show_item.push('group');
   }
   if (mainPanelProps.unGroupEnabled) {
     show_item.push('ungroup');
-  }
-  if (mainPanelProps.deleteEnabled) {
-    show_item.push('delete');
   }
   const find_item_index = globalStore.done_json.findIndex((f) => f.id == item.id);
   if (find_item_index > -1 && find_item_index < globalStore.done_json.length - 1) {
@@ -1090,6 +1122,13 @@ const onContextMenuClick = (key: ContextMenuInfoType, e: MouseEvent) => {
   globalStore.setIntention('none');
 };
 const onKeydown = (e: KeyboardEvent) => {
+  // Esc 关闭右键菜单（C16'）
+  if (e.key === 'Escape') {
+    if (globalStore.intention === 'showContextMenu') {
+      globalStore.setIntention('none');
+      return;
+    }
+  }
   // 全选
   if (e.ctrlKey && e.key.toLocaleLowerCase() === 'a') {
     e.preventDefault();

@@ -21,7 +21,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref, onUnmounted } from 'vue';
+import { computed, onMounted, ref, onUnmounted, watch } from 'vue';
 const props = defineProps({
   fontColor: {
     type: String,
@@ -38,6 +38,11 @@ const props = defineProps({
   timeSize: {
     type: Number,
     default: 24
+  },
+  /** 缩略图/静态模式：不启动 500ms 定时器（列表页 N 张缩略图的空转开销） */
+  paused: {
+    type: Boolean,
+    default: false
   }
 });
 const now_date = ref(new Date());
@@ -67,12 +72,27 @@ const time = computed(() => {
     (second < 10 ? '0' + second.toString() : second.toString());
   return time;
 });
-onMounted(() => {
+const startTimer = () => {
+  if (timer.value) return;
   timer.value = setInterval(() => {
     now_date.value = new Date(); // 修改数据date
   }, 500);
+};
+const stopTimer = () => {
+  if (timer.value) {
+    clearInterval(timer.value);
+    timer.value = undefined;
+  }
+};
+onMounted(() => {
+  if (!props.paused) startTimer();
 });
+// paused 动态切换（如缩略图→运行页复用同一实例）时启停
+watch(
+  () => props.paused,
+  (p) => (p ? stopTimer() : startTimer())
+);
 onUnmounted(() => {
-  clearInterval(timer.value);
+  stopTimer();
 });
 </script>

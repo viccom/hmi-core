@@ -305,15 +305,15 @@ const onMouseDown = (
   // 记录鼠标按下时实际点的坐标
   const { x: realityX, y: realityY } = item;
   // 记录最开始点击时鼠标位置
-  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].pageX;
-  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].pageY;
+  const d_x = de instanceof MouseEvent ? de.clientX : de.touches[0].clientX;
+  const d_y = de instanceof MouseEvent ? de.clientY : de.touches[0].clientY;
   let new_x = 0;
   let new_y = 0;
   let first_click = true;
   const onMouseMove = (e: MouseTouchEvent) => {
     // 记录鼠标移动的位置
-    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].pageX;
-    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].pageY;
+    const m_x = e instanceof MouseEvent ? e.clientX : e.touches[0].clientX;
+    const m_y = e instanceof MouseEvent ? e.clientY : e.touches[0].clientY;
     // 移动的距离
     const move_x = de.ctrlKey ? 0 : alignToGrid((m_x - d_x) / lineRenderProps.canvasCfg.scale, 1); //感觉对齐网格有点体验不好 所以固定为一了
     const move_y = de.shiftKey ? 0 : alignToGrid((m_y - d_y) / lineRenderProps.canvasCfg.scale, 1);
