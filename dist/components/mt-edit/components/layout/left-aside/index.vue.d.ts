@@ -2,9 +2,12 @@ import { UploadUserFile, UploadFile } from 'element-plus';
 import { ILeftAsideConfig } from '../../../store/types';
 type LeftAsideProps = {
     leftAsideConfig: ILeftAsideConfig;
+    /** 五问 A2：逻辑键 → 展示名 覆盖表（宿主可本地化/改品牌名）。空 = 用 core 默认包 */
+    groupLabels?: Record<string, string>;
 };
 declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<LeftAsideProps> & Readonly<{}>, {
     leftAsideConfig: ILeftAsideConfig;
+    groupLabels: Record<string, string>;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     treeRef: import('vue').CreateComponentPublicInstanceWithMixins<Readonly<import('vue').ExtractPropTypes<{
         readonly data: import('element-plus/es/utils/vue/props/types.mjs').EpPropFinalized<(new (...args: any[]) => import('element-plus').TreeData) | (() => import('element-plus').TreeData) | (((new (...args: any[]) => import('element-plus').TreeData) | (() => import('element-plus').TreeData)) | null)[], unknown, unknown, () => never[], boolean>;
@@ -770,8 +773,7 @@ declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}
                 getCurrentNode: () => import('element-plus/es/components/tree/src/model/node.mjs').default | null;
                 setCurrentNode: (currentNode: import('element-plus/es/components/tree/src/model/node.mjs').default) => void;
                 setUserCurrentNode: (node: import('element-plus/es/components/tree/src/model/node.mjs').default, shouldAutoExpandParent?: boolean) => void;
-                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent
-                /** @type { typeof __VLS_ctx.treeRef } */ ? /** @type { typeof __VLS_ctx.treeRef } */: boolean) => void;
+                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent?: boolean) => void;
             };
             isLeafByUser: boolean | undefined;
             isLeaf: boolean | undefined;
@@ -2409,8 +2411,7 @@ declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}
                 getCurrentNode: () => import('element-plus/es/components/tree/src/model/node.mjs').default | null;
                 setCurrentNode: (currentNode: import('element-plus/es/components/tree/src/model/node.mjs').default) => void;
                 setUserCurrentNode: (node: import('element-plus/es/components/tree/src/model/node.mjs').default, shouldAutoExpandParent?: boolean) => void;
-                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent
-                /** @type { typeof __VLS_ctx.treeRef } */ ? /** @type { typeof __VLS_ctx.treeRef } */: boolean) => void;
+                setCurrentNodeKey: (key: import('element-plus').TreeKey | null, shouldAutoExpandParent?: boolean) => void;
             };
             isLeafByUser: boolean | undefined;
             isLeaf: boolean | undefined;

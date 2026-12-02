@@ -9,6 +9,11 @@ type MtEditProps = {
     deviceInfo?: IDeviceInfo[];
     /** 组合编辑模式（0.6.x） */
     groupEditMode?: boolean;
+    /**
+     * 图库分组展示名覆盖（五问 A2）：`{ 逻辑键: 展示名 }`。
+     * 数据键永不受影响——换语言/改品牌名只改这里；未覆盖的键回退 core 的 zh-CN 默认包。
+     */
+    groupLabels?: Record<string, string>;
 };
 export interface IDeviceInfo {
     label: string;
@@ -39,6 +44,7 @@ declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     useThumbnail: boolean;
     useThemeToggle: boolean;
     useFullScreen: boolean;
+    groupLabels: Record<string, string>;
     deviceInfo: IDeviceInfo[];
     groupEditMode: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, any, any>;

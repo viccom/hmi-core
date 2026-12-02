@@ -258,7 +258,18 @@ export interface IGlobalStore {
 // 左侧配置
 export interface ILeftAside {
   config: ILeftAsideConfig;
-  registerConfig: (title: string, config: ILeftAsideConfigItemPublic[]) => void;
+  /**
+   * 逻辑键 → 展示名（五问 A2）。默认含 zh-CN 保留组名；
+   * 宿主可经 registerConfig 的 options.label 或 setGroupLabel 覆盖。
+   */
+  groupLabels: Map<string, string>;
+  setGroupLabel: (key: string, label: string) => void;
+  getGroupLabel: (key: string) => string;
+  registerConfig: (
+    title: string,
+    config: ILeftAsideConfigItemPublic[],
+    options?: { label?: string }
+  ) => void;
 }
 // 缓存配置
 

@@ -427,3 +427,24 @@ gate 除「dist 待提交」外全绿 / UMD 冒烟 3/3。
 
 **验证**：typecheck 0 / 329 测试（+3：入口分离锁、子入口快照、子入口数据完整性）/ build 双入口 /
 gate 含 §3.5 全绿 / 子入口 Node 直载自包含（零相对 import，142 全在）。
+
+### 批次 R10：五问约束 A2——分组逻辑键与展示名分离（v0.9.1，2026-12-02）
+
+五问 Q3「换语言/品牌必须改代码」的根治：`leftAsideStore.config` 的 Map key 原本是**展示名**，
+其中 `'本地文件'` 同时是 localStorage 存储桶 + 树节点 id + 删除判定——宿主改名会丢图库数据，
+不改名则 UI 无法本地化。
+
+| # | 文件 | 改动 |
+|---|---|---|
+| R10-1 | `store/groups.ts`（新增） | 保留逻辑键 `@sys`/`@local`；`normalizeGroupKey`（旧保留展示名→id）；`DEFAULT_GROUP_LABELS`（zh-CN 默认包）；`RESERVED_GROUP_IDS` |
+| R10-2 | `store/left-aside.ts` | config 预置键改 `@local`/`@sys`；`ILeftAside` 扩展 `groupLabels` Map + `setGroupLabel/getGroupLabel`；`registerConfig(title, items, {label?})`——title 归一为 key，显式 label 进展示表；**旧中文调用零改动兼容**（key 即中文组名，行为不变） |
+| R10-3 | `store/types.ts` | `ILeftAside` 类型同步（options 第三参可选，向后兼容） |
+| R10-4 | `layout/left-aside/index.vue` | 展示一律经 `groupLabel()`（props.groupLabels → zh-CN 默认 → key 本身）；树 `node-key=id`；禁用存储 `mt-disable-classify` 改存逻辑键（旧展示名值读出归一迁移）；本地图库桶 set 走 `GROUP_LOCAL`；组件不引 store 单例（props + 模块常量，可独立测试） |
+| R10-5 | `mt-edit/index.vue` + `main-panel/index.vue` | MtEdit 新 prop `groupLabels` 注入链；create_item 查组 `normalizeGroupKey` 兜底（旧宿主把保留展示名塞进 create_item_info 也命中） |
+| R10-6 | `tests/group-keys.test.ts`（新增 7 用例） | 常量/归一；store 三种注册形态 + 保留键守卫；组件英文 labels 不改数据键、缺省 zh-CN |
+
+**非破坏**：新 API 全部可选；v2 现有 `registerConfig('泵类',…)` 等中文组名行为不变。
+semver 走 patch（0.9.0 → 0.9.1）。里程碑 tag 规划不变（B=v0.10.0）。
+
+**验证**：typecheck 0 / 336 测试（+7）/ build / gate（§3.5 入口分离仍绿）/ UMD 3/3；
+v2 消费侧回归见其仓库提交。

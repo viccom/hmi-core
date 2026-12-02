@@ -11,7 +11,7 @@
           <el-collapse-item
             v-for="config_item_key in checked_keys"
             :key="config_item_key"
-            :title="config_item_key"
+            :title="groupLabel(config_item_key)"
             :name="config_item_key"
           >
             <div class="flex flex-wrap">
@@ -79,7 +79,7 @@
                 :highlight-current="true"
                 show-checkbox
                 @check-change="handleCheckChange"
-                node-key="label"
+                node-key="id"
                 :default-checked-keys="checked_keys"
                 @node-click="onNodeClick"
               ></el-tree>
@@ -125,7 +125,7 @@
                       <el-text truncated>{{ item.title }}</el-text>
                     </div>
                     <div
-                      v-if="selected_node_key == '本地文件' && show_del_local_file == item.id"
+                      v-if="selected_node_key == GROUP_LOCAL && show_del_local_file == item.id"
                       class="absolute w-160px h-160px left-0 top-0 opacity-80 bg-light-300 flex justify-center items-center"
                     >
                       <el-button type="danger" @click="onDelLocalFile(item)">删除</el-button>
@@ -174,17 +174,32 @@ import {
   type MtSymbolDragPayload
 } from '@/components/mt-edit/store/drag';
 import { blobToBase64, nextLocalFileId } from '@/components/mt-edit/utils';
+import {
+  DEFAULT_GROUP_LABELS,
+  GROUP_LOCAL,
+  normalizeGroupKey,
+} from '@/components/mt-edit/store/groups';
 type LeftAsideProps = {
   leftAsideConfig: ILeftAsideConfig;
+  /** 五问 A2：逻辑键 → 展示名 覆盖表（宿主可本地化/改品牌名）。空 = 用 core 默认包 */
+  groupLabels?: Record<string, string>;
 };
 const leftAsideProps = withDefaults(defineProps<LeftAsideProps>(), {
-  leftAsideConfig: () => new Map<string, ILeftAsideConfigItem[]>()
+  leftAsideConfig: () => new Map<string, ILeftAsideConfigItem[]>(),
+  groupLabels: () => ({})
 });
+/** 展示名解析：config 的 key 是逻辑键；显示一律过这里 */
+const groupLabel = (key: string): string => {
+  const id = normalizeGroupKey(key);
+  // 组件只依赖 props + 模块常量（不引 store 单例）：可脱离 MtEdit 独立渲染/测试
+  return leftAsideProps.groupLabels[id] ?? DEFAULT_GROUP_LABELS[id] ?? id;
+};
 // 中危2：主题从 MtEdit 注入
 const { isDark } = useEditorTheme();
 const uploadRef = ref();
-// 从本地储存中查被禁用的类别
+// 从本地储存中查被禁用的类别（A2 起存**逻辑键**；旧数据是展示名，读出后归一）
 const disable_classify = useLocalStorage<string[]>('mt-disable-classify', []);
+disable_classify.value = [...new Set(disable_classify.value.map(normalizeGroupKey))];
 // 上传的文件也存到本地储存中
 // 子代理审查（2026-12-02，低3）：localStorage 写满时 vueuse 只 console.error，内存照加——
 // 面板里看得到、刷新后丢，还会挤占宿主自己的存储。这里失败即提示并回滚到已落盘内容。
@@ -196,7 +211,7 @@ const handleLocalFileStorageError = () => {
   try {
     const raw = localStorage.getItem(LOCAL_FILE_KEY);
     local_file.value = raw ? (JSON.parse(raw) as ILeftAsideConfigItem[]) : [];
-    leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
+    putLocalBucket();
   } catch {
     /* 存储本身不可用：保持内存态，用户可继续本次会话使用 */
   }
@@ -204,7 +219,9 @@ const handleLocalFileStorageError = () => {
 const local_file = useLocalStorage<ILeftAsideConfigItem[]>(LOCAL_FILE_KEY, [], {
   onError: () => handleLocalFileStorageError()
 });
-leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
+// A2：本地图库是 core 预置的保留组（存储桶），直接落到逻辑键上，不走 registerConfig
+const putLocalBucket = () => leftAsideProps.leftAsideConfig.set(GROUP_LOCAL, local_file.value);
+putLocalBucket();
 const treeRef = ref();
 const is_show_tooltip: Record<string, boolean> = reactive({});
 const active_names = ref([]);
@@ -221,12 +238,12 @@ const manage_dialog_visiable = ref(false);
 const up_img_list = ref<UploadUserFile[]>([]);
 const show_del_local_file = ref<null | string>(null);
 const classify_list = computed(() =>
-  [...leftAsideProps.leftAsideConfig.keys()].map((m) => {
-    return { label: m };
+  [...leftAsideProps.leftAsideConfig.keys()].map((k) => {
+    return { id: normalizeGroupKey(k), label: groupLabel(k) };
   })
 );
 const checked_keys = ref<string[]>(
-  classify_list.value.filter((f) => !disable_classify.value.includes(f.label)).map((m) => m.label)
+  classify_list.value.filter((f) => !disable_classify.value.includes(f.id)).map((m) => m.id)
 );
 // hmi-core 修复（0.3.1 → 0.6.x 行为差异）：checked_keys 原为 setup 期一次性快照。
 // 0.3.1 的 demo 在组件挂载前注册图元，故快照够用；但 maotu 0.6.x 允许挂载后再
@@ -234,12 +251,12 @@ const checked_keys = ref<string[]>(
 // 左面板。此 watch 把 config 新增的组补入 checked_keys（已取消勾选的组不受影响）。
 const known_group_keys = new Set<string>(checked_keys.value);
 watch(
-  () => classify_list.value.map((m) => m.label),
-  (labels) => {
-    for (const label of labels) {
-      if (known_group_keys.has(label)) continue;
-      known_group_keys.add(label);
-      if (!disable_classify.value.includes(label)) checked_keys.value.push(label);
+  () => classify_list.value.map((m) => m.id),
+  (ids) => {
+    for (const id of ids) {
+      if (known_group_keys.has(id)) continue;
+      known_group_keys.add(id);
+      if (!disable_classify.value.includes(id)) checked_keys.value.push(id);
     }
   }
 );
@@ -250,7 +267,7 @@ const check_all = computed({
   },
   set: (val) => {
     if (val) {
-      checked_keys.value = classify_list.value.map((m) => m.label);
+      checked_keys.value = classify_list.value.map((m) => m.id);
     } else {
       checked_keys.value = [];
       treeRef.value?.setCheckedNodes([]);
@@ -317,18 +334,18 @@ const onDragCancel = () => {
 const onManageClick = () => {
   manage_dialog_visiable.value = true;
 };
-const handleCheckChange = (data: { label: string }, checked: boolean, indeterminate: boolean) => {
-  if (checked && !checked_keys.value.includes(data.label)) {
-    checked_keys.value.push(data.label);
+const handleCheckChange = (data: { id: string }, checked: boolean, indeterminate: boolean) => {
+  if (checked && !checked_keys.value.includes(data.id)) {
+    checked_keys.value.push(data.id);
   } else if (!checked) {
-    checked_keys.value = checked_keys.value.filter((f) => f !== data.label);
+    checked_keys.value = checked_keys.value.filter((f) => f !== data.id);
   }
   disable_classify.value = classify_list.value
-    .filter((f) => !checked_keys.value.includes(f.label))
-    .map((m) => m.label);
+    .filter((f) => !checked_keys.value.includes(f.id))
+    .map((m) => m.id);
 };
-const onNodeClick = ({ label }: { label: string }) => {
-  selected_node_key.value = label;
+const onNodeClick = ({ id }: { id: string }) => {
+  selected_node_key.value = id;
 };
 const onUpLoadChange = (e: UploadFile) => {
   if (!e.raw!.type.includes('image/')) {
@@ -347,7 +364,7 @@ const onUpLoadChange = (e: UploadFile) => {
     // C1：避开与内置/其它组图元同名的 tag（存量 id 与同名覆盖语义不变）
     const taken = new Set<string>();
     for (const [group, items] of leftAsideProps.leftAsideConfig) {
-      if (group === '本地文件') continue;
+      if (group === GROUP_LOCAL) continue;
       for (const it of items) taken.add(it.id);
     }
     const id = nextLocalFileId(
@@ -382,11 +399,11 @@ const onUpLoadChange = (e: UploadFile) => {
       local_file.value.splice(find_index, 1);
     }
     local_file.value.push(config);
-    leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
+    putLocalBucket();
     uploadRef.value?.clearFiles();
     up_img_list.value = [];
-    selected_node_key.value = '本地文件';
-    treeRef.value?.setCurrentKey('本地文件');
+    selected_node_key.value = GROUP_LOCAL;
+    treeRef.value?.setCurrentKey(GROUP_LOCAL);
   }).catch((err) => {
     // 子代理审查（2026-12-02）：FileReader 失败此前是未处理的 Promise 拒绝（无提示、无回滚）
     console.error('[hmi-core] 读取本地文件失败', err);
@@ -400,7 +417,7 @@ const onDelLocalFile = ({ id }: ILeftAsideConfigItem) => {
   if (find_index != -1) {
     local_file.value.splice(find_index, 1);
   }
-  leftAsideProps.leftAsideConfig.set('本地文件', local_file.value);
+  putLocalBucket();
 };
 </script>
 <style>

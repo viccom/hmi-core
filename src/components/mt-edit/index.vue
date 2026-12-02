@@ -44,7 +44,10 @@
           class="dark:bg-myDarkBgColor cr-border mt-edit-aside h-1/1 select-none"
           @mousedown="mainPanelRef?.stopListenerKeyDown()"
         >
-          <left-aside :leftAsideConfig="leftAsideStore.config"></left-aside>
+          <left-aside
+            :leftAsideConfig="leftAsideStore.config"
+            :group-labels="mtEidtProps.groupLabels"
+          ></left-aside>
         </el-aside>
         <el-main
           class="dark:bg-myMainDarkBgColor"
@@ -154,6 +157,11 @@ type MtEditProps = {
   deviceInfo?: IDeviceInfo[];
   /** 组合编辑模式（0.6.x） */
   groupEditMode?: boolean;
+  /**
+   * 图库分组展示名覆盖（五问 A2）：`{ 逻辑键: 展示名 }`。
+   * 数据键永不受影响——换语言/改品牌名只改这里；未覆盖的键回退 core 的 zh-CN 默认包。
+   */
+  groupLabels?: Record<string, string>;
 };
 export interface IDeviceInfo {
   label: string;
@@ -169,7 +177,8 @@ const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   useThemeToggle: true,
   useFullScreen: true,
   deviceInfo: () => [],
-  groupEditMode: false
+  groupEditMode: false,
+  groupLabels: () => ({})
 });
 // ── 主题唯一事实源（子代理审查 2026-12-02 中危2）──────────────────────────
 // 受控模式（useThemeToggle=false，宿主自有主题链）：只读宿主 html.dark，不读系统、不写 storage；

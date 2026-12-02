@@ -82,6 +82,7 @@
 <script setup lang="ts">
 import { globalStore } from '@/components/mt-edit/store/global';
 import { leftAsideStore } from '@/components/mt-edit/store/left-aside';
+import { normalizeGroupKey } from '@/components/mt-edit/store/groups';
 import { ElMessage } from 'element-plus';
 import RenderCore from '@/components/mt-edit/components/render-core/index.vue';
 import PatternGrid from '@/components/mt-edit/components/pattern-grid/index.vue';
@@ -253,8 +254,9 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
   }
   globalStore.setSelectItems([]);
   //找到要创建图形的信息
+  // A2：config 的 key 是逻辑键——旧宿主把保留展示名直接塞进 create_item_info 时归一命中
   const find_cfg = leftAsideStore.config
-    .get(globalStore.create_item_info.config_key)
+    .get(normalizeGroupKey(globalStore.create_item_info.config_key))
     ?.find((f) => f.id === globalStore.create_item_info!.item_id);
   if (!find_cfg) {
     console.error('拖拽配置不匹配', globalStore.create_item_info, leftAsideStore.config);
