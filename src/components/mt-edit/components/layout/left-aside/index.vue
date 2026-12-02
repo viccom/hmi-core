@@ -168,6 +168,7 @@ import type {
   ILeftAsideConfigItemPublic
 } from '@/components/mt-edit/store/types';
 import { globalStore } from '@/components/mt-edit/store/global';
+import { leftAsideStore } from '@/components/mt-edit/store/left-aside';
 import { useEditorTheme } from '@/components/mt-edit/store/theme';
 import {
   MT_SYMBOL_DRAG_MIME,
@@ -198,11 +199,20 @@ const leftAsideProps = withDefaults(defineProps<LeftAsideProps>(), {
   groupLabels: () => ({}),
   localFileStorage: 'local'
 });
-/** 展示名解析：config 的 key 是逻辑键；显示一律过这里 */
+/**
+ * 展示名解析：config 的 key 是逻辑键；显示一律过这里。
+ * 优先级：props.groupLabels（宿主按实例注入）→ leftAsideStore.groupLabels
+ *（setGroupLabel / registerConfig(…,{label}) 写入的全局表）→ zh-CN 默认包 → key 本身。
+ * 审查 BUG-1 修复：原实现漏了 store 一层，导致 setGroupLabel 改名在组件上不生效。
+ */
 const groupLabel = (key: string): string => {
   const id = normalizeGroupKey(key);
-  // 组件只依赖 props + 模块常量（不引 store 单例）：可脱离 MtEdit 独立渲染/测试
-  return leftAsideProps.groupLabels[id] ?? DEFAULT_GROUP_LABELS[id] ?? id;
+  return (
+    leftAsideProps.groupLabels[id] ??
+    leftAsideStore.getGroupLabel(id) ??
+    DEFAULT_GROUP_LABELS[id] ??
+    id
+  );
 };
 // 中危2：主题从 MtEdit 注入
 const { isDark } = useEditorTheme();

@@ -3,7 +3,7 @@ var xM = (p, W, i) => W in p ? vM(p, W, { enumerable: !0, configurable: !0, writ
 var Ss = (p, W, i) => xM(p, typeof W != "symbol" ? W + "" : W, i);
 import { reactive as ig, defineComponent as ms, computed as is, ref as ls, openBlock as J, createElementBlock as gs, Fragment as ks, renderList as Ws, normalizeStyle as Js, createElementVNode as Ns, renderSlot as ug, watch as cg, unref as Q, createVNode as X, withCtx as K, createCommentVNode as hs, withModifiers as zg, normalizeClass as fs, createBlock as os, nextTick as ag, inject as tM, mergeProps as Wg, createTextVNode as Gs, toDisplayString as Xs, useCssVars as Dg, useSlots as Jg, onMounted as Fg, resolveDynamicComponent as BI, toHandlers as QI, withDirectives as NI, vShow as tI, onUnmounted as dI, markRaw as KM, capitalize as fM, h as SM, createSlots as cM, getCurrentInstance as lM, provide as cI } from "vue";
 import { useFullscreen as LM, useLocalStorage as nM, usePreferredDark as JM, useMutationObserver as FM } from "@vueuse/core";
-import { ElImage as Rg, ElText as Ps, ElButton as js, ElIcon as ws, ElButtonGroup as Og, ElDivider as sg, ElPopover as oM, ElTag as lI, ElInput as Ug, ElScrollbar as wg, ElCollapse as rI, ElCollapseItem as Eg, ElTooltip as VI, ElDialog as Bg, ElCheckbox as PM, ElTree as TM, ElUpload as zM, ElMessage as Hs, ElTabs as jI, ElTabPane as pg, ElForm as Qg, ElFormItem as ps, ElSelect as $s, ElOptionGroup as OI, ElInputNumber as Cg, ElOption as Us, ElColorPicker as uI, ElSwitch as Ag, ElDrawer as mI, ElPopconfirm as HI, ElEmpty as $M, ElCard as _M, ElLink as XI, ElContainer as RI, ElHeader as qM, ElAside as EI, ElMain as sC, ElFooter as gC, ElMessageBox as aM } from "element-plus";
+import { ElImage as Rg, ElText as Ps, ElButton as js, ElIcon as ws, ElButtonGroup as Og, ElDivider as sg, ElPopover as oM, ElTag as lI, ElMessage as Hs, ElInput as Ug, ElScrollbar as wg, ElCollapse as rI, ElCollapseItem as Eg, ElTooltip as VI, ElDialog as Bg, ElCheckbox as PM, ElTree as TM, ElUpload as zM, ElTabs as jI, ElTabPane as pg, ElForm as Qg, ElFormItem as ps, ElSelect as $s, ElOptionGroup as OI, ElInputNumber as Cg, ElOption as Us, ElColorPicker as uI, ElSwitch as Ag, ElDrawer as mI, ElPopconfirm as HI, ElEmpty as $M, ElCard as _M, ElLink as XI, ElContainer as RI, ElHeader as qM, ElAside as EI, ElMain as sC, ElFooter as gC, ElMessageBox as aM } from "element-plus";
 import { renderToString as IC } from "vue/server-renderer";
 if (typeof window < "u") {
   let p = function() {
@@ -1397,7 +1397,7 @@ const jC = Symbol("hmi-core-host-dark"), uC = { "aria-hidden": "true" }, mC = ["
   setRealTimeData: (p) => {
     V.real_time_data = p;
   }
-}), rM = "application/x-mt-symbol", QC = (p, W, i) => {
+}), QC = (p, W, i) => {
   p.forEach((c) => {
     const w = document.querySelector(`#${c.id} g .real`).getBoundingClientRect(), y = W.getBoundingClientRect(), b = ((w == null ? void 0 : w.left) - (y == null ? void 0 : y.left)) / i, j = ((w == null ? void 0 : w.top) - (y == null ? void 0 : y.top)) / i, e = b - c.binfo.left, N = j - c.binfo.top;
     c.binfo.left = b, c.binfo.top = j, c.binfo.width = (w == null ? void 0 : w.width) / i, c.binfo.height = (w == null ? void 0 : w.height) / i, c.props.point_position = {
@@ -1525,7 +1525,7 @@ function Pg(p) {
   const W = p.split(".");
   return W.some((i) => i === "") ? !1 : !W.some((i) => VC.has(i));
 }
-function jM(p, W) {
+function rM(p, W) {
   if (!Pg(W)) return;
   const i = W.split(".");
   let c = p;
@@ -1606,7 +1606,7 @@ function og(p, W, i) {
       return !1;
   }
 }
-function uM(p, W, i) {
+function jM(p, W, i) {
   var y, b;
   if (typeof W != "string") return W;
   const c = ((y = p.match(/^props\.([^.]+)\./)) == null ? void 0 : y[1]) ?? "", w = (b = i == null ? void 0 : i.props) == null ? void 0 : b[c];
@@ -1648,7 +1648,7 @@ function HC(p, W, i) {
             let M = e;
             if (s.trigger_id && s.trigger_attr) {
               const g = bg(p, s.trigger_id);
-              M = g ? jM(g, s.trigger_attr) : void 0;
+              M = g ? rM(g, s.trigger_attr) : void 0;
             }
             if (!og(M, s.operator, s.value)) continue;
           }
@@ -1656,7 +1656,7 @@ function HC(p, W, i) {
           for (const M of C.change_attr ?? []) {
             const g = bg(p, M.target_id);
             if (!g) continue;
-            const A = uM(M.target_attr, M.target_value, g);
+            const A = jM(M.target_attr, M.target_value, g);
             vg(g, M.target_attr, A) && c.changes.push({ pelId: g.id, path: M.target_attr, value: A, triggerId: C.id });
           }
           C.custom_code && c.customCodes.push(C.custom_code);
@@ -1665,7 +1665,7 @@ function HC(p, W, i) {
   }
   return c;
 }
-const mM = Symbol("hmi-core:itemEventRuntime");
+const uM = Symbol("hmi-core:itemEventRuntime");
 function XC(p) {
   return !!(p && p.trigger_id && p.trigger_attr && p.value !== void 0 && p.operator);
 }
@@ -1732,7 +1732,7 @@ const KC = (p, W, i) => {
       angle: s.binfo.angle || 0
     }, s.active = !1;
   }), {
-    id: "group-" + _s(),
+    id: "group-" + qs(),
     title: "组合",
     type: "group",
     binfo: C,
@@ -1803,7 +1803,7 @@ const KC = (p, W, i) => {
   y="0"
 ></use>
 </svg>
-`, bM = (p) => "data:image/svg+xml;utf8," + encodeURIComponent(p), $C = (p) => {
+`, mM = (p) => "data:image/svg+xml;utf8," + encodeURIComponent(p), $C = (p) => {
   var c;
   let W = "";
   const i = [];
@@ -1819,7 +1819,7 @@ const KC = (p, W, i) => {
   for (; W.has(c); )
     w += 1, c = `${p}-local${w}`;
   return c;
-}, _s = (p) => {
+}, qs = (p) => {
   p = p || 10;
   const W = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", i = W.length;
   let c = "";
@@ -1840,7 +1840,7 @@ function jg(p, W) {
     i = W ? p.clientX - W.x : p.clientX, c = W ? p.clientY - W.y : p.clientY;
   return { realityX: i, realityY: c };
 }
-const hM = (p) => new Promise(function(W, i) {
+const bM = (p) => new Promise(function(W, i) {
   const c = new FileReader();
   let w = "";
   c.readAsDataURL(p), c.onload = function() {
@@ -2187,7 +2187,7 @@ const hM = (p) => new Promise(function(W, i) {
     c = c[w];
   }
   return c;
-}, ZM = (p, W = !1) => {
+}, hM = (p, W = !1) => {
   const i = [], c = (w) => {
     for (const y of w) {
       const { children: b, ...j } = y;
@@ -2205,21 +2205,21 @@ const hM = (p) => new Promise(function(W, i) {
   }
   return w[c[c.length - 1]] = i, !0;
 }, fI = (p, W) => {
-  const i = /* @__PURE__ */ new Map(), c = W ?? ((j) => `${j.tag ?? "item"}-${_s()}`), w = (j) => {
+  const i = /* @__PURE__ */ new Map(), c = W ?? ((j) => `${j.tag ?? "item"}-${qs()}`), w = (j) => {
     j == null || j.forEach((e) => {
       var C, s;
       const N = e.id;
       e.id = c(e, N), i.set(N, e.id), (C = e.events) == null || C.forEach((I) => {
         var M;
-        I.id = _s(), (M = I.change_attr) == null || M.forEach((g) => {
-          g.id = _s();
+        I.id = qs(), (M = I.change_attr) == null || M.forEach((g) => {
+          g.id = qs();
         });
       }), (s = e.binds) == null || s.forEach((I) => {
         var M;
-        I.id = _s(), I.pel_id = e.id, (M = I.triggers) == null || M.forEach((g) => {
+        I.id = qs(), I.pel_id = e.id, (M = I.triggers) == null || M.forEach((g) => {
           var A;
-          g.id = _s(), (A = g.change_attr) == null || A.forEach((t) => {
-            t.id = _s();
+          g.id = qs(), (A = g.change_attr) == null || A.forEach((t) => {
+            t.id = qs();
           });
         });
       }), w(e.children);
@@ -2251,7 +2251,7 @@ const hM = (p) => new Promise(function(W, i) {
   };
   return b(p), p;
 }, SI = (p, W, i, c) => new Promise((w) => {
-  const y = ZM(c, !0).find((b) => b.id === p);
+  const y = hM(c, !0).find((b) => b.id === p);
   if (!y) {
     w({
       status: !1,
@@ -2264,7 +2264,7 @@ const hM = (p) => new Promise(function(W, i) {
     msg: "操作成功"
   });
 }), eA = (p, W, i) => {
-  const c = ZM(i, !0).find((w) => w.id === p);
+  const c = hM(i, !0).find((w) => w.id === p);
   return c ? CA(c, W) : null;
 }, iA = (p) => {
   switch (p) {
@@ -2288,384 +2288,7 @@ const hM = (p) => new Promise(function(W, i) {
     };
   }
   return c;
-}, NA = 3.5 * 1024 * 1024, tA = "mt-local-file";
-function JI(p = tA, W = NA) {
-  let c = (() => {
-    try {
-      const w = window.localStorage.getItem(p), y = w ? JSON.parse(w) : [];
-      return Array.isArray(y) ? y : [];
-    } catch {
-      return [];
-    }
-  })();
-  return {
-    name: "local",
-    budgetBytes: W,
-    load: () => c,
-    save: (w) => {
-      try {
-        const y = JSON.stringify(w);
-        return y.length > W ? !1 : (window.localStorage.setItem(p, y), c = w.map((b) => ({ ...b })), !0);
-      } catch {
-        return !1;
-      }
-    }
-  };
-}
-function cA() {
-  let p = [];
-  return {
-    name: "memory",
-    load: () => p.map((W) => ({ ...W })),
-    save: (W) => (p = W.map((i) => ({ ...i })), !0)
-  };
-}
-function lA(p) {
-  return !p || p === "local" ? JI() : p === "memory" ? cA() : typeof p.load == "function" && typeof p.save == "function" ? p : (console.warn("[hmi-core] localFileStorage 配置无效，回落 localStorage 默认实现"), JI());
-}
-const $g = "@sys", tg = "@local", nA = {
-  系统组件: $g,
-  本地文件: tg
-}, YM = Object.freeze({
-  [$g]: "系统组件",
-  [tg]: "本地文件"
-}), oA = /* @__PURE__ */ new Set([$g, tg]);
-function Tg(p) {
-  return nA[p] ?? p;
-}
-const TA = {
-  id: "mt-left-aside",
-  class: "pt-10px h-1/1 box-border p-x-10px"
-}, zA = { class: "h-85/100" }, aA = { class: "flex flex-wrap" }, DA = ["onDragstart", "onTouchstartPassive"], dA = { class: "flex justify-center items-center" }, rA = { class: "flex flex-col" }, jA = { class: "h-[calc(10%-1px)] flex justify-center items-center ct-border" }, uA = { class: "flex" }, mA = { class: "flex justify-center" }, bA = { key: 0 }, hA = { class: "flex flex-wrap" }, ZA = ["onMouseenter"], YA = { class: "w-60px h-60px flex justify-center items-center" }, yA = {
-  key: 0,
-  class: "absolute w-160px h-160px left-0 top-0 opacity-80 bg-light-300 flex justify-center items-center"
-}, wA = /* @__PURE__ */ ms({
-  __name: "index",
-  props: {
-    leftAsideConfig: { default: () => /* @__PURE__ */ new Map() },
-    groupLabels: { default: () => ({}) },
-    localFileStorage: { default: "local" }
-  },
-  setup(p) {
-    const W = p, i = (U) => {
-      const B = Tg(U);
-      return W.groupLabels[B] ?? YM[B] ?? B;
-    }, { isDark: c } = dM(), w = ls(), y = nM("mt-disable-classify", []);
-    y.value = [...new Set(y.value.map(Tg))];
-    const b = lA(W.localFileStorage), j = ls(b.load()), e = () => W.leftAsideConfig.set(tg, j.value), N = () => {
-      e(), b.save(j.value) || (Hs.error("本地图库保存失败（容量已满或存储不可用）：本次改动刷新后会丢失"), j.value = b.load(), e());
-    };
-    e();
-    const C = ls(), s = ig({}), I = ls([]), M = ls(), g = is({
-      get: () => M.value ? m.value : I.value,
-      set: (U) => {
-        I.value = U;
-      }
-    }), A = ls(!1), t = ls([]), T = ls(null), z = is(
-      () => [...W.leftAsideConfig.keys()].map((U) => ({ id: Tg(U), label: i(U) }))
-    ), m = ls(
-      z.value.filter((U) => !y.value.includes(U.id)).map((U) => U.id)
-    ), r = new Set(m.value);
-    cg(
-      () => z.value.map((U) => U.id),
-      (U) => {
-        for (const B of U)
-          r.has(B) || (r.add(B), y.value.includes(B) || m.value.push(B));
-      }
-    );
-    const o = ls(), l = is({
-      get: () => z.value.length == m.value.length,
-      set: (U) => {
-        var B;
-        U ? m.value = z.value.map((O) => O.id) : (m.value = [], (B = C.value) == null || B.setCheckedNodes([]));
-      }
-    }), n = is(() => m.value.length > 0 && m.value.length < z.value.length), D = (U) => U % 4 == 0 ? 40 : U % 4 == 3 ? 80 : U % 4 == 2 ? 120 : 160, d = (U) => U ? M.value ? U.filter((B) => B.title.includes(M.value)) : U : [], G = (U, B, O, H) => {
-      var x, S;
-      if (!U || !B) {
-        console.error("拖拽初始化失败", U, B);
-        return;
-      }
-      if (H && V.intention === "create" && ((x = V.create_item_info) == null ? void 0 : x.item_id) === B && ((S = V.create_item_info) == null ? void 0 : S.config_key) === U) {
-        h();
-        return;
-      }
-      if (s[`${U}${B}`] = !1, V.setIntention("create"), V.setCreateItemInfo({
-        config_key: U,
-        item_id: B
-      }), O != null && O.dataTransfer) {
-        const v = { config_key: U, item_id: B };
-        O.dataTransfer.setData(rM, JSON.stringify(v)), O.dataTransfer.effectAllowed = "copy";
-      }
-    }, h = () => {
-      V.intention === "create" && (V.setIntention("none"), V.setCreateItemInfo(null));
-    }, Y = () => {
-      A.value = !0;
-    }, u = (U, B, O) => {
-      B && !m.value.includes(U.id) ? m.value.push(U.id) : B || (m.value = m.value.filter((H) => H !== U.id)), y.value = z.value.filter((H) => !m.value.includes(H.id)).map((H) => H.id);
-    }, a = ({ id: U }) => {
-      o.value = U;
-    }, Z = (U) => {
-      var B, O;
-      if (U.raw.type.includes("image/")) {
-        if (U.raw.size / 1024 / 1024 > 1)
-          return Hs.error("不能上传超过1MB的图像!"), (O = w.value) == null || O.clearFiles(), t.value = [], !1;
-      } else return Hs.error("只能上传图片!"), (B = w.value) == null || B.clearFiles(), t.value = [], !1;
-      hM(U.raw).then((H) => {
-        var P, _, q;
-        const x = U.name.split(".")[0], S = /* @__PURE__ */ new Set();
-        for (const [As, zs] of W.leftAsideConfig)
-          if (As !== tg)
-            for (const $ of zs) S.add($.id);
-        const v = _C(
-          x,
-          S,
-          j.value.some((As) => As.id === x)
-        ), R = {
-          id: v,
-          title: x,
-          type: "img",
-          thumbnail: H,
-          props: {},
-          common_animations: {
-            val: "",
-            delay: "delay-0s",
-            speed: "slow",
-            repeat: "infinite"
-          }
-        }, E = [...j.value.filter((As) => As.id !== v), R];
-        if (b.budgetBytes && JSON.stringify(E).length > b.budgetBytes) {
-          Hs.error("本地图库总容量已满，请先删除不用的图元再上传"), t.value = [], (P = w.value) == null || P.clearFiles();
-          return;
-        }
-        const f = j.value.findIndex((As) => As.id == v);
-        f != -1 && (Hs.info("存在同名文件,已覆盖!"), j.value.splice(f, 1)), j.value.push(R), N(), (_ = w.value) == null || _.clearFiles(), t.value = [], o.value = tg, (q = C.value) == null || q.setCurrentKey(tg);
-      }).catch((H) => {
-        var x;
-        console.error("[hmi-core] 读取本地文件失败", H), Hs.error("读取文件失败"), t.value = [], (x = w.value) == null || x.clearFiles();
-      });
-    }, k = ({ id: U }) => {
-      const B = j.value.findIndex((O) => O.id == U);
-      B != -1 && j.value.splice(B, 1), N();
-    };
-    return (U, B) => (J(), gs("div", TA, [
-      X(Q(Ug), {
-        modelValue: M.value,
-        "onUpdate:modelValue": B[0] || (B[0] = (O) => M.value = O),
-        class: "pb-10px pr-10px",
-        placeholder: "请输入关键字进行搜索"
-      }, null, 8, ["modelValue"]),
-      Ns("div", zA, [
-        X(Q(wg), {
-          class: "pr-10px",
-          "view-style": { height: "100%" }
-        }, {
-          default: K(() => [
-            X(Q(rI), {
-              modelValue: g.value,
-              "onUpdate:modelValue": B[1] || (B[1] = (O) => g.value = O)
-            }, {
-              default: K(() => [
-                (J(!0), gs(ks, null, Ws(m.value, (O) => (J(), os(Q(Eg), {
-                  key: O,
-                  title: i(O),
-                  name: O
-                }, {
-                  default: K(() => [
-                    Ns("div", aA, [
-                      (J(!0), gs(ks, null, Ws(d(
-                        W.leftAsideConfig.get(O)
-                      ), (H, x) => (J(), gs("div", {
-                        draggable: "true",
-                        onDragstart: (S) => G(O, H.id, S),
-                        onDragend: h,
-                        onTouchstartPassive: (S) => G(O, H.id, void 0, !0),
-                        class: "w-40px h-40px",
-                        key: H.id
-                      }, [
-                        X(Q(VI), {
-                          visible: s[`${O}${H.id}`],
-                          "onUpdate:visible": (S) => s[`${O}${H.id}`] = S,
-                          placement: "right",
-                          width: 200,
-                          effect: Q(c) ? "dark" : "light",
-                          "show-arrow": !1,
-                          "hide-after": 0,
-                          trigger: "hover",
-                          enterable: !1,
-                          offset: D(x + 1)
-                        }, {
-                          content: K(() => [
-                            Ns("div", dA, [
-                              Ns("div", rA, [
-                                X(Q(Ps), null, {
-                                  default: K(() => [
-                                    Gs(Xs(H.title), 1)
-                                  ]),
-                                  _: 2
-                                }, 1024),
-                                X(Q(Rg), {
-                                  class: fs(["w-100px h-100px pt-5px", Q(c) ? "bg-amber-50" : ""]),
-                                  src: H.thumbnail
-                                }, null, 8, ["class", "src"])
-                              ])
-                            ])
-                          ]),
-                          default: K(() => [
-                            X(Q(Rg), {
-                              draggable: "false",
-                              class: fs(["w-30px h-30px select-none", Q(c) ? "bg-amber-50" : ""]),
-                              src: H.thumbnail
-                            }, null, 8, ["class", "src"])
-                          ]),
-                          _: 2
-                        }, 1032, ["visible", "onUpdate:visible", "effect", "offset"])
-                      ], 40, DA))), 128))
-                    ])
-                  ]),
-                  _: 2
-                }, 1032, ["title", "name"]))), 128))
-              ]),
-              _: 1
-            }, 8, ["modelValue"])
-          ]),
-          _: 1
-        })
-      ]),
-      Ns("div", jA, [
-        X(Q(js), {
-          class: "w-80/100",
-          onClick: Y
-        }, {
-          default: K(() => [...B[6] || (B[6] = [
-            Gs("管理", -1)
-          ])]),
-          _: 1
-        })
-      ]),
-      X(Q(Bg), {
-        modelValue: A.value,
-        "onUpdate:modelValue": B[5] || (B[5] = (O) => A.value = O),
-        title: "图库管理",
-        width: "80%",
-        "destroy-on-close": ""
-      }, {
-        default: K(() => [
-          Ns("div", uA, [
-            Ns("div", null, [
-              Ns("div", null, [
-                Ns("div", mA, [
-                  X(Q(PM), {
-                    modelValue: l.value,
-                    "onUpdate:modelValue": B[2] || (B[2] = (O) => l.value = O),
-                    indeterminate: n.value
-                  }, {
-                    default: K(() => [...B[7] || (B[7] = [
-                      Gs("全选", -1)
-                    ])]),
-                    _: 1
-                  }, 8, ["modelValue", "indeterminate"])
-                ]),
-                X(Q(wg), { height: "50vh" }, {
-                  default: K(() => [
-                    X(Q(TM), {
-                      ref_key: "treeRef",
-                      ref: C,
-                      data: z.value,
-                      "highlight-current": !0,
-                      "show-checkbox": "",
-                      onCheckChange: u,
-                      "node-key": "id",
-                      "default-checked-keys": m.value,
-                      onNodeClick: a
-                    }, null, 8, ["data", "default-checked-keys"])
-                  ]),
-                  _: 1
-                }),
-                X(Q(zM), {
-                  ref_key: "uploadRef",
-                  ref: w,
-                  class: "w-24px h-24px",
-                  "file-list": t.value,
-                  "onUpdate:fileList": B[3] || (B[3] = (O) => t.value = O),
-                  "auto-upload": !1,
-                  limit: 1,
-                  "show-file-list": !1,
-                  "on-change": Z,
-                  accept: "image/*"
-                }, {
-                  default: K(() => [
-                    X(Q(js), { type: "primary" }, {
-                      default: K(() => [...B[8] || (B[8] = [
-                        Gs("本地上传", -1)
-                      ])]),
-                      _: 1
-                    })
-                  ]),
-                  _: 1
-                }, 8, ["file-list"])
-              ])
-            ]),
-            X(Q(sg), {
-              direction: "vertical",
-              class: "h-50vh ml-40px"
-            }),
-            o.value ? (J(), gs("div", bA, [
-              X(Q(wg), { height: "50vh" }, {
-                default: K(() => [
-                  Ns("div", hA, [
-                    (J(!0), gs(ks, null, Ws(W.leftAsideConfig.get(o.value), (O) => (J(), gs("div", {
-                      key: O.id,
-                      class: "w-160px h-160px flex flex-wrap justify-center items-center cursor-pointer relative",
-                      onMouseenter: (H) => T.value = O.id,
-                      onMouseleave: B[4] || (B[4] = (H) => T.value = null)
-                    }, [
-                      X(Q(VI), {
-                        effect: Q(c) ? "dark" : "light",
-                        content: O.title,
-                        placement: "top"
-                      }, {
-                        default: K(() => [
-                          Ns("div", null, [
-                            X(Q(Rg), {
-                              class: fs(["w-60px h-60px", Q(c) ? "bg-amber-50" : ""]),
-                              src: O.thumbnail
-                            }, null, 8, ["class", "src"]),
-                            Ns("div", YA, [
-                              X(Q(Ps), { truncated: "" }, {
-                                default: K(() => [
-                                  Gs(Xs(O.title), 1)
-                                ]),
-                                _: 2
-                              }, 1024)
-                            ]),
-                            o.value == Q(tg) && T.value == O.id ? (J(), gs("div", yA, [
-                              X(Q(js), {
-                                type: "danger",
-                                onClick: (H) => k(O)
-                              }, {
-                                default: K(() => [...B[9] || (B[9] = [
-                                  Gs("删除", -1)
-                                ])]),
-                                _: 1
-                              }, 8, ["onClick"])
-                            ])) : hs("", !0)
-                          ])
-                        ]),
-                        _: 2
-                      }, 1032, ["effect", "content"])
-                    ], 40, ZA))), 128))
-                  ])
-                ]),
-                _: 1
-              })
-            ])) : hs("", !0)
-          ])
-        ]),
-        _: 1
-      }, 8, ["modelValue"])
-    ]));
-  }
-}), pA = [
+}, NA = [
   {
     id: "sys-line",
     title: "自由连线",
@@ -3073,29 +2696,39 @@ const TA = {
       repeat: "infinite"
     }
   }
-], _g = ig({
-  sysComponent: pA,
+], $g = ig({
+  sysComponent: NA,
   lineRenderOffset: 10
-}), qs = ig({
+}), _g = "@sys", tg = "@local", tA = {
+  系统组件: _g,
+  本地文件: tg
+}, ZM = Object.freeze({
+  [_g]: "系统组件",
+  [tg]: "本地文件"
+}), cA = /* @__PURE__ */ new Set([_g, tg]);
+function Tg(p) {
+  return tA[p] ?? p;
+}
+const _s = ig({
   config: /* @__PURE__ */ new Map([
     [tg, []],
-    [$g, _g.sysComponent]
+    [_g, $g.sysComponent]
   ]),
-  groupLabels: new Map(Object.entries(YM)),
+  groupLabels: new Map(Object.entries(ZM)),
   setGroupLabel: (p, W) => {
-    qs.groupLabels.set(Tg(p), W);
+    _s.groupLabels.set(Tg(p), W);
   },
   getGroupLabel: (p) => {
     const W = Tg(p);
-    return qs.groupLabels.get(W) ?? W;
+    return _s.groupLabels.get(W) ?? W;
   },
   registerConfig: (p, W, i) => {
     const c = Tg(p);
-    if (oA.has(c)) {
-      Hs.info(`title:${qs.getGroupLabel(c)}已被系统占用，请更换名称！`);
+    if (cA.has(c)) {
+      Hs.info(`title:${_s.getGroupLabel(c)}已被系统占用，请更换名称！`);
       return;
     }
-    qs.config.has(c) && Hs.info(`title:${qs.getGroupLabel(c)}已存在，已经将其配置覆盖`);
+    _s.config.has(c) && Hs.info(`title:${_s.getGroupLabel(c)}已存在，已经将其配置覆盖`);
     const w = W.map((y) => {
       if (y.type == "svg") {
         const { symbol_str: b, width: j, height: e } = SC(y.svg, y.id);
@@ -3125,7 +2758,374 @@ const TA = {
         }
       };
     });
-    qs.config.set(c, w), i != null && i.label && qs.groupLabels.set(c, i.label);
+    _s.config.set(c, w), i != null && i.label && _s.groupLabels.set(c, i.label);
+  }
+}), YM = "application/x-mt-symbol", lA = 3.5 * 1024 * 1024, nA = "mt-local-file";
+function JI(p = nA, W = lA) {
+  let c = (() => {
+    try {
+      const w = window.localStorage.getItem(p), y = w ? JSON.parse(w) : [];
+      return Array.isArray(y) ? y : [];
+    } catch {
+      return [];
+    }
+  })();
+  return {
+    name: "local",
+    budgetBytes: W,
+    load: () => c,
+    save: (w) => {
+      try {
+        const y = JSON.stringify(w);
+        return y.length > W ? !1 : (window.localStorage.setItem(p, y), c = w.map((b) => ({ ...b })), !0);
+      } catch {
+        return !1;
+      }
+    }
+  };
+}
+function oA() {
+  let p = [];
+  return {
+    name: "memory",
+    load: () => p.map((W) => ({ ...W })),
+    save: (W) => (p = W.map((i) => ({ ...i })), !0)
+  };
+}
+function TA(p) {
+  return !p || p === "local" ? JI() : p === "memory" ? oA() : typeof p.load == "function" && typeof p.save == "function" ? p : (console.warn("[hmi-core] localFileStorage 配置无效，回落 localStorage 默认实现"), JI());
+}
+const zA = {
+  id: "mt-left-aside",
+  class: "pt-10px h-1/1 box-border p-x-10px"
+}, aA = { class: "h-85/100" }, DA = { class: "flex flex-wrap" }, dA = ["onDragstart", "onTouchstartPassive"], rA = { class: "flex justify-center items-center" }, jA = { class: "flex flex-col" }, uA = { class: "h-[calc(10%-1px)] flex justify-center items-center ct-border" }, mA = { class: "flex" }, bA = { class: "flex justify-center" }, hA = { key: 0 }, ZA = { class: "flex flex-wrap" }, YA = ["onMouseenter"], yA = { class: "w-60px h-60px flex justify-center items-center" }, wA = {
+  key: 0,
+  class: "absolute w-160px h-160px left-0 top-0 opacity-80 bg-light-300 flex justify-center items-center"
+}, pA = /* @__PURE__ */ ms({
+  __name: "index",
+  props: {
+    leftAsideConfig: { default: () => /* @__PURE__ */ new Map() },
+    groupLabels: { default: () => ({}) },
+    localFileStorage: { default: "local" }
+  },
+  setup(p) {
+    const W = p, i = (U) => {
+      const B = Tg(U);
+      return W.groupLabels[B] ?? _s.getGroupLabel(B) ?? ZM[B] ?? B;
+    }, { isDark: c } = dM(), w = ls(), y = nM("mt-disable-classify", []);
+    y.value = [...new Set(y.value.map(Tg))];
+    const b = TA(W.localFileStorage), j = ls(b.load()), e = () => W.leftAsideConfig.set(tg, j.value), N = () => {
+      e(), b.save(j.value) || (Hs.error("本地图库保存失败（容量已满或存储不可用）：本次改动刷新后会丢失"), j.value = b.load(), e());
+    };
+    e();
+    const C = ls(), s = ig({}), I = ls([]), M = ls(), g = is({
+      get: () => M.value ? m.value : I.value,
+      set: (U) => {
+        I.value = U;
+      }
+    }), A = ls(!1), t = ls([]), T = ls(null), z = is(
+      () => [...W.leftAsideConfig.keys()].map((U) => ({ id: Tg(U), label: i(U) }))
+    ), m = ls(
+      z.value.filter((U) => !y.value.includes(U.id)).map((U) => U.id)
+    ), r = new Set(m.value);
+    cg(
+      () => z.value.map((U) => U.id),
+      (U) => {
+        for (const B of U)
+          r.has(B) || (r.add(B), y.value.includes(B) || m.value.push(B));
+      }
+    );
+    const o = ls(), l = is({
+      get: () => z.value.length == m.value.length,
+      set: (U) => {
+        var B;
+        U ? m.value = z.value.map((O) => O.id) : (m.value = [], (B = C.value) == null || B.setCheckedNodes([]));
+      }
+    }), n = is(() => m.value.length > 0 && m.value.length < z.value.length), D = (U) => U % 4 == 0 ? 40 : U % 4 == 3 ? 80 : U % 4 == 2 ? 120 : 160, d = (U) => U ? M.value ? U.filter((B) => B.title.includes(M.value)) : U : [], G = (U, B, O, H) => {
+      var x, S;
+      if (!U || !B) {
+        console.error("拖拽初始化失败", U, B);
+        return;
+      }
+      if (H && V.intention === "create" && ((x = V.create_item_info) == null ? void 0 : x.item_id) === B && ((S = V.create_item_info) == null ? void 0 : S.config_key) === U) {
+        h();
+        return;
+      }
+      if (s[`${U}${B}`] = !1, V.setIntention("create"), V.setCreateItemInfo({
+        config_key: U,
+        item_id: B
+      }), O != null && O.dataTransfer) {
+        const v = { config_key: U, item_id: B };
+        O.dataTransfer.setData(YM, JSON.stringify(v)), O.dataTransfer.effectAllowed = "copy";
+      }
+    }, h = () => {
+      V.intention === "create" && (V.setIntention("none"), V.setCreateItemInfo(null));
+    }, Y = () => {
+      A.value = !0;
+    }, u = (U, B, O) => {
+      B && !m.value.includes(U.id) ? m.value.push(U.id) : B || (m.value = m.value.filter((H) => H !== U.id)), y.value = z.value.filter((H) => !m.value.includes(H.id)).map((H) => H.id);
+    }, a = ({ id: U }) => {
+      o.value = U;
+    }, Z = (U) => {
+      var B, O;
+      if (U.raw.type.includes("image/")) {
+        if (U.raw.size / 1024 / 1024 > 1)
+          return Hs.error("不能上传超过1MB的图像!"), (O = w.value) == null || O.clearFiles(), t.value = [], !1;
+      } else return Hs.error("只能上传图片!"), (B = w.value) == null || B.clearFiles(), t.value = [], !1;
+      bM(U.raw).then((H) => {
+        var P, _, q;
+        const x = U.name.split(".")[0], S = /* @__PURE__ */ new Set();
+        for (const [As, zs] of W.leftAsideConfig)
+          if (As !== tg)
+            for (const $ of zs) S.add($.id);
+        const v = _C(
+          x,
+          S,
+          j.value.some((As) => As.id === x)
+        ), R = {
+          id: v,
+          title: x,
+          type: "img",
+          thumbnail: H,
+          props: {},
+          common_animations: {
+            val: "",
+            delay: "delay-0s",
+            speed: "slow",
+            repeat: "infinite"
+          }
+        }, E = [...j.value.filter((As) => As.id !== v), R];
+        if (b.budgetBytes && JSON.stringify(E).length > b.budgetBytes) {
+          Hs.error("本地图库总容量已满，请先删除不用的图元再上传"), t.value = [], (P = w.value) == null || P.clearFiles();
+          return;
+        }
+        const f = j.value.findIndex((As) => As.id == v);
+        f != -1 && (Hs.info("存在同名文件,已覆盖!"), j.value.splice(f, 1)), j.value.push(R), N(), (_ = w.value) == null || _.clearFiles(), t.value = [], o.value = tg, (q = C.value) == null || q.setCurrentKey(tg);
+      }).catch((H) => {
+        var x;
+        console.error("[hmi-core] 读取本地文件失败", H), Hs.error("读取文件失败"), t.value = [], (x = w.value) == null || x.clearFiles();
+      });
+    }, k = ({ id: U }) => {
+      const B = j.value.findIndex((O) => O.id == U);
+      B != -1 && j.value.splice(B, 1), N();
+    };
+    return (U, B) => (J(), gs("div", zA, [
+      X(Q(Ug), {
+        modelValue: M.value,
+        "onUpdate:modelValue": B[0] || (B[0] = (O) => M.value = O),
+        class: "pb-10px pr-10px",
+        placeholder: "请输入关键字进行搜索"
+      }, null, 8, ["modelValue"]),
+      Ns("div", aA, [
+        X(Q(wg), {
+          class: "pr-10px",
+          "view-style": { height: "100%" }
+        }, {
+          default: K(() => [
+            X(Q(rI), {
+              modelValue: g.value,
+              "onUpdate:modelValue": B[1] || (B[1] = (O) => g.value = O)
+            }, {
+              default: K(() => [
+                (J(!0), gs(ks, null, Ws(m.value, (O) => (J(), os(Q(Eg), {
+                  key: O,
+                  title: i(O),
+                  name: O
+                }, {
+                  default: K(() => [
+                    Ns("div", DA, [
+                      (J(!0), gs(ks, null, Ws(d(
+                        W.leftAsideConfig.get(O)
+                      ), (H, x) => (J(), gs("div", {
+                        draggable: "true",
+                        onDragstart: (S) => G(O, H.id, S),
+                        onDragend: h,
+                        onTouchstartPassive: (S) => G(O, H.id, void 0, !0),
+                        class: "w-40px h-40px",
+                        key: H.id
+                      }, [
+                        X(Q(VI), {
+                          visible: s[`${O}${H.id}`],
+                          "onUpdate:visible": (S) => s[`${O}${H.id}`] = S,
+                          placement: "right",
+                          width: 200,
+                          effect: Q(c) ? "dark" : "light",
+                          "show-arrow": !1,
+                          "hide-after": 0,
+                          trigger: "hover",
+                          enterable: !1,
+                          offset: D(x + 1)
+                        }, {
+                          content: K(() => [
+                            Ns("div", rA, [
+                              Ns("div", jA, [
+                                X(Q(Ps), null, {
+                                  default: K(() => [
+                                    Gs(Xs(H.title), 1)
+                                  ]),
+                                  _: 2
+                                }, 1024),
+                                X(Q(Rg), {
+                                  class: fs(["w-100px h-100px pt-5px", Q(c) ? "bg-amber-50" : ""]),
+                                  src: H.thumbnail
+                                }, null, 8, ["class", "src"])
+                              ])
+                            ])
+                          ]),
+                          default: K(() => [
+                            X(Q(Rg), {
+                              draggable: "false",
+                              class: fs(["w-30px h-30px select-none", Q(c) ? "bg-amber-50" : ""]),
+                              src: H.thumbnail
+                            }, null, 8, ["class", "src"])
+                          ]),
+                          _: 2
+                        }, 1032, ["visible", "onUpdate:visible", "effect", "offset"])
+                      ], 40, dA))), 128))
+                    ])
+                  ]),
+                  _: 2
+                }, 1032, ["title", "name"]))), 128))
+              ]),
+              _: 1
+            }, 8, ["modelValue"])
+          ]),
+          _: 1
+        })
+      ]),
+      Ns("div", uA, [
+        X(Q(js), {
+          class: "w-80/100",
+          onClick: Y
+        }, {
+          default: K(() => [...B[6] || (B[6] = [
+            Gs("管理", -1)
+          ])]),
+          _: 1
+        })
+      ]),
+      X(Q(Bg), {
+        modelValue: A.value,
+        "onUpdate:modelValue": B[5] || (B[5] = (O) => A.value = O),
+        title: "图库管理",
+        width: "80%",
+        "destroy-on-close": ""
+      }, {
+        default: K(() => [
+          Ns("div", mA, [
+            Ns("div", null, [
+              Ns("div", null, [
+                Ns("div", bA, [
+                  X(Q(PM), {
+                    modelValue: l.value,
+                    "onUpdate:modelValue": B[2] || (B[2] = (O) => l.value = O),
+                    indeterminate: n.value
+                  }, {
+                    default: K(() => [...B[7] || (B[7] = [
+                      Gs("全选", -1)
+                    ])]),
+                    _: 1
+                  }, 8, ["modelValue", "indeterminate"])
+                ]),
+                X(Q(wg), { height: "50vh" }, {
+                  default: K(() => [
+                    X(Q(TM), {
+                      ref_key: "treeRef",
+                      ref: C,
+                      data: z.value,
+                      "highlight-current": !0,
+                      "show-checkbox": "",
+                      onCheckChange: u,
+                      "node-key": "id",
+                      "default-checked-keys": m.value,
+                      onNodeClick: a
+                    }, null, 8, ["data", "default-checked-keys"])
+                  ]),
+                  _: 1
+                }),
+                X(Q(zM), {
+                  ref_key: "uploadRef",
+                  ref: w,
+                  class: "w-24px h-24px",
+                  "file-list": t.value,
+                  "onUpdate:fileList": B[3] || (B[3] = (O) => t.value = O),
+                  "auto-upload": !1,
+                  limit: 1,
+                  "show-file-list": !1,
+                  "on-change": Z,
+                  accept: "image/*"
+                }, {
+                  default: K(() => [
+                    X(Q(js), { type: "primary" }, {
+                      default: K(() => [...B[8] || (B[8] = [
+                        Gs("本地上传", -1)
+                      ])]),
+                      _: 1
+                    })
+                  ]),
+                  _: 1
+                }, 8, ["file-list"])
+              ])
+            ]),
+            X(Q(sg), {
+              direction: "vertical",
+              class: "h-50vh ml-40px"
+            }),
+            o.value ? (J(), gs("div", hA, [
+              X(Q(wg), { height: "50vh" }, {
+                default: K(() => [
+                  Ns("div", ZA, [
+                    (J(!0), gs(ks, null, Ws(W.leftAsideConfig.get(o.value), (O) => (J(), gs("div", {
+                      key: O.id,
+                      class: "w-160px h-160px flex flex-wrap justify-center items-center cursor-pointer relative",
+                      onMouseenter: (H) => T.value = O.id,
+                      onMouseleave: B[4] || (B[4] = (H) => T.value = null)
+                    }, [
+                      X(Q(VI), {
+                        effect: Q(c) ? "dark" : "light",
+                        content: O.title,
+                        placement: "top"
+                      }, {
+                        default: K(() => [
+                          Ns("div", null, [
+                            X(Q(Rg), {
+                              class: fs(["w-60px h-60px", Q(c) ? "bg-amber-50" : ""]),
+                              src: O.thumbnail
+                            }, null, 8, ["class", "src"]),
+                            Ns("div", yA, [
+                              X(Q(Ps), { truncated: "" }, {
+                                default: K(() => [
+                                  Gs(Xs(O.title), 1)
+                                ]),
+                                _: 2
+                              }, 1024)
+                            ]),
+                            o.value == Q(tg) && T.value == O.id ? (J(), gs("div", wA, [
+                              X(Q(js), {
+                                type: "danger",
+                                onClick: (H) => k(O)
+                              }, {
+                                default: K(() => [...B[9] || (B[9] = [
+                                  Gs("删除", -1)
+                                ])]),
+                                _: 1
+                              }, 8, ["onClick"])
+                            ])) : hs("", !0)
+                          ])
+                        ]),
+                        _: 2
+                      }, 1032, ["effect", "content"])
+                    ], 40, YA))), 128))
+                  ])
+                ]),
+                _: 1
+              })
+            ])) : hs("", !0)
+          ])
+        ]),
+        _: 1
+      }, 8, ["modelValue"])
+    ]));
   }
 }), GA = ["src"], kA = /* @__PURE__ */ ms({
   __name: "index",
@@ -3137,7 +3137,7 @@ const TA = {
     props: {}
   },
   setup(p) {
-    const W = p, i = is(() => bM(
+    const W = p, i = is(() => mM(
       PC(
         W.symbolId,
         W.symbolStr,
@@ -3203,7 +3203,7 @@ const TA = {
   },
   emits: ["update:itemJson", "setIntention", "lineMouseUp"],
   setup(p, { emit: W }) {
-    const i = p, c = W, w = _g.lineRenderOffset;
+    const i = p, c = W, w = $g.lineRenderOffset;
     is(
       () => !i.grid.align || !i.grid.enabled ? 1 : i.grid.size
     );
@@ -3546,7 +3546,7 @@ const TA = {
         if (!j) return;
         const e = await IC(j);
         if (y !== c || !e || e.includes("<!---->")) return;
-        W.value = bM(e);
+        W.value = mM(e);
       } catch (b) {
         y === c && (W.value = "", console.warn("[hmi-core] custom-svg 渲染失败（已降级为空占位）", b));
       }
@@ -3826,7 +3826,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
     "onItemRightClick"
   ],
   setup(p, { emit: W }) {
-    const i = tM(mM, null), c = is(() => i == null ? void 0 : i.value), w = p, y = W, b = ls([]), j = (o, l) => {
+    const i = tM(uM, null), c = is(() => i == null ? void 0 : i.value), w = p, y = W, b = ls([]), j = (o, l) => {
       b.value = V.done_json.filter((n) => n.id !== o.id).map((n) => ({
         id: n.id,
         left: n.binfo.left,
@@ -4260,7 +4260,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
   },
   emits: ["drawLineEnd"],
   setup(p, { expose: W, emit: i }) {
-    const c = p, w = i, y = _g.lineRenderOffset;
+    const c = p, w = i, y = $g.lineRenderOffset;
     return is(
       () => !c.grid.align || !c.grid.enabled ? 1 : c.grid.size
     ), W({
@@ -4421,8 +4421,8 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
       set(L) {
         V.setGlobalStoreDoneJson(L);
       }
-    }), I = _g.sysComponent.find((L) => L.type == "sys-line"), M = {
-      id: I.id + "-" + _s(),
+    }), I = $g.sysComponent.find((L) => L.type == "sys-line"), M = {
+      id: I.id + "-" + qs(),
       title: I.title,
       type: I.type,
       binfo: {
@@ -4462,7 +4462,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
       var rs, Ys, Qs, Ig, Zg, pI, GI, kI;
       if (Bs(), !ss) {
         const vs = L.dataTransfer;
-        if (!(!!vs && Array.from(vs.types ?? []).includes(rM))) {
+        if (!(!!vs && Array.from(vs.types ?? []).includes(YM))) {
           V.intention === "create" && (V.setIntention("none"), V.setCreateItemInfo(null));
           return;
         }
@@ -4502,13 +4502,13 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
         return;
       }
       V.setSelectItems([]);
-      const ts = (GI = qs.config.get(Tg(V.create_item_info.config_key))) == null ? void 0 : GI.find((vs) => vs.id === V.create_item_info.item_id);
+      const ts = (GI = _s.config.get(Tg(V.create_item_info.config_key))) == null ? void 0 : GI.find((vs) => vs.id === V.create_item_info.item_id);
       if (!ts) {
-        console.error("拖拽配置不匹配", V.create_item_info, qs.config);
+        console.error("拖拽配置不匹配", V.create_item_info, _s.config);
         return;
       }
       const Ms = Ls(ts), F = Ms.type === "sys-line", Cs = Ms.id === "sys-line", Is = Ms.id === "sys-line-vertical", { realityX: Ts, realityY: ds } = jg(L, (kI = c.value) == null ? void 0 : kI.getBoundingClientRect()), us = {
-        id: Ms.id + "-" + _s(),
+        id: Ms.id + "-" + qs(),
         title: Ms.title,
         type: Ms.type,
         binfo: {
@@ -4536,7 +4536,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
       const ys = Ms.combin_json;
       if (Ms.type === "reg-combin" && ys) {
         const vs = JSON.parse(JSON.stringify(ys)), Vg = xs(Ts / V.canvasCfg.scale, C.value), EM = xs(ds / V.canvasCfg.scale, C.value);
-        vs.id = Ms.id + "-" + _s(), vs.binfo = { ...vs.binfo, left: Vg, top: EM }, vs.active = !0, vs.hide = !1, fI([vs], (UI) => UI === vs ? vs.id : `${UI.id}-${_s()}`);
+        vs.id = Ms.id + "-" + qs(), vs.binfo = { ...vs.binfo, left: Vg, top: EM }, vs.active = !0, vs.hide = !1, fI([vs], (UI) => UI === vs ? vs.id : `${UI.id}-${qs()}`);
         const WI = [...V.done_json, vs];
         V.setGlobalStoreDoneJson(WI), V.setSingleSelect(vs.id), V.setIntention("none"), V.setCreateItemInfo(null), ns.addHistory(WI);
         return;
@@ -5013,7 +5013,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
     }, lg = () => {
       j.value = !0;
     }, gI = (L) => {
-      const ss = [...V.done_json], ts = { ...L, id: L.tag + "-" + _s() };
+      const ss = [...V.done_json], ts = { ...L, id: L.tag + "-" + qs() };
       ss.push(ts), V.setGlobalStoreDoneJson(ss), V.setSingleSelect(ts.id), V.setIntention("none"), ns.addHistory(ss);
     };
     return Fg(() => {
@@ -5263,7 +5263,7 @@ const oe = { key: 0 }, ZI = /* @__PURE__ */ ms({
         if (n.raw.size / 1024 / 1024 > 1)
           return Hs.error("不能上传超过1MB的图像!"), y.value.clearFiles(), A.value = [], !1;
       } else return Hs.error("只能上传图片!"), y.value.clearFiles(), A.value = [], !1;
-      hM(n.raw).then((D) => {
+      bM(n.raw).then((D) => {
         c("update:canvasCfg", {
           ...i.canvasCfg,
           img: D
@@ -20689,7 +20689,7 @@ const Bi = { class: "flex justify-between items-center w-1/1" }, Qi = /* @__PURE
       value: a.id
     }))), j = ls([]), e = is(() => i.itemEvents), N = ls(0), C = ls(!1), s = ls("属性更改配置"), I = ls([]), M = ls(!1), g = ls("自定义代码编写"), A = ls(""), t = () => {
       e.value.push({
-        id: _s(),
+        id: qs(),
         type: "click",
         action: "changeAttr",
         change_attr: [],
@@ -20707,7 +20707,7 @@ const Bi = { class: "flex justify-between items-center w-1/1" }, Qi = /* @__PURE
       C.value = !0, I.value = a.change_attr, s.value = `事件${Z + 1}属性更改配置`, N.value = Z;
     }, m = () => {
       I.value.push({
-        id: _s(),
+        id: qs(),
         target_id: "",
         target_attr: void 0,
         target_value: void 0
@@ -22228,7 +22228,7 @@ const lN = /* @__PURE__ */ ms({
         try {
           const y = JSON.parse(i.value), { canvasCfg: b, gridCfg: j, importDoneJson: e, eventList: N, eventFlow: C, fatal: s } = wI(
             y,
-            qs,
+            _s,
             (I) => console.warn("[hmi-core]", I)
           );
           if (s) {
@@ -22386,7 +22386,7 @@ const lN = /* @__PURE__ */ ms({
       setImportJson: (R) => {
         const { canvasCfg: E, gridCfg: f, importDoneJson: P, eventList: _, eventFlow: q } = wI(
           R,
-          qs,
+          _s,
           (As) => console.warn("[hmi-core]", As)
         );
         return V.canvasCfg = E, V.gridCfg = f, V.eventList = _, V.eventFlow = q, V.setGlobalStoreDoneJson(P), MM(), ns.reset(P), !0;
@@ -22457,8 +22457,8 @@ const lN = /* @__PURE__ */ ms({
                 })
               }, {
                 default: K(() => [
-                  X(wA, {
-                    leftAsideConfig: Q(qs).config,
+                  X(pA, {
+                    leftAsideConfig: Q(_s).config,
                     "group-labels": c.groupLabels,
                     "local-file-storage": c.localFileStorage
                   }, null, 8, ["leftAsideConfig", "group-labels", "local-file-storage"])
@@ -22638,7 +22638,7 @@ function DN(p, W) {
 function dN(p, W) {
   const i = p.trigger_rule;
   if (!i || !HM(i)) return !0;
-  const c = bg(W, i.trigger_id), w = c ? jM(c, i.trigger_attr) : void 0, y = OM(i);
+  const c = bg(W, i.trigger_id), w = c ? rM(c, i.trigger_attr) : void 0, y = OM(i);
   return og(w, i.operator, y);
 }
 function rN(p, W, i, c) {
@@ -22697,7 +22697,7 @@ function DI(p, W) {
       if (!s) return "skipped";
       const I = p.target ? bg(W.doneJson, p.target) : W.item;
       if (!I) return "skipped";
-      const M = uM(s, (y = p.payload) == null ? void 0 : y.value, I);
+      const M = jM(s, (y = p.payload) == null ? void 0 : y.value, I);
       return vg(I, s, M), "executed";
     }
     case "js": {
@@ -22862,11 +22862,11 @@ const pN = { style: { height: "100vh" } }, GN = /* @__PURE__ */ ms({
   setup(p, { expose: W, emit: i }) {
     var zs;
     Dg(($) => ({
-      v2ddfb1da: `scale(${j.value.scale})`,
-      v60572804: j.value.width + "px",
-      v154b352e: j.value.height + "px",
-      v6395ffb4: j.value.color,
-      e2e9fe5c: "url(" + j.value.img + ")"
+      v16bd3b9e: `scale(${j.value.scale})`,
+      v66bf4566: j.value.width + "px",
+      v1237d940: j.value.height + "px",
+      v02733afd: j.value.color,
+      v0d5c07db: "url(" + j.value.img + ")"
     }));
     const c = p, w = i, y = is(() => c.mode !== "thumbnail"), b = ls(), j = ls({
       width: 1920,
@@ -22956,7 +22956,7 @@ const pN = { style: { height: "100vh" } }, GN = /* @__PURE__ */ ms({
       },
       runActions: ($, es) => h($, es)
     };
-    cI(mM, is(() => y.value ? k : vC()));
+    cI(uM, is(() => y.value ? k : vC()));
     const U = { $mtElMessage: Hs, $mtElMessageBox: aM }, B = TN();
     let O = [];
     const H = () => window, x = () => {
@@ -22965,7 +22965,12 @@ const pN = { style: { height: "100vh" } }, GN = /* @__PURE__ */ ms({
       O = [];
       for (const $ of aN(B)) delete H()[$];
     }, S = () => {
-      if (x(), !y.value || !c.exposeGlobals) return;
+      if (x(), !y.value || !c.exposeGlobals) {
+        y.value && !c.exposeGlobals && console.warn(
+          "[hmi-core] exposeGlobals=false：$setItemAttrByID/$mtElMessage 等 window 句柄未注册。页面脚本若引用它们将静默失败——请改用组件实例 expose 的 setItemAttrByID/getItemAttrByID/compareVal/runActionsForEvent。"
+        );
+        return;
+      }
       const $ = s.value;
       for (const [cs, as] of Object.entries(U)) {
         const Ds = cs + $;
@@ -23011,7 +23016,7 @@ const pN = { style: { height: "100vh" } }, GN = /* @__PURE__ */ ms({
       o.dispose();
       const { canvasCfg: cs, gridCfg: as, importDoneJson: Ds, eventList: Es, previewSign: Bs } = wI(
         $,
-        qs,
+        _s,
         (Ng) => console.warn("[hmi-core]", Ng)
       );
       return j.value = cs, e.value = as, N.value = Ds, C.value = Es ?? [], s.value !== (Bs ?? "") && (s.value = Bs ?? "", S()), y.value && ag(() => {
@@ -23087,7 +23092,7 @@ const pN = { style: { height: "100vh" } }, GN = /* @__PURE__ */ ms({
       }, 8, ["max-height"])
     ]));
   }
-}), ON = /* @__PURE__ */ Rs(GN, [["__scopeId", "data-v-d4ebc2ac"]]);
+}), ON = /* @__PURE__ */ Rs(GN, [["__scopeId", "data-v-4f681288"]]);
 export {
   mN as ActionTimerRegistry,
   wN as AnimationRunner,
@@ -23103,13 +23108,13 @@ export {
   bg as findPel,
   iI as interpolateState,
   Pg as isSafePath,
-  qs as leftAsideStore,
+  _s as leftAsideStore,
   dN as matchMountedEvent,
   DN as matchPageEvent,
   vC as noopRuntime,
   wI as normalizeDocument,
-  uM as normalizeTargetValue,
-  jM as readPath,
+  jM as normalizeTargetValue,
+  rM as readPath,
   QM as registerBuiltinVueSymbols,
   RC as runItemEvent,
   EC as runItemEvents,

@@ -31,6 +31,27 @@ afterEach(() => {
   vi.unstubAllGlobals(); vi.restoreAllMocks()
 })
 
+describe('BUG-2 回归：exposeGlobals=false 挂载时警告一次（指引实例 API）', () => {
+  it('挂载产生 console.warn；exposeGlobals=true 不产生', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // false 分支
+    const preview = ref<Record<string, unknown>>()
+    app = createApp({ render: () => h(MtPreview as never, { showPopover: false, exportJson: doc(), exposeGlobals: false, ref: preview } as never) })
+    host = document.createElement('div'); document.body.appendChild(host)
+    app.mount(host)
+    await nextTick(); await nextTick()
+    expect(warn.mock.calls.some((c) => String(c[0]).includes('exposeGlobals=false'))).toBe(true)
+    // true 分支：换新实例（unmount 会清 ownedGlobals）
+    app.unmount(); warn.mockClear()
+    const preview2 = ref<Record<string, unknown>>()
+    app = createApp({ render: () => h(MtPreview as never, { showPopover: false, exportJson: doc(), ref: preview2 } as never) })
+    const host2 = document.createElement('div'); document.body.appendChild(host2)
+    app.mount(host2)
+    await nextTick(); await nextTick()
+    expect(warn.mock.calls.some((c) => String(c[0]).includes('exposeGlobals=false'))).toBe(false)
+  })
+})
+
 describe('MtPreview exposeGlobals=false：退出 window 命名空间，实例 expose 仍可用', () => {
   it('挂载后不注册任何 $ 句柄', async () => {
     const preview = ref<Record<string, unknown>>()

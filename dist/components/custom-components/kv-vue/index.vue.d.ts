@@ -76,9 +76,9 @@ declare const _default: import('vue').DefineComponent<import('vue').ExtractPropT
     value: string;
     label: string;
     color: string;
-    border: boolean;
     fontFamily: string;
     fontSize: number;
+    border: boolean;
     labelWidth: number;
     valueWidth: number;
     borderColor: string;

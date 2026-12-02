@@ -481,3 +481,20 @@ v2 消费侧回归见其仓库提交。
 **验证**：typecheck 0 / 345 测试 / build / gate / UMD 3/3。
 **视觉变更**：v2 的 2D 编辑器深色底 `#141414 → #0e1a2b`（与 3D 同源）——有意的产品决策，
 双主题截图评审记录见 v2 仓 `docs/plans/assets/baseline-*`。
+
+### 批次 R13：深度审查修复——BUG-1/2/3（v0.9.4，2026-12-02）
+
+对 2026-12-02 方案相关代码（A1–A6，v0.9.0–v0.9.3）的深度审查发现 1 实证 BUG + 3 应修项。
+
+| # | 级别 | 修复 |
+|---|---|---|
+| R13-1 | 中 | **BUG-1**：LeftAside 组件的 label 解析链漏了 store 层——`setGroupLabel`/`registerConfig(…,{label})` 写入的展示名在组件上不生效（vitest 实证：store 返回「泵类」、组件显示 key）。解析链改为 `props.groupLabels → leftAsideStore.getGroupLabel → 默认包 → key`，+1 回归用例（不传 prop 也显示改后名） |
+| R13-2 | 中 | **BUG-2**：`exposeGlobals=false` 时页面脚本引用 `$setItemAttrByID` 等句柄会静默 ReferenceError（被 runJsFor 捕获）。挂载时 console.warn 一次，指明实例 expose 的替代 API；+1 回归用例（false 警告 / true 不警告） |
+| R13-3 | 低 | **BUG-3**：删除死 token `--hmi-border-light`（零使用者，且语义应为 lighter） |
+
+**记录级（不修，登记于计划文档 §6）**：R-1 localFileStorage 不支持运行中动态更换；
+R-2 本地图库多标签页无合并；R-3 ./packs/industry 为 ESM-only（UMD 不可用，文档待补）；
+R-4 --hmi-* 覆盖靠 CSS 加载顺序（宿主契约待文档化）；R-5 color-mix 浏览器基线；
+R-6 非宿主裸场景 fallback 无自动化。
+
+**验证**：typecheck 0 / 347 测试（+2 回归）/ build / gate / UMD 3/3。

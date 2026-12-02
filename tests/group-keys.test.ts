@@ -64,6 +64,31 @@ describe('leftAsideStore：展示名与 key 分离', () => {
   })
 })
 
+describe('BUG-1 回归：setGroupLabel 必须反映到组件（解析链三通路一致）', () => {
+  let app: ReturnType<typeof createApp> | undefined
+  let host: HTMLElement | undefined
+  afterEach(() => {
+    try { app?.unmount() } catch { /* */ }
+    app = undefined; host?.remove(); host = undefined
+  })
+
+  it('setGroupLabel 写入的展示名，不传 groupLabels prop 的组件也显示（解析链含 store）', async () => {
+    leftAsideStore.setGroupLabel('pump-fix', '泵类')
+    const config = new Map<string, ILeftAsideConfigItem[]>([
+      [GROUP_LOCAL, []],
+      ['pump-fix', [sym('hp-x', 'X')]],
+    ])
+    app = createApp({ render: () => h(LeftAside as never, { leftAsideConfig: config } as never) })
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    app.mount(host)
+    await nextTick(); await nextTick()
+    const headers = [...host.querySelectorAll('.el-collapse-item__header')].map((x) => x.textContent!.trim())
+    expect(headers, JSON.stringify(headers)).toContain('泵类')
+    expect(headers).not.toContain('pump-fix')
+  })
+})
+
 describe('LeftAside 组件：注入 groupLabels 覆盖展示（不改数据键）', () => {
   let app: ReturnType<typeof createApp> | undefined
   let host: HTMLElement | undefined

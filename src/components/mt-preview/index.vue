@@ -286,7 +286,18 @@ const unregisterGlobals = () => {
 const registerGlobals = () => {
   unregisterGlobals();
   // 五问 A4：exposeGlobals=false 时退出 window 命名空间（脚本 API 走实例 expose）
-  if (!isLive.value || !mtPreviewProps.exposeGlobals) return;
+  if (!isLive.value || !mtPreviewProps.exposeGlobals) {
+    // 审查 BUG-2：页面脚本普遍引用 $setItemAttrByID 等 window 句柄；退出命名空间后
+    // 这些调用会静默 ReferenceError（被 runJsFor 捕获）——功能失效无提示。挂载时警告一次。
+    if (isLive.value && !mtPreviewProps.exposeGlobals) {
+      console.warn(
+        '[hmi-core] exposeGlobals=false：$setItemAttrByID/$mtElMessage 等 window 句柄未注册。' +
+          '页面脚本若引用它们将静默失败——请改用组件实例 expose 的 ' +
+          'setItemAttrByID/getItemAttrByID/compareVal/runActionsForEvent。'
+      );
+    }
+    return;
+  }
   const suffix = preview_sign.value;
   for (const [base, value] of Object.entries(SHARED_GLOBALS)) {
     const name = base + suffix;

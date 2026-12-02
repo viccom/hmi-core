@@ -12,8 +12,8 @@ type LeftAsideProps = {
     localFileStorage?: MtLocalFileStorageChoice;
 };
 declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<LeftAsideProps> & Readonly<{}>, {
-    leftAsideConfig: ILeftAsideConfig;
     groupLabels: Record<string, string>;
+    leftAsideConfig: ILeftAsideConfig;
     localFileStorage: MtLocalFileStorageChoice;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     treeRef: import('vue').CreateComponentPublicInstanceWithMixins<Readonly<import('vue').ExtractPropTypes<{
