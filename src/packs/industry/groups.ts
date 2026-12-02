@@ -15,7 +15,7 @@
  * id 为显式清单（不用正则规则）：改了图元 id 而忘改分组时，由测试直接红。
  * 本表是**展示层元数据**：registry 仍是扁平全量唯一事实源。
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 import { PROC_EQUIPMENT_PACK } from './proc-equipment'
 import { PID_INSTRUMENT_PACK } from './pid-instrument'
 

@@ -1,4 +1,4 @@
-import { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types';
+import { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types';
 import { procEquipmentItems, PROC_EQUIPMENT_PACK } from './proc-equipment';
 import { pidInstrumentItems, PID_INSTRUMENT_PACK } from './pid-instrument';
 import { SYMBOL_PACK_GROUP_DEFS, symbolPackGroupedItems } from './groups';

@@ -10,7 +10,7 @@ import {
   CN_NAMES,
   COLOR_RULES,
 } from '../scripts/fuxa-lib.mjs'
-import { PROC_EQUIPMENT_PACK, procEquipmentItems } from '../src/symbol-packs/proc-equipment'
+import { PROC_EQUIPMENT_PACK, procEquipmentItems } from '../src/packs/industry/proc-equipment'
 
 /** 批次 F1/F2（TDD）：FUXA 工艺图元提取库
  *  来源 le5le 前身项目 FUXA（MIT, frangoteam）；图元为纯 path 几何（无 stroke，

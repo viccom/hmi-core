@@ -402,3 +402,28 @@ gate 除「dist 待提交」外全绿 / UMD 冒烟 3/3。
 改动会平移 28 张存量画面的文字/按钮，破坏 v2 的 1:1 视觉基线（详见 review §11.2）。
 
 **验证**：typecheck 0 / 326 测试（35 文件）/ build / UMD 3/3 / 产物门禁全绿（v0.8.4）。
+
+### 批次 R9：五问约束里程碑 A / A1——行业图元包出默认出口（v0.9.0，2026-12-02）
+
+依据 `hmi-studio-v2/docs/plans/2026-12-02-3d-2d-visual-coherence.md` §0/§2。hmi-core 定位为
+2D+3D 组态**通用内核**，行业资产（工艺设备 / P&ID）不应绑定在默认出口上（五问 Q2/Q3）。
+
+| # | 文件 | 改动 | 对应 |
+|---|---|---|---|
+| R9-1 | `src/symbol-packs/` → `src/packs/industry/` | 目录迁移；内部类型 import 深度随之修正（`../`→`../../`） | A1 |
+| R9-2 | `src/packs/industry.ts`（新增） | 子入口 `@iotgit/hmi-core/packs/industry`：re-export 聚合与底层数据包，**无样式副作用、对内核仅 import type** | A1 |
+| R9-3 | `src/index.ts` | 默认出口**移除** 5 个行业符号（procEquipmentPackItems/pidInstrumentPackItems/SYMBOL_PACK_TOTAL/SYMBOL_PACK_GROUP_DEFS/symbolPackGroupedItems）+ `SymbolPackGroup` 类型 | A1 |
+| R9-4 | `package.json` | `exports['./packs/industry']` → `dist/packs/industry.{js,d.ts}`；`build` = 主构建 + `vite build -c vite.packs.config.ts` | A1 |
+| R9-5 | `vite.packs.config.ts`（新增） | 子入口独立 ES 产物：`emptyOutDir:false`（不清主构建）、`fileName:'packs/industry.js'`（避开 dts 的 dist/packs/industry/ 目录）；类型由主构建 dts 产出 | A1 |
+| R9-6 | `tests/exports.test.ts` | 默认出口快照移除 5 符号；新增「默认出口零行业符号」回归锁 + 子入口快照（142/112/30/分组数一致） | A1 验证 |
+| R9-7 | `scripts/artifact-gate.sh` | 新增 §3.5 入口分离：dist/packs 产物存在 + ES/UMD/index.d.ts 无行业符号 + 主 bundle 无「离心泵」内联 + 子入口有 | A1 门禁 |
+| R9-8 | `tsconfig.strict.json`、4 个测试、2 个生成脚本、README/compat-matrix/roadmap | 路径 `symbol-packs`→`packs` 同步 | A1 |
+
+**破坏性变更**：默认出口移除 5 个公开符号（semver minor→按 v0.9.0）。
+**唯一消费者** hmi-studio-v2 同批改 `src/symbols/pack-symbols.ts` 的 import 到子入口。
+**决策修正**：计划 §6 原拟保留 deprecated re-export 缓冲一个大版本——实测不可行：rollup 单入口
+会把 re-export 的 216KB 行业数据重新打进主 bundle，隔离失效且与 §0.3「默认出口零行业符号」验收冲突；
+唯一消费者同批改，无缓冲对象 → **不留 re-export**（已在计划 §2-A1 版本裁定记录）。
+
+**验证**：typecheck 0 / 329 测试（+3：入口分离锁、子入口快照、子入口数据完整性）/ build 双入口 /
+gate 含 §3.5 全绿 / 子入口 Node 直载自包含（零相对 import，142 全在）。

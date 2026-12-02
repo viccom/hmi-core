@@ -4,7 +4,7 @@ import {
   symbolPackGroupedItems,
   PROC_EQUIPMENT_PACK,
   PID_INSTRUMENT_PACK,
-} from '../src/symbol-packs/index'
+} from '../src/packs/industry/index'
 
 /**
  * 第三方图元包的语义分类（批次 F5，2026-12-01 用户反馈：112 个 FUXA 图元全塞进

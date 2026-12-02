@@ -7,7 +7,7 @@
  * --pid-bg → var(--mt-hp-static)；内层尺寸与语义 class 原样保留。
  * 共 30 个符号；许可登记见 CHANGES.md「第三方图元资产」。
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 
 export interface SymbolPackEntry {
   id: string

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { svgToSymbol, genDomPropstr, symbolGenSvg, svgToImgSrc } from '../src/components/mt-edit/utils'
-import { procEquipmentItems, pidInstrumentItems } from '../src/symbol-packs'
-import { PROC_EQUIPMENT_PACK } from '../src/symbol-packs/proc-equipment'
-import { PID_INSTRUMENT_PACK } from '../src/symbol-packs/pid-instrument'
+import { procEquipmentItems, pidInstrumentItems } from '../src/packs/industry'
+import { PROC_EQUIPMENT_PACK } from '../src/packs/industry/proc-equipment'
+import { PID_INSTRUMENT_PACK } from '../src/packs/industry/pid-instrument'
 
 /**
  * 批次 F 注册管线守恒闸门（2026-11-30 LAN 自测发现黑块缺陷后补）

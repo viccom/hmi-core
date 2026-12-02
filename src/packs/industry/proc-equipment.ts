@@ -6,7 +6,7 @@
  * viewBox 按 SVG path 语法求真实包围盒（比例保真），笔宽随原生栅格缩放。
  * 共 112 个图元；许可登记见 CHANGES.md「第三方图元资产」。
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 
 export interface SymbolPackEntry {
   /** hp- 前缀 id（与 ah-* 自研图元隔离） */

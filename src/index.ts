@@ -81,13 +81,6 @@ export type { IPenAction, ITimerPayload, ActionContext, ActionExecutionResult } 
 // 帧动画引擎（批次 B2，meta2d 采纳）：IAnimation/IAnimationFrame 数据结构 + AnimationRunner 执行器
 export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
 export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';
-// 第三方图元包（批次 F）：FUXA 112 工艺设备 + Consigne 30 P&ID 仪表（MIT，许可见 CHANGES.md）
-export {
-  procEquipmentPackItems,
-  pidInstrumentPackItems,
-  SYMBOL_PACK_TOTAL,
-  // 图元包的语义分类（批次 F5：142 个图元按设备类别分 10 组，宿主直接注册即得）
-  SYMBOL_PACK_GROUP_DEFS,
-  symbolPackGroupedItems,
-} from './symbol-packs';
-export type { SymbolPackGroup } from './symbol-packs';
+// 行业图元包（FUXA 112 工艺设备 + Consigne 30 P&ID 仪表）已移出默认出口（五问约束 A1）：
+// 它们是行业资产而非通用能力，宿主显式 import '@iotgit/hmi-core/packs/industry'。
+// 默认出口保持「换一个行业不用改内核」（CHANGES R9 / docs/plans/2026-12-02-3d-2d-visual-coherence.md §2-A1）。

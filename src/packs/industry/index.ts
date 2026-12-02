@@ -14,7 +14,7 @@
  *   leftAsideStore.registerConfig('工艺设备(扩容)', procEquipmentPackItems())
  *   leftAsideStore.registerConfig('P&ID 仪表', pidInstrumentPackItems())
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 import { procEquipmentItems, PROC_EQUIPMENT_PACK } from './proc-equipment'
 import { pidInstrumentItems, PID_INSTRUMENT_PACK } from './pid-instrument'
 import { SYMBOL_PACK_GROUP_DEFS, symbolPackGroupedItems } from './groups'

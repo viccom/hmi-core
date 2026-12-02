@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.8.4",
+  "version": "0.9.0",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -15,6 +15,10 @@
       "import": "./dist/hmi-core.es.js",
       "require": "./dist/hmi-core.umd.js"
     },
+    "./packs/industry": {
+      "types": "./dist/packs/industry.d.ts",
+      "import": "./dist/packs/industry.js"
+    },
     "./dist/style.css": "./dist/style.css",
     "./*": "./*"
   },
@@ -23,7 +27,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build --mode lib",
+    "build": "vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts",
     "build-only": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.strict.json",
     "test": "vitest run",

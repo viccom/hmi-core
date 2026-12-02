@@ -3,7 +3,7 @@
  * FUXA 工艺图元提取脚本（批次 F1/F2）
  *
  * 用法：node scripts/import-fuxa-shapes.mjs <proc-shapes.js 路径>
- * 产物：src/symbol-packs/proc-equipment.ts（112 图元，ILeftAsideConfigItemPublic 形态）
+ * 产物：src/packs/industry/proc-equipment.ts（112 图元，ILeftAsideConfigItemPublic 形态）
  *
  * 幂等：同输入恒产出同文件。来源许可与登记见 CHANGES.md「第三方图元资产」。
  */
@@ -14,7 +14,7 @@ import { parseShapes, toSymbolStr, CN_NAMES, validateCnNames } from './fuxa-lib.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const srcPath = process.argv[2] ?? resolve(ROOT, 'tests/fixtures/proc-shapes.js')
-const outPath = resolve(ROOT, 'src/symbol-packs/proc-equipment.ts')
+const outPath = resolve(ROOT, 'src/packs/industry/proc-equipment.ts')
 
 const shapes = parseShapes(readFileSync(srcPath, 'utf8'))
 // 审查 M10：断言精确值而不是"至少 100"——上游增删图元时必须有人来看，而不是静默通过
@@ -61,7 +61,7 @@ const header = `/**
  * viewBox 按 SVG path 语法求真实包围盒（比例保真），笔宽随原生栅格缩放。
  * 共 ${entries.length} 个图元；许可登记见 CHANGES.md「第三方图元资产」。
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 
 export interface SymbolPackEntry {
   /** hp- 前缀 id（与 ah-* 自研图元隔离） */

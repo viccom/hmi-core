@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import * as core from '../src/index'
+import * as industry from '../src/packs/industry'
 
 /**
  * 导出面快照（审查 M8）：章程 C3 要求「新增对外能力必须在 src/index.ts 登记，并在本文件加断言」。
@@ -23,10 +24,16 @@ const RUNTIME_EXPORTS = [
   'runPenActions', 'ActionTimerRegistry',
   // 帧动画引擎（批次 B2）
   'AnimationRunner', 'easing', 'findFrame', 'interpolateState',
-  // 第三方图元包（批次 F）
+  // 注意：行业图元包（procEquipmentPackItems 等 5 个符号）已于 v0.9.0 移出默认出口（minor：默认出口移除公开符号）
+  //（五问约束 A1）——它们在 `@iotgit/hmi-core/packs/industry` 子入口，见下方 INDUSTRY_EXPORTS。
+].sort()
+
+/** `./packs/industry` 子入口的运行时导出快照（同样增删会红） */
+const INDUSTRY_EXPORTS = [
   'procEquipmentPackItems', 'pidInstrumentPackItems', 'SYMBOL_PACK_TOTAL',
-  // 图元包语义分类（批次 F5：142 个图元按设备类别分 10 组）
   'SYMBOL_PACK_GROUP_DEFS', 'symbolPackGroupedItems',
+  // 底层数据（自定义分组/审计用）
+  'PROC_EQUIPMENT_PACK', 'PID_INSTRUMENT_PACK', 'procEquipmentItems', 'pidInstrumentItems',
 ].sort()
 
 describe('导出面快照（章程 C3：新增导出必须显式登记）', () => {
@@ -43,13 +50,35 @@ describe('导出面快照（章程 C3：新增导出必须显式登记）', () =
     expect(store.config).toBeInstanceOf(Map)
   })
 
-  it('函数类导出确实可调用；SYMBOL_PACK_TOTAL = 142', () => {
+  it('函数类导出确实可调用', () => {
     for (const name of ['normalizeDocument', 'serializeDocument', 'applyPoint', 'compare', 'readPath', 'writePath',
       'isSafePath', 'runItemEvent', 'runItemEvents', 'windowRuntime', 'noopRuntime', 'easing', 'findFrame',
-      'interpolateState', 'runPenActions', 'procEquipmentPackItems', 'pidInstrumentPackItems']) {
+      'interpolateState', 'runPenActions']) {
       expect(typeof (core as Record<string, unknown>)[name]).toBe('function')
     }
-    expect((core as unknown as { SYMBOL_PACK_TOTAL: number }).SYMBOL_PACK_TOTAL).toBe(142)
+  })
+
+  it('默认出口不含行业图元符号（五问 A1：换行业不改内核——回归锁）', () => {
+    for (const forbidden of ['procEquipmentPackItems', 'pidInstrumentPackItems', 'SYMBOL_PACK_TOTAL', 'SYMBOL_PACK_GROUP_DEFS', 'symbolPackGroupedItems']) {
+      expect(core, `默认出口不应再导出 ${forbidden}`).not.toHaveProperty(forbidden)
+    }
+  })
+})
+
+describe('`./packs/industry` 子入口（行业资产面）', () => {
+  it('运行时导出集合与清单一致', () => {
+    expect(Object.keys(industry).sort()).toEqual(INDUSTRY_EXPORTS)
+  })
+
+  it('函数可调用且数据完整；SYMBOL_PACK_TOTAL = 142', () => {
+    expect(industry.procEquipmentPackItems().length).toBe(112)
+    expect(industry.pidInstrumentPackItems().length).toBe(30)
+    expect(industry.SYMBOL_PACK_TOTAL).toBe(142)
+    expect(industry.symbolPackGroupedItems().length).toBe(industry.SYMBOL_PACK_GROUP_DEFS.length)
+    for (const g of industry.symbolPackGroupedItems()) {
+      expect(g.title.length).toBeGreaterThan(0)
+      expect(g.items.length).toBeGreaterThan(0)
+    }
   })
 })
 

@@ -66,6 +66,7 @@
 工程化：`fuxa-lib.mjs`（bbox 保守超集——arc flags 污染配对实证修正）+ `svg-rewrite.mjs`
 （currentColor/hex → `var(--mt-hp-line)`，对策 svgToSymbol 剥 currentColor）+ 幂等生成脚本 ×2；
 产物 `src/symbol-packs/`（id 前缀 `hp-`/`pi-` 与 `ah-` 隔离），thumbnail 自包含 data URI；v2 左面板注册两组。
+（v0.9.0 起该目录迁移为 `src/packs/industry/`，并经子入口 `@iotgit/hmi-core/packs/industry` 提供，不再从默认出口导出——五问约束 A1。）
 
 **v0.5.1 修正**（LAN 自测截图发现：字符串级守恒全绿但真实渲染有缺陷——守恒未覆盖注册管线
 `registerConfig → svgToSymbol`）：P&ID 实心黑块（根 `<svg>` 展示属性被丢 → 下沉到内层 `<g>`）、

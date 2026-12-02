@@ -149,6 +149,27 @@ if [ -f "$CSS" ]; then
     || bad "样式含 $n_ep 处 EP 主题变量定义——EP CSS 又被副作用导入了"
 fi
 
+# ── 3.5 入口分离（五问 A1：默认出口不得夹带行业资产） ──────────
+echo "=== 3.5 入口分离（packs/industry 子入口） ==="
+check "dist/packs/industry.js 存在（子入口产物）" test -s dist/packs/industry.js
+check "dist/packs/industry.d.ts 存在（子入口类型）" test -s dist/packs/industry.d.ts
+check "package.json exports 声明 ./packs/industry" \
+  node -e "process.exit(require('./package.json').exports['./packs/industry'] ? 0 : 1)"
+if [ -f "$ES" ]; then
+  for f in "$ES" "$UMD" "$DTS"; do
+    [ -f "$f" ] || continue
+    tag=$(basename "$f")
+    if grep -qE "procEquipmentPackItems|pidInstrumentPackItems|SYMBOL_PACK_TOTAL" "$f"; then
+      bad "$tag 仍含行业包符号（应从默认出口移除，只留在 packs 子入口）"
+    else
+      ok "$tag 无行业包符号（默认出口干净）"
+    fi
+  done
+  # 行业数据指纹：主产物不应再被打进 142 图元的 SVG/中文名
+  if grep -q "离心泵" "$ES"; then bad "ES 仍内联行业图元数据（离心泵）"; else ok "ES 无行业图元数据内联"; fi
+  if grep -q "离心泵" dist/packs/industry.js 2>/dev/null; then ok "packs 子入口含行业数据（离心泵）"; else bad "packs 子入口缺行业数据"; fi
+fi
+
 # ── 4. 体积预算 ─────────────────────────────────────────────────
 echo "=== 4. 体积预算（超出说明有第二份运行时或死依赖被打进来）==="
 budget() { # budget <文件> <上限字节> <说明>

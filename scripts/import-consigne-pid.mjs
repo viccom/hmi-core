@@ -3,7 +3,7 @@
  * Consigne P&ID 符号转写脚本（批次 F3）
  *
  * 用法：node scripts/import-consigne-pid.mjs <svgs 目录>
- * 产物：src/symbol-packs/pid-instrument.ts（30 符号，ILeftAsideConfigItemPublic 形态）
+ * 产物：src/packs/industry/pid-instrument.ts（30 符号，ILeftAsideConfigItemPublic 形态）
  *
  * 来源：Consigne-Studio/pid-symbols（MIT License, Copyright (c) 2026 Antoine Despres）
  * 转写：scripts/svg-rewrite.mjs（剥 C2PA metadata / currentColor+hex → var(--mt-hp-ink)）
@@ -16,7 +16,7 @@ import { toPackSvg } from './svg-rewrite.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const svgDir = process.argv[2] ?? '/tmp/consigne-svgs'
-const outPath = resolve(ROOT, 'src/symbol-packs/pid-instrument.ts')
+const outPath = resolve(ROOT, 'src/packs/industry/pid-instrument.ts')
 
 /** 文件名 → 中文名 + 工艺子分组 */
 const CN = {
@@ -95,7 +95,7 @@ const header = `/**
  * --pid-bg → var(--mt-hp-static)；内层尺寸与语义 class 原样保留。
  * 共 ${entries.length} 个符号；许可登记见 CHANGES.md「第三方图元资产」。
  */
-import type { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types'
+import type { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types'
 
 export interface SymbolPackEntry {
   id: string

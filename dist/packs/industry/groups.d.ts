@@ -1,4 +1,4 @@
-import { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types';
+import { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types';
 export interface SymbolPackGroup {
     /** 左面板分组标题 */
     title: string;

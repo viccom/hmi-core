@@ -1,4 +1,4 @@
-import { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types';
+import { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types';
 export interface SymbolPackEntry {
     id: string;
     title: string;

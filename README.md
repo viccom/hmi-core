@@ -9,14 +9,14 @@
 
 ---
 
-## 当前状态（v0.8.4，2026-12-02 第三次深度审查 + 开放项复核后）
+## 当前状态（v0.9.0，2026-12-02 五问约束里程碑 A：A1 行业包出默认出口）
 
 | 门禁 | 结果 |
 |---|---|
 | `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
-| `npm test` | ✅ 326/326（35 文件） |
+| `npm test` | ✅ 329/329（35 文件；A1 子入口快照 +3） |
 | `npm run build`（ES+UMD+CSS） | ✅ |
-| 产物门禁 `npm run gate` | ✅ 全通过（构建→新鲜度→形态→体积→版本纪律） |
+| 产物门禁 `npm run gate` | ✅ 全通过（+§3.5 入口分离：默认出口零行业符号） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
 | 消费者侧 hmi-studio-v2 回归 | ✅ v0.8.4：typecheck 0 / 单测 829 / build / e2e 34/34 |
@@ -45,13 +45,21 @@ drawio SVG 导入链路、`createGroupInfoOld` 等老数据兼容函数。
 clone 后必须立即有构建产物。**修改 `src/` 后请执行 `npm run build` 并一并提交 `dist/`**，
 否则下游拿到的仍是旧库。`package.json` 的 `files: ["dist"]` 保证发布面只含产物。
 
+**两个入口**（`npm run build` = 主构建 + packs 子构建两步）：
+
+| import | 产物 | 说明 |
+|---|---|---|
+| `@iotgit/hmi-core` | `dist/hmi-core.es.js` / `.umd.js` / `dist/index.d.ts` | 通用内核：编辑器/预览器/数据面/兼容层 |
+| `@iotgit/hmi-core/packs/industry` | `dist/packs/industry.js` / `dist/packs/industry.d.ts` | 行业图元资产（工艺设备 + P&ID）；换行业新增包即可，内核不动 |
+
 ## 目录
 
 ```
 src/
-├── index.ts              唯一公共出口（4 值 + 12 类型 + hmi-core 扩展）
+├── index.ts              默认公共出口（4 值 + 12 类型 + hmi-core 扩展；**不含行业资产**）
 ├── compat/               maotu 兼容层（类型扩展 + 归一化/序列化）
-├── core/                 （P1 放置独立演进的核心模块；当前组件在 components/）
+├── packs/industry.ts     行业图元包子入口 `@iotgit/hmi-core/packs/industry`（五问 A1）
+├── packs/industry/**     FUXA 112 工艺设备 + Consigne 30 P&ID（MIT；纯数据，无运行时依赖）
 ├── components/**         从 0.3.1 迁入的编辑/预览/拖拽组件（LGPL，见 CHANGES.md）
 ├── data-plane/bindings.ts   binds 求值器（原创）
 └── assets/**             从 0.3.1 迁入

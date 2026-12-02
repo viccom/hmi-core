@@ -1,4 +1,4 @@
-import { ILeftAsideConfigItemPublic } from '../components/mt-edit/store/types';
+import { ILeftAsideConfigItemPublic } from '../../components/mt-edit/store/types';
 export interface SymbolPackEntry {
     /** hp- 前缀 id（与 ah-* 自研图元隔离） */
     id: string;

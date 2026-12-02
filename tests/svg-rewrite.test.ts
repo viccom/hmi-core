@@ -1,4 +1,4 @@
-import { PID_INSTRUMENT_PACK } from '../src/symbol-packs/pid-instrument'
+import { PID_INSTRUMENT_PACK } from '../src/packs/industry/pid-instrument'
 import { describe, it, expect } from 'vitest'
 import { rewriteSvg, extractViewBox, sanitizeSvgBody, toPackSvg } from '../scripts/svg-rewrite.mjs'
 
