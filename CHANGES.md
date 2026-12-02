@@ -525,3 +525,14 @@ R-6 非宿主裸场景 fallback 无自动化。
 
 **验证**：typecheck 0 / 374 测试 / 三入口 build / gate（§0 purity+§3.5 入口分离+§3.6 3D）/ UMD 3/3。
 消费侧（v2 visual-coherence e2e）见 v2 仓提交。
+
+### 批次 R16：C4'——v2 消费侧 CSS 接入 + visual-coherence e2e（v0.10.5 配套，2026-12-02）
+
+- **实施发现**：`./3d` 组件（MtSceneEditor/MtSceneViewer）的 scoped css 打进 **`dist/hmi-core.css`**
+  （vite lib 多入口时 CSS 按文件名归档，独立于 style.css）——v2 只 import style.css 导致
+  3D 壳层底色样式缺失（e2e 采样 bg=rgba(0,0,0,0) 实证）。v2 main.ts 补 import 修复。
+- v2 `e2e/visual-coherence.spec.ts` 6 项：深色 2D chrome=#0e1a2b / 3D 壳层同 token /
+  度量（header 45、左右 200/260+1px 边框、3D 底栏 40、hostbar 45-46）/ 主题切换视口重算（V5）/
+  浅色无深色残留。断言校准：aside 透明为设计（底色由根透出）；2D el-footer 在 1600×900
+  视口下被 el-container 折叠为 0（布局事实，V4 改用 header 45 基准）。
+- 全量 e2e **51/51**（2D 34 + 3D 11 + 视觉 6）。
