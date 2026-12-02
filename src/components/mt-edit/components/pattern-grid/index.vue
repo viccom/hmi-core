@@ -12,7 +12,7 @@
           <path
             :d="`M ${grid} 0 L 0 0 0 ${grid}`"
             fill="none"
-            :stroke="color.grid"
+            stroke="var(--hmi-grid-minor)"
             stroke-width="0.5"
           />
         </pattern>
@@ -21,7 +21,7 @@
           <path
             :d="`M ${bigGrid} 0 L 0 0 0 ${bigGrid}`"
             fill="none"
-            :stroke="color.bigGrid"
+            stroke="var(--hmi-grid-major)"
             stroke-width="1"
           />
         </pattern>
@@ -33,9 +33,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useEditorTheme } from '../../store/theme';
-// 中危2：主题从 MtEdit 注入（同时修正原 `isDark ? 0 : 1` 的 ref 真值误用）
-const { isDark } = useEditorTheme();
+// A6：主题色已下沉到 CSS 变量层（--hmi-grid-*），组件不再需要 isDark。
 
 const props = defineProps({
   grid: {
@@ -58,19 +56,12 @@ const props = defineProps({
 // 计算大网格的大小
 const bigGrid = computed(() => props.grid * props.gridCount);
 
-// 处理网站皮肤，可忽略
-const color = computed(() => {
-  const colors = [
-    ['#e4e4e4', '#ebebeb'],
-    ['#414141', '#363636']
-  ];
-  // 子代理审查（2026-12-02）：原来写成 `isDark ? 0 : 1`——isDark 是 ref，对象恒为真值，
-  // 深色主题下网格仍取浅色配色。必须取 `.value`。
-  const [bigGrid, grid] = colors[isDark.value ? 0 : 1];
-  return { bigGrid, grid };
-});
-
-const rectStyle = computed(() => ({ '--border-color': color.value.bigGrid }));
+// A6（五问）：网格线不再硬编码两套色——CSS 变量层按主题解析（css-vars.css 的
+// --hmi-grid-minor/major 由 --hmi-border/--hmi-workspace-bg 派生，深浅自动跟随）。
+const rectStyle = computed(() => ({
+  '--border-color': 'var(--hmi-grid-major)',
+  '--border-color-minor': 'var(--hmi-grid-minor)'
+}));
 </script>
 
 <style scoped>

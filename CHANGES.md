@@ -463,3 +463,21 @@ v2 消费侧回归见其仓库提交。
 
 **非破坏**：全部新 prop 默认值 = 旧行为（v2 零改动兼容）。
 **验证**：typecheck 0 / 345 测试（+9）/ build / gate（含 purity 第 0 步）/ UMD 3/3。
+
+### 批次 R12：五问约束 A6——chrome 色语义化 `--hmi-*`（v0.9.3，2026-12-02）
+
+消除 2D/3D 割裂感的第一因：2D 编辑器深色底此前写死 `#141414`（uno.config）+ `#mt-edit.dark`
+自带一套 EP 深色覆盖（css-vars.css），宿主（v2 theme-bridge → 控制台色板 `#0e1a2b` 系）压不过它。
+
+| # | 文件 | 改动 |
+|---|---|---|
+| R12-1 | `assets/css-vars.css` | 头部新增 `--hmi-*` 语义层（chrome-bg/workspace-bg/panel-bg/border/text-1..3/accent/grid-minor+major），全部 `var(--el-*, 旧色)` 双兜底；`#mt-edit.dark` 的 EP 覆盖加 `:not([data-hmi-theme="host"])` 停用开关；删掉怪异的 `transition: all 5s`（切主题延迟 5 秒） |
+| R12-2 | `uno.config.ts` | `myDarkBgColor/myMainDarkBgColor` → `var(--hmi-chrome-bg/workspace-bg, 旧色)`；`ct/cr/cl/cb-border` shortcuts 从写死 `gray-300` 改 `var(--hmi-border)`（暗色下边框不再刺眼） |
+| R12-3 | `pattern-grid/index.vue` | 两套硬编码网格色删除，stroke 直用 `var(--hmi-grid-minor/major)`；`isDark` 依赖随之移除 |
+
+**宿主接入（v2 同批）**：`theme-bridge.css` 把 `--hmi-*` 接到控制台色板；`EditView` 的 MtEdit 加
+`data-hmi-theme="host"` 停用内核内置深色覆盖。未接入的宿主回退内核内置色，行为不变。
+
+**验证**：typecheck 0 / 345 测试 / build / gate / UMD 3/3。
+**视觉变更**：v2 的 2D 编辑器深色底 `#141414 → #0e1a2b`（与 3D 同源）——有意的产品决策，
+双主题截图评审记录见 v2 仓 `docs/plans/assets/baseline-*`。
