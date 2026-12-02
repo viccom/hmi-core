@@ -14,6 +14,14 @@ type MtPreviewProps = {
     canDrag?: boolean;
     showPopover?: boolean;
     mode?: MtPreviewMode;
+    /**
+     * 五问 A4：是否把脚本句柄注册到 window（$setItemAttrByID/$mtElMessage/…）。
+     * 默认 true（maotu 兼容契约）；false = 退出宿主 window 命名空间，脚本 API 走
+     * 组件实例 expose（setItemAttrByID/getItemAttrByID/compareVal/runActionsForEvent）。
+     */
+    exposeGlobals?: boolean;
+    /** 五问 A4：是否向宿主 app 注册内置图元组件；默认 true（maotu 兼容） */
+    registerBuiltins?: boolean;
 };
 declare const _default: import('vue').DefineComponent<MtPreviewProps, {
     setItemAttrByID: (id: string, key: string, val: any) => Promise<unknown>;
@@ -24,6 +32,9 @@ declare const _default: import('vue').DefineComponent<MtPreviewProps, {
         val: any;
     }[]) => void;
     setDevicePointByID: (bindId: string, val: unknown) => import('../../data-plane/bindings').PointWriteResult;
+    getItemAttrByID: (id: string, key: string, _val?: any) => unknown;
+    compareVal: (val1: unknown, operator: string, val2: unknown) => boolean;
+    runActionsForEvent: (itemId: string, eventId: string) => void;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
     onAction: (...args: any[]) => void;
     onEventCallBack: (...args: any[]) => void;
@@ -33,8 +44,10 @@ declare const _default: import('vue').DefineComponent<MtPreviewProps, {
 }>, {
     mode: MtPreviewMode;
     showPopover: boolean;
+    registerBuiltins: boolean;
     canZoom: boolean;
     canDrag: boolean;
+    exposeGlobals: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, {
     elScrollbarRef: {
         $: import('vue').ComponentInternalInstance;

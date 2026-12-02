@@ -71,13 +71,23 @@ type MtPreviewProps = {
   canDrag?: boolean;
   showPopover?: boolean;
   mode?: MtPreviewMode;
+  /**
+   * 五问 A4：是否把脚本句柄注册到 window（$setItemAttrByID/$mtElMessage/…）。
+   * 默认 true（maotu 兼容契约）；false = 退出宿主 window 命名空间，脚本 API 走
+   * 组件实例 expose（setItemAttrByID/getItemAttrByID/compareVal/runActionsForEvent）。
+   */
+  exposeGlobals?: boolean;
+  /** 五问 A4：是否向宿主 app 注册内置图元组件；默认 true（maotu 兼容） */
+  registerBuiltins?: boolean;
 };
 
 const mtPreviewProps = withDefaults(defineProps<MtPreviewProps>(), {
   canDrag: true,
   canZoom: true,
   showPopover: true,
-  mode: 'live'
+  mode: 'live',
+  exposeGlobals: true,
+  registerBuiltins: true
 });
 const emits = defineEmits(['onEventCallBack', 'onAction']);
 const isLive = computed(() => mtPreviewProps.mode !== 'thumbnail');
@@ -275,7 +285,8 @@ const unregisterGlobals = () => {
 };
 const registerGlobals = () => {
   unregisterGlobals();
-  if (!isLive.value) return;
+  // 五问 A4：exposeGlobals=false 时退出 window 命名空间（脚本 API 走实例 expose）
+  if (!isLive.value || !mtPreviewProps.exposeGlobals) return;
   const suffix = preview_sign.value;
   for (const [base, value] of Object.entries(SHARED_GLOBALS)) {
     const name = base + suffix;
@@ -376,8 +387,11 @@ const loadDocument = (exportJson: IExportJson) => {
 };
 
 {
-  const _app = getCurrentInstance()?.appContext.app;
-  if (_app) registerBuiltinVueSymbols(_app);
+  // 五问 A4：registerBuiltins=false 时宿主自注册（registerBuiltinVueSymbols 已公共出口）
+  if (mtPreviewProps.registerBuiltins !== false) {
+    const _app = getCurrentInstance()?.appContext.app;
+    if (_app) registerBuiltinVueSymbols(_app);
+  }
 }
 onMounted(() => {
   registerGlobals();
@@ -411,6 +425,10 @@ defineExpose({
   setImportJson,
   setItemAttrs,
   setDevicePointByID,
+  // 五问 A4：exposeGlobals=false 时，页级事件脚本 API 从实例实例面取（不再走 window）
+  getItemAttrByID,
+  compareVal: (val1: unknown, operator: string, val2: unknown) => compare(val1, operator, val2),
+  runActionsForEvent,
 });
 </script>
 <style scoped>

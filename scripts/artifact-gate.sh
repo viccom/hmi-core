@@ -39,6 +39,15 @@ UMD=dist/hmi-core.umd.js
 CSS=dist/style.css
 DTS=dist/index.d.ts
 
+# ── 0. 纯净度（五问 A5：先于构建，秒级失败） ─────────────────────
+echo "=== 0. core 纯净度（五问）==="
+if node scripts/core-purity.mjs; then
+  ok "五问扫描零违规（Q1/Q2/Q4/Q5）"
+else
+  bad "core 纯净度违规（见上）——先清违规再谈构建"
+  echo; echo "=== 产物门禁失败 ==="; exit 1
+fi
+
 # ── 1. 构建 ─────────────────────────────────────────────────────
 echo "=== 1. 构建（版本 $VERSION）==="
 if [ "$DO_BUILD" -eq 1 ]; then

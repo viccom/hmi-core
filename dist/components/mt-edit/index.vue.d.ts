@@ -14,6 +14,16 @@ type MtEditProps = {
      * 数据键永不受影响——换语言/改品牌名只改这里；未覆盖的键回退 core 的 zh-CN 默认包。
      */
     groupLabels?: Record<string, string>;
+    /**
+     * 五问 A3：本地图库持久化注入（'local' 默认 / 'memory' / 自定义 {load,save}）。
+     * 直通 LeftAside；换 IndexedDB/后端或禁用本地图库不再动内核。
+     */
+    localFileStorage?: import('./store/local-files').MtLocalFileStorageChoice;
+    /**
+     * 五问 A4：是否向宿主 app 全局注册内置图元组件（text-vue 等 5 个）。
+     * 默认 true（maotu 兼容）；false = 宿主自注册/完全不用内置图元，退出全局命名空间。
+     */
+    registerBuiltins?: boolean;
 };
 export interface IDeviceInfo {
     label: string;
@@ -45,8 +55,10 @@ declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     useThemeToggle: boolean;
     useFullScreen: boolean;
     groupLabels: Record<string, string>;
+    localFileStorage: import('./store/local-files').MtLocalFileStorageChoice;
     deviceInfo: IDeviceInfo[];
     groupEditMode: boolean;
+    registerBuiltins: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, true, any, any>;
 declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;
 export default _default;

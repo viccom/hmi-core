@@ -31,6 +31,11 @@ export type {
   IExportJson,
   IExportDoneJson,
 } from '@/components/mt-edit/components/types';
+// 本地图库存储注入类型（五问 A3）：宿主实现 {load,save} 换 IndexedDB/后端/禁用
+export type {
+  MtLocalFileStorage,
+  MtLocalFileStorageChoice,
+} from './components/mt-edit/store/local-files';
 
 // ── 0.6.x 兼容类型（本仓补齐；同名覆盖基础形状：IDoneJson/IDoneJsonEventList/ILeftAsideConfigItemPublic）──
 export type {
@@ -81,6 +86,8 @@ export type { IPenAction, ITimerPayload, ActionContext, ActionExecutionResult } 
 // 帧动画引擎（批次 B2，meta2d 采纳）：IAnimation/IAnimationFrame 数据结构 + AnimationRunner 执行器
 export { AnimationRunner, easing, findFrame, interpolateState } from './data-plane/animation';
 export type { IAnimation, IAnimationFrame, AnimatableState } from './data-plane/animation';
+// 内置图元组件注册入口（五问 A4）：registerBuiltins=false 的宿主经它自注册
+export { registerBuiltinVueSymbols } from './components/custom-components/register';
 // 行业图元包（FUXA 112 工艺设备 + Consigne 30 P&ID 仪表）已移出默认出口（五问约束 A1）：
 // 它们是行业资产而非通用能力，宿主显式 import '@iotgit/hmi-core/packs/industry'。
 // 默认出口保持「换一个行业不用改内核」（CHANGES R9 / docs/plans/2026-12-02-3d-2d-visual-coherence.md §2-A1）。

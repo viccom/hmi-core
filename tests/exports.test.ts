@@ -24,6 +24,8 @@ const RUNTIME_EXPORTS = [
   'runPenActions', 'ActionTimerRegistry',
   // 帧动画引擎（批次 B2）
   'AnimationRunner', 'easing', 'findFrame', 'interpolateState',
+  // 内置图元注册入口（五问 A4：registerBuiltins=false 的宿主自注册用）
+  'registerBuiltinVueSymbols',
   // 注意：行业图元包（procEquipmentPackItems 等 5 个符号）已于 v0.9.0 移出默认出口（minor：默认出口移除公开符号）
   //（五问约束 A1）——它们在 `@iotgit/hmi-core/packs/industry` 子入口，见下方 INDUSTRY_EXPORTS。
 ].sort()

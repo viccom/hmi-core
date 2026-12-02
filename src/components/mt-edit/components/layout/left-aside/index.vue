@@ -175,6 +175,10 @@ import {
 } from '@/components/mt-edit/store/drag';
 import { blobToBase64, nextLocalFileId } from '@/components/mt-edit/utils';
 import {
+  resolveLocalFileStorage,
+  type MtLocalFileStorageChoice
+} from '@/components/mt-edit/store/local-files';
+import {
   DEFAULT_GROUP_LABELS,
   GROUP_LOCAL,
   normalizeGroupKey,
@@ -183,10 +187,16 @@ type LeftAsideProps = {
   leftAsideConfig: ILeftAsideConfig;
   /** 五问 A2：逻辑键 → 展示名 覆盖表（宿主可本地化/改品牌名）。空 = 用 core 默认包 */
   groupLabels?: Record<string, string>;
+  /**
+   * 五问 A3：本地图库持久化注入。'local'（默认，localStorage 行为不变）/ 'memory'（会话内存）
+   * / 自定义 { load, save, budgetBytes? }（宿主可换 IndexedDB、后端或禁用）。
+   */
+  localFileStorage?: MtLocalFileStorageChoice;
 };
 const leftAsideProps = withDefaults(defineProps<LeftAsideProps>(), {
   leftAsideConfig: () => new Map<string, ILeftAsideConfigItem[]>(),
-  groupLabels: () => ({})
+  groupLabels: () => ({}),
+  localFileStorage: 'local'
 });
 /** 展示名解析：config 的 key 是逻辑键；显示一律过这里 */
 const groupLabel = (key: string): string => {
@@ -200,27 +210,25 @@ const uploadRef = ref();
 // 从本地储存中查被禁用的类别（A2 起存**逻辑键**；旧数据是展示名，读出后归一）
 const disable_classify = useLocalStorage<string[]>('mt-disable-classify', []);
 disable_classify.value = [...new Set(disable_classify.value.map(normalizeGroupKey))];
-// 上传的文件也存到本地储存中
-// 子代理审查（2026-12-02，低3）：localStorage 写满时 vueuse 只 console.error，内存照加——
-// 面板里看得到、刷新后丢，还会挤占宿主自己的存储。这里失败即提示并回滚到已落盘内容。
-// 单文件 1MB、总预算 4MB 左右（留下宿主余量）；超预算在上传前就拒绝。
-const LOCAL_FILE_KEY = 'mt-local-file';
-const LOCAL_FILE_BUDGET = 3.5 * 1024 * 1024;
-const handleLocalFileStorageError = () => {
-  ElMessage.error('浏览器本地存储已满：本次上传未保存（刷新后会丢失），请先删除不用的本地文件');
-  try {
-    const raw = localStorage.getItem(LOCAL_FILE_KEY);
-    local_file.value = raw ? (JSON.parse(raw) as ILeftAsideConfigItem[]) : [];
-    putLocalBucket();
-  } catch {
-    /* 存储本身不可用：保持内存态，用户可继续本次会话使用 */
-  }
-};
-const local_file = useLocalStorage<ILeftAsideConfigItem[]>(LOCAL_FILE_KEY, [], {
-  onError: () => handleLocalFileStorageError()
-});
+// ── 本地图库（五问 A3：持久化注入）─────────────────────────────────────────
+// local_file 是**响应式真源**（仅会话内存视图）；落盘经 storage.save()：
+//   'local'（默认）= localStorage['mt-local-file']，预算拒绝 + 失败回滚（行为与旧版一致）；
+//   'memory' = 不落任何持久层；自定义 = 宿主自己实现（IndexedDB/后端/禁用）。
+// 旧版「写满只 console.error、刷新即丢」的缺陷在默认实现里仍按 低3 的语义处理：
+// save() 返回 false → 提示 + 回滚到上次成功内容。
+const storage = resolveLocalFileStorage(leftAsideProps.localFileStorage)
+const local_file = ref<ILeftAsideConfigItem[]>(storage.load());
 // A2：本地图库是 core 预置的保留组（存储桶），直接落到逻辑键上，不走 registerConfig
 const putLocalBucket = () => leftAsideProps.leftAsideConfig.set(GROUP_LOCAL, local_file.value);
+/** 变更统一出口：内存视图 + config 桶 + 落盘（失败回滚提示） */
+const commitLocalFiles = () => {
+  putLocalBucket();
+  if (!storage.save(local_file.value)) {
+    ElMessage.error('本地图库保存失败（容量已满或存储不可用）：本次改动刷新后会丢失');
+    local_file.value = storage.load();
+    putLocalBucket();
+  }
+};
 putLocalBucket();
 const treeRef = ref();
 const is_show_tooltip: Record<string, boolean> = reactive({});
@@ -385,10 +393,10 @@ const onUpLoadChange = (e: UploadFile) => {
         repeat: 'infinite'
       }
     };
-    // 先估算写入后的总大小，超预算直接拒绝（避免写失败又回滚的闪烁）
+    // 先估算写入后的总大小，超预算直接拒绝（避免写失败又回滚的闪烁；自定义实现可自报预算）
     const projected = [...local_file.value.filter((f) => f.id !== id), config];
-    if (JSON.stringify(projected).length > LOCAL_FILE_BUDGET) {
-      ElMessage.error('本地文件总容量已满（约 4MB），请先删除不用的本地文件再上传');
+    if (storage.budgetBytes && JSON.stringify(projected).length > storage.budgetBytes) {
+      ElMessage.error('本地图库总容量已满，请先删除不用的图元再上传');
       up_img_list.value = [];
       uploadRef.value?.clearFiles();
       return;
@@ -399,7 +407,7 @@ const onUpLoadChange = (e: UploadFile) => {
       local_file.value.splice(find_index, 1);
     }
     local_file.value.push(config);
-    putLocalBucket();
+    commitLocalFiles();
     uploadRef.value?.clearFiles();
     up_img_list.value = [];
     selected_node_key.value = GROUP_LOCAL;
@@ -417,7 +425,7 @@ const onDelLocalFile = ({ id }: ILeftAsideConfigItem) => {
   if (find_index != -1) {
     local_file.value.splice(find_index, 1);
   }
-  putLocalBucket();
+  commitLocalFiles();
 };
 </script>
 <style>

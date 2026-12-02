@@ -448,3 +448,18 @@ semver 走 patch（0.9.0 → 0.9.1）。里程碑 tag 规划不变（B=v0.10.0�
 
 **验证**：typecheck 0 / 336 测试（+7）/ build / gate（§3.5 入口分离仍绿）/ UMD 3/3；
 v2 消费侧回归见其仓库提交。
+
+### 批次 R11：五问约束 A3+A4+A5——持久化注入 / 命名空间退出 / 纯净度门禁（v0.9.2，2026-12-02）
+
+| # | 文件 | 改动 | 对应 |
+|---|---|---|---|
+| R11-1 | `store/local-files.ts`（新增） | `MtLocalFileStorage` 注入协议（{load,save,budgetBytes?}）+ `'local'` 默认实现（localStorage + 预算 + 失败回滚，行为=旧版）+ `'memory'` + 非法值回落 | A3 |
+| R11-2 | `layout/left-aside/index.vue` | `localFileStorage` prop；local_file 改注入驱动的响应式真源；变更统一走 `commitLocalFiles()`（save=false → 提示 + 回滚）；预算预检改读 `storage.budgetBytes`（自定义实现可自报/不限） | A3 |
+| R11-3 | `mt-edit/index.vue` | `localFileStorage` prop 直通；`registerBuiltins` prop（默认 true）守卫 registerBuiltinVueSymbols | A3/A4 |
+| R11-4 | `mt-preview/index.vue` | `exposeGlobals`（默认 true）守卫 window 句柄注册；`registerBuiltins` 同守卫；defineExpose 补脚本 API（getItemAttrByID/compareVal/runActionsForEvent）——exposeGlobals=false 时脚本面走实例 | A4 |
+| R11-5 | `src/index.ts` + `tests/exports.test.ts` | 公共出口 +`registerBuiltinVueSymbols`（宿主自注册入口）+ `MtLocalFileStorage/Choice` 类型；快照登记 | A4 |
+| R11-6 | `scripts/core-purity.mjs`（新增）+ gate 第 0 步 + `npm run purity` | 五问可执行门禁：后端/协议、开窗/导航、路由依赖、存储白名单（显式 3 文件+行内标记）、行业词零容忍（仅 packs/industry）。变异校验过（probe 红线） | A5 |
+| R11-7 | `tests/local-file-storage.test.ts`（新增 5）+ `tests/host-namespace.test.ts`（新增 4） | memory 零持久层写入；local 预算/回滚；非法配置回落；exposeGlobals=false 零 window 残留 + 实例 API；registerBuiltins=false 不注册 + 公共入口可补注册 | A3/A4 验证 |
+
+**非破坏**：全部新 prop 默认值 = 旧行为（v2 零改动兼容）。
+**验证**：typecheck 0 / 345 测试（+9）/ build / gate（含 purity 第 0 步）/ UMD 3/3。

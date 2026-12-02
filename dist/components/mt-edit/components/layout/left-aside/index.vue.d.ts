@@ -1,13 +1,20 @@
 import { UploadUserFile, UploadFile } from 'element-plus';
 import { ILeftAsideConfig } from '../../../store/types';
+import { MtLocalFileStorageChoice } from '../../../store/local-files';
 type LeftAsideProps = {
     leftAsideConfig: ILeftAsideConfig;
     /** 五问 A2：逻辑键 → 展示名 覆盖表（宿主可本地化/改品牌名）。空 = 用 core 默认包 */
     groupLabels?: Record<string, string>;
+    /**
+     * 五问 A3：本地图库持久化注入。'local'（默认，localStorage 行为不变）/ 'memory'（会话内存）
+     * / 自定义 { load, save, budgetBytes? }（宿主可换 IndexedDB、后端或禁用）。
+     */
+    localFileStorage?: MtLocalFileStorageChoice;
 };
 declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<LeftAsideProps> & Readonly<{}>, {
     leftAsideConfig: ILeftAsideConfig;
     groupLabels: Record<string, string>;
+    localFileStorage: MtLocalFileStorageChoice;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     treeRef: import('vue').CreateComponentPublicInstanceWithMixins<Readonly<import('vue').ExtractPropTypes<{
         readonly data: import('element-plus/es/utils/vue/props/types.mjs').EpPropFinalized<(new (...args: any[]) => import('element-plus').TreeData) | (() => import('element-plus').TreeData) | (((new (...args: any[]) => import('element-plus').TreeData) | (() => import('element-plus').TreeData)) | null)[], unknown, unknown, () => never[], boolean>;
@@ -3027,7 +3034,7 @@ declare const _default: import('vue').DefineComponent<LeftAsideProps, {}, {}, {}
         autoUpload: boolean;
         listType: import('element-plus').ListType;
         httpRequest: import('element-plus').UploadRequestHandler;
-    }> & Omit<Readonly<import('element-plus').UploadProps> & Readonly<{}>, "abort" | "submit" | "name" | "data" | "onChange" | "onError" | "onProgress" | "disabled" | "beforeUpload" | "onRemove" | "onPreview" | "onSuccess" | "onExceed" | "action" | "method" | "showFileList" | "accept" | "fileList" | "autoUpload" | "listType" | "httpRequest" | "clearFiles" | "handleStart" | "handleRemove"> & {
+    }> & Omit<Readonly<import('element-plus').UploadProps> & Readonly<{}>, "abort" | "submit" | "name" | "data" | "onChange" | "onError" | "onProgress" | "disabled" | "action" | "beforeUpload" | "onRemove" | "onPreview" | "onSuccess" | "onExceed" | "method" | "showFileList" | "accept" | "fileList" | "autoUpload" | "listType" | "httpRequest" | "clearFiles" | "handleStart" | "handleRemove"> & {
         abort: (file?: UploadFile) => void;
         submit: () => void;
         clearFiles: (states?: import('element-plus').UploadStatus[]) => void;

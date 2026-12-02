@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -27,13 +27,14 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts",
+    "build": "node scripts/core-purity.mjs && vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts",
     "build-only": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.strict.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "gate": "bash scripts/artifact-gate.sh",
-    "smoke:umd": "node scripts/umd-smoke.mjs"
+    "smoke:umd": "node scripts/umd-smoke.mjs",
+    "purity": "node scripts/core-purity.mjs"
   },
   "dependencies": {
     "ace-builds": "1.32.0",

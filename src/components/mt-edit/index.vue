@@ -47,6 +47,7 @@
           <left-aside
             :leftAsideConfig="leftAsideStore.config"
             :group-labels="mtEidtProps.groupLabels"
+            :local-file-storage="mtEidtProps.localFileStorage"
           ></left-aside>
         </el-aside>
         <el-main
@@ -162,15 +163,21 @@ type MtEditProps = {
    * 数据键永不受影响——换语言/改品牌名只改这里；未覆盖的键回退 core 的 zh-CN 默认包。
    */
   groupLabels?: Record<string, string>;
+  /**
+   * 五问 A3：本地图库持久化注入（'local' 默认 / 'memory' / 自定义 {load,save}）。
+   * 直通 LeftAside；换 IndexedDB/后端或禁用本地图库不再动内核。
+   */
+  localFileStorage?: import('./store/local-files').MtLocalFileStorageChoice;
+  /**
+   * 五问 A4：是否向宿主 app 全局注册内置图元组件（text-vue 等 5 个）。
+   * 默认 true（maotu 兼容）；false = 宿主自注册/完全不用内置图元，退出全局命名空间。
+   */
+  registerBuiltins?: boolean;
 };
 export interface IDeviceInfo {
   label: string;
   value: string;
   children?: IDeviceInfo[];
-}
-{
-  const _app = getCurrentInstance()?.appContext.app;
-  if (_app) registerBuiltinVueSymbols(_app);
 }
 const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   useThumbnail: false,
@@ -178,8 +185,17 @@ const mtEidtProps = withDefaults(defineProps<MtEditProps>(), {
   useFullScreen: true,
   deviceInfo: () => [],
   groupEditMode: false,
-  groupLabels: () => ({})
+  groupLabels: () => ({}),
+  localFileStorage: 'local',
+  registerBuiltins: true
 });
+{
+  // 五问 A4：registerBuiltins=false 时宿主自注册（registerBuiltinVueSymbols 已公共出口）
+  if (mtEidtProps.registerBuiltins !== false) {
+    const _app = getCurrentInstance()?.appContext.app;
+    if (_app) registerBuiltinVueSymbols(_app);
+  }
+}
 // ── 主题唯一事实源（子代理审查 2026-12-02 中危2）──────────────────────────
 // 受控模式（useThemeToggle=false，宿主自有主题链）：只读宿主 html.dark，不读系统、不写 storage；
 // 非受控：auto 跟随系统 + 本地记忆（key 改为 mt-color-scheme，不占用 vueuse 公共 key）。

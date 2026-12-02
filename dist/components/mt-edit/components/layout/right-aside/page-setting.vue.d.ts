@@ -121,7 +121,7 @@ declare const _default: import('vue').DefineComponent<RightAsideProps, {}, {}, {
         autoUpload: boolean;
         listType: import('element-plus').ListType;
         httpRequest: import('element-plus').UploadRequestHandler;
-    }> & Omit<Readonly<import('element-plus').UploadProps> & Readonly<{}>, "abort" | "submit" | "name" | "data" | "onChange" | "onError" | "onProgress" | "disabled" | "beforeUpload" | "onRemove" | "onPreview" | "onSuccess" | "onExceed" | "action" | "method" | "showFileList" | "accept" | "fileList" | "autoUpload" | "listType" | "httpRequest" | "clearFiles" | "handleStart" | "handleRemove"> & {
+    }> & Omit<Readonly<import('element-plus').UploadProps> & Readonly<{}>, "abort" | "submit" | "name" | "data" | "onChange" | "onError" | "onProgress" | "disabled" | "action" | "beforeUpload" | "onRemove" | "onPreview" | "onSuccess" | "onExceed" | "method" | "showFileList" | "accept" | "fileList" | "autoUpload" | "listType" | "httpRequest" | "clearFiles" | "handleStart" | "handleRemove"> & {
         abort: (file?: UploadFile) => void;
         submit: () => void;
         clearFiles: (states?: import('element-plus').UploadStatus[]) => void;
