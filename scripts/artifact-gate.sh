@@ -179,6 +179,23 @@ if [ -f "$ES" ]; then
   if grep -q "离心泵" dist/packs/industry.js 2>/dev/null; then ok "packs 子入口含行业数据（离心泵）"; else bad "packs 子入口缺行业数据"; fi
 fi
 
+# ── 3.6 3D 子入口（里程碑 B2）──────────────────────────────────
+echo "=== 3.6 3D 子入口（./3d）==="
+check "dist/3d/hmi-3d.js 存在（3D 子入口产物）" test -s dist/3d/hmi-3d.js
+check "package.json exports 声明 ./3d" \
+  node -e "process.exit(require('./package.json').exports['./3d'] ? 0 : 1)"
+if [ -f "$ES" ]; then
+  # 2D 消费者零负担：主 bundle 不得内联 three 运行时（three 是 3D 子入口的 optional peer）
+  if grep -q "THREE.WebGLRenderer" "$ES"; then bad "主 ES 产物含 three 运行时（应只在 ./3d）"; else ok "主 ES 无 three 运行时"; fi
+  if grep -q "THREE.WebGLRenderer" "$UMD"; then bad "主 UMD 产物含 three 运行时"; else ok "主 UMD 无 three 运行时"; fi
+  if grep -q "THREE.WebGLRenderer" dist/3d/hmi-3d.js 2>/dev/null; then ok "3D 子入口含 three 引用"; else bad "3D 子入口缺 three 引用（外置失效？）"; fi
+  # 3D 子入口外置面：vue/three/pinia 顶层 import（宿主提供）。
+  # import 不必在物理行首（tree-shaking 后前序语句同段）；按「from "pkg"」存在性断言。
+  for pkg in "vue" "three" "pinia"; do
+    if grep -q "from \"$pkg\"" "dist/3d/hmi-3d.js"; then ok "3D 外置 $pkg"; else bad "3D 未外置 $pkg"; fi
+  done
+fi
+
 # ── 4. 体积预算 ─────────────────────────────────────────────────
 echo "=== 4. 体积预算（超出说明有第二份运行时或死依赖被打进来）==="
 budget() { # budget <文件> <上限字节> <说明>
@@ -193,6 +210,7 @@ budget() { # budget <文件> <上限字节> <说明>
 budget "$ES" 2700000 "ES 产物（约 2.3MB；含 ace 内联资源≈1.15MB）"
 budget "$UMD" 2400000 "UMD 产物（约 2.0MB）"
 budget "$CSS" 200000 "样式产物（约 88KB）"
+budget "dist/3d/hmi-3d.js" 2200000 "3D 子入口（约 1.4MB；three 外置后 vendor 引擎本体）"
 
 # ── 5. 版本纪律 ─────────────────────────────────────────────────
 echo "=== 5. 版本纪律 ==="

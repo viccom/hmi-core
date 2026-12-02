@@ -498,3 +498,18 @@ R-4 --hmi-* 覆盖靠 CSS 加载顺序（宿主契约待文档化）；R-5 color
 R-6 非宿主裸场景 fallback 无自动化。
 
 **验证**：typecheck 0 / 347 测试（+2 回归）/ build / gate / UMD 3/3。
+
+### 批次 R14：里程碑 B——3D 内核化 `./3d` 子入口（v0.10.0，2026-12-02）
+
+| # | 内容 | 验证 |
+|---|---|---|
+| R14-1 | B1 契约（`src/scene3d/{scene-doc,store-adapter,asset-library,runtime}.ts`）：SceneDoc v1/v2 双形态 + 乐观锁返回值判别的 SceneStoreAdapter + AssetLibrary + 绑定/事件纯求值（field/nav 宿主语义 = 注入谓词）；行业词不进 core（kind 收敛 string） | +27 单测；strict include 扩 scene3d |
+| R14-2 | B2 vendor 迁入 `src/scene3d/vendor/meteor3d/`（69 文件/1.5MB，MIT）+ PATCHES.md | 与 hmi-studio 源逐字节一致（4 个宿主触点除外，见 R14-3） |
+| R14-3 | **去 `window.__hmi3d` 与 vue-router**：`SceneRuntimeContext`（provide/inject，runtime-context.ts）替代 PATCH-01（storeAdapter）/PATCH-02（sceneId props 化）/PATCH-03（autoSaveMs）/PATCH-05（assetLibrary）/PATCH-06（物料清单）；sceneService 保存桥改 setSceneServiceBridge | vendor 代码零 window.__hmi3d / 零 vue-router / 零宿主相对路径（grep 证） |
+| R14-4 | 组件：`MtSceneEditor`（树/库/属性/材质/动画/绑定/事件面板 + 保存流，props 注入 storeAdapter/assetLibrary/deviceTree）/`MtSceneViewer`（setObjectField/setPrioByDev 喂数据，与 2D setDevicePointByID 同构） | EventPanel 模板 as 断言改 helper（vue-tsc 2.x 模板解析限制） |
+| R14-5 | 构建：`vite.scene3d.config.ts`（vue 插件 + three/pinia/@tweenjs/three-mesh-bvh/3d-tiles-renderer 外置 + spark 降级桩）；`exports['./3d']`；three/pinia/3d-tiles-renderer optional peer | dist/3d/hmi-3d.js 1.44MB；主 bundle 零 three（指纹 grep） |
+| R14-6 | gate §3.6：3d 产物存在 + 主 bundle 无 three + 3D 外置面断言 + 体积预算 2.2MB | 全绿 |
+
+**依赖变化**：peerDependencies 新增 three/pinia/3d-tiles-renderer（均 optional）——纯 2D 消费者零负担。
+**主 bundle 副作用**：ES 2379→2223KB / UMD 2058→1897KB（2D 面未变，差异来自本轮 tree-shake）。
+**验证**：typecheck 0（strict 含 scene3d，vendor 排除）/ 374 测试 / gate 含 §3.6 / UMD 3/3。

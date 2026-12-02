@@ -9,12 +9,12 @@
 
 ---
 
-## 当前状态（v0.9.3，2026-12-02 五问约束里程碑 A 全部完成：A1–A6）
+## 当前状态（v0.10.0，2026-12-02 里程碑 A 五问约束 + B 3D 内核化）
 
 | 门禁 | 结果 |
 |---|---|
 | `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
-| `npm test` | ✅ 345/345（38 文件） |
+| `npm test` | ✅ 374/374（41 文件；B1 契约 +27） |
 | `npm run build`（ES+UMD+CSS） | ✅ |
 | 产物门禁 `npm run gate` | ✅ 全通过（+§3.5 入口分离：默认出口零行业符号） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
@@ -51,6 +51,7 @@ clone 后必须立即有构建产物。**修改 `src/` 后请执行 `npm run bui
 |---|---|---|
 | `@iotgit/hmi-core` | `dist/hmi-core.es.js` / `.umd.js` / `dist/index.d.ts` | 通用内核：编辑器/预览器/数据面/兼容层 |
 | `@iotgit/hmi-core/packs/industry` | `dist/packs/industry.js` / `dist/packs/industry.d.ts` | 行业图元资产（工艺设备 + P&ID）；换行业新增包即可，内核不动 |
+| `@iotgit/hmi-core/3d` | `dist/3d/hmi-3d.js` / `dist/scene3d/3d.d.ts` | 3D 场景契约 + `MtSceneEditor`/`MtSceneViewer`；three/pinia optional peer，2D 消费者零负担 |
 
 ## 目录
 

@@ -1,7 +1,13 @@
 {
-  "//": "自研目录的严格类型门禁（审查 M12）：组件层派生自 0.3.1 且 strict:false，不在此范围。",
+  "//": "\u81ea\u7814\u76ee\u5f55\u7684\u4e25\u683c\u7c7b\u578b\u95e8\u7981\uff08\u5ba1\u67e5 M12\uff09\uff1a\u7ec4\u4ef6\u5c42\u6d3e\u751f\u81ea 0.3.1 \u4e14 strict:false\uff0c\u4e0d\u5728\u6b64\u8303\u56f4\u3002",
   "extends": "./tsconfig.json",
-  "include": ["env.d.ts", "src/data-plane/**/*.ts", "src/compat/**/*.ts", "src/packs/**/*.ts", "src/scene3d/**/*.ts"],
+  "include": [
+    "env.d.ts",
+    "src/data-plane/**/*.ts",
+    "src/compat/**/*.ts",
+    "src/packs/**/*.ts",
+    "src/scene3d/**/*.ts"
+  ],
   "compilerOptions": {
     "strict": true,
     "noImplicitOverride": true,
@@ -9,5 +15,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "types": []
-  }
+  },
+  "exclude": [
+    "src/**/__tests__/*",
+    "src/scene3d/vendor/**"
+  ]
 }

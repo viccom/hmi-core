@@ -1,0 +1,50 @@
+/**
+ * 3D 运行时注入上下文（里程碑 B2）
+ *
+ * 取代 hmi-studio 的 `window.__hmi3d`（PATCH-01/03/05 的注入点）与 PATCH-02 的
+ * vue-router 依赖——内核组件不得读写 window 全局、不得依赖 vue-router（五问 Q4）。
+ *
+ * 提供方：`MtSceneEditor` / `MtSceneViewer` 组件（props → provide）；
+ * 消费方：vendor 的 `Viewport.vue` / `Toolbar.vue` / `LibraryPanel.vue`。
+ * 宿主经组件 props 传入自己的 `SceneStoreAdapter` / `SceneAssetLibrary` 实现。
+ */
+import { inject, provide, getCurrentInstance } from 'vue'
+import type { InjectionKey } from 'vue'
+import type { SceneStoreAdapter } from './store-adapter'
+import type { SceneAssetLibrary } from './asset-library'
+import { emptyAssetLibrary } from './asset-library'
+
+export interface SceneRuntime {
+  /** 场景 id（替代 PATCH-02 的 route.params 读取；props 传入） */
+  sceneId: string
+  /** 存储适配器（替代 PATCH-01 的 window.__hmi3d.createDbManager） */
+  storeAdapter: SceneStoreAdapter
+  /** 资产库（替代 PATCH-05 的 buildIndustrialPart + PATCH-06 的物料清单） */
+  assetLibrary: SceneAssetLibrary
+  /** 自动保存间隔毫秒（PATCH-03；0 = 关闭——与 rs-iot 乐观锁的实测冲突见 PATCHES.md） */
+  autoSaveMs?: number
+  /** 保存初始视角的唯一写路径（替代 sceneService 的 window.__hmi3d.saveInitialView 委派） */
+  saveInitialView?: (view: { position?: [number, number, number]; target?: [number, number, number] }) => Promise<unknown>
+}
+
+export const SCENE_RUNTIME_KEY: InjectionKey<SceneRuntime> = Symbol('hmi-core-scene-runtime')
+
+/** vendor 组件侧读取；脱离提供方单独渲染时抛错（缺 storeAdapter 无法加载场景，属配置错误） */
+export function useSceneRuntime(): SceneRuntime {
+  const ctx = getCurrentInstance() ? inject(SCENE_RUNTIME_KEY, null) : null
+  if (!ctx) {
+    throw new Error(
+      '[hmi-core] SceneRuntimeContext 未注入——vendor 组件必须挂在使用 SceneRuntimeProvider 的页面下，' +
+        '或直接使用 MtSceneEditor/MtSceneViewer'
+    )
+  }
+  return ctx
+}
+
+/** MtSceneEditor/MtSceneViewer 侧提供 */
+export function provideSceneRuntime(runtime: SceneRuntime): void {
+  provide(SCENE_RUNTIME_KEY, runtime)
+}
+
+/** 空库兜底（物料库可缺省；storeAdapter 不可缺省） */
+export const defaultAssetLibrary = emptyAssetLibrary

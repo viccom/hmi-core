@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -20,14 +20,18 @@
       "import": "./dist/packs/industry.js"
     },
     "./dist/style.css": "./dist/style.css",
-    "./*": "./*"
+    "./*": "./*",
+    "./3d": {
+      "types": "./dist/scene3d/3d.d.ts",
+      "import": "./dist/3d/hmi-3d.js"
+    }
   },
   "files": [
     "dist"
   ],
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/core-purity.mjs && vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts",
+    "build": "node scripts/core-purity.mjs && vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts && vite build -c vite.scene3d.config.ts",
     "build-only": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.strict.json",
     "test": "vitest run",
@@ -44,7 +48,10 @@
   "peerDependencies": {
     "@vueuse/core": ">=10.0.0",
     "element-plus": ">=2.8.0 <3.0.0",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "three": ">=0.150.0",
+    "pinia": ">=2.0.0",
+    "3d-tiles-renderer": "^0.4.24"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.4",
@@ -62,5 +69,16 @@
     "vitest": "2.1.9",
     "vue": "3.5.46",
     "vue-tsc": "2.2.12"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "3d-tiles-renderer": {
+      "optional": true
+    }
   }
 }
