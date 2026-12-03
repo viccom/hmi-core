@@ -816,3 +816,10 @@ v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍�
   由 v2 的 3D 页 e2e 覆盖端到端）；`npm run gate` 全绿（含 dist 与 tag 一致）。
 
 **升级须知**：emit 为纯增，旧宿主零改动；消费方写 `@on-selection-change`。
+
+**v0.15.0 发版验证**（tag commit `b7c2485`，2026-12-03）
+
+- `hmi-core`：提交并打 tag 后 `npm run gate` **64 项全绿**。
+- `hmi-studio-v2` 升级到 `#v0.15.0`（commit `7e46ef1`）：lock 解析 `b7c2485` = tag 提交；typecheck 0；
+  单测 869/869；build 通过；**e2e 69/69**（新增 3D 上下文 2 项：`/view3d`、`/edit3d` 的模式/场景名/分组
+  精确断言——本出口的首个消费方）；rs-iot screens 28 / scenes 7，`e2e-v2-*` 零残留。
