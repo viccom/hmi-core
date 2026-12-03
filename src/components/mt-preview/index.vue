@@ -237,15 +237,29 @@ const onMouseWheel = (e: any) => {
     canvas_cfg.value.scale = Math.min(10, Math.max(0.1, next));
   }
 };
+
 /**
- * 延迟写（保留导出，供明确需要"跳出当前调用栈"的宿主使用）。
+ * 装载代次：`loadDocument` 每次装载递增，卸载时置 `previewUnmounted`——
+ * 被推迟的副作用（mounted 页级事件、延迟写）凭它判定自己是否已作废（N1/N2）。
+ */
+let loadGeneration = 0;
+let previewUnmounted = false;
+
+/**
+ * 延迟写（P3-2 起从死代码转为实例面导出 `setItemAttrByIDAsync`，供明确需要
+ * "跳出当前调用栈"的宿主使用；window 句柄 `$setItemAttrByID` 仍为同步写）。
  *
  * 第二次审查 M4：`$setItemAttrByID` 此前默认走本函数（setTimeout 0），而 maotu 0.6.5 注册的是
  * **直接调用**（`window[...] = (P,X,F) => Z(P,X,F)`）。后果：maotu 惯用的「写完立刻读回来判断」
- * 在本库上读到旧值、分支静默走错。现恢复同步写；需要延迟语义的地方显式用本函数。
+ * 在本库上读到旧值、分支静默走错。现恢复同步写；需要延迟语义的宿主显式用本函数。
+ *
+ * P3 深度审查 M1：推迟期间实例可能已卸载、或文档已被换掉——按调用时的装载代次作废这次写入
+ * （与 mounted 页级事件同一规矩），否则会跑旧画面的页级脚本、或把旧值写进新画面。
  */
 const setItemAttrByIDAsync = (id: string, key: string, val: any) => {
+  const generation = loadGeneration;
   setTimeout(() => {
+    if (previewUnmounted || generation !== loadGeneration) return;
     setItemAttrByID(id, key, val);
   }, 0);
 };
@@ -364,8 +378,6 @@ const setupAnimations = () => {
  * 又被换掉（宿主 prop 更新 + 立即 setImportJson），或实例已被卸载。凭代次号只让
  * 最后一次装载的副作用执行，卸载后一律不执行——否则会跑旧脚本、上抛错误的 navigate。
  */
-let loadGeneration = 0;
-let previewUnmounted = false;
 const loadDocument = (exportJson: IExportJson) => {
   const generation = ++loadGeneration;
   actionTimers.dispose();
@@ -433,6 +445,7 @@ const setDevicePointByID = (bindId: string, val: unknown) => {
 
 defineExpose({
   setItemAttrByID,
+  setItemAttrByIDAsync,
   setImportJson,
   setItemAttrs,
   setDevicePointByID,

@@ -130,7 +130,6 @@ describe('A1 页级事件：setItemAttrByID', () => {
   })
 
   it('门控不满足时不产生任何变更', () => {
-    const doc = makeDoc()
     const ev = pageEvent({ trigger_rule: { trigger_id: 'p2', trigger_attr: 'x' } })
     expect(matchPageEvent(ev, { id: 'p1', key: 'props.state.val', val: true })).toBe(false)
   })

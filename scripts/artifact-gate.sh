@@ -5,7 +5,8 @@
 # ——v0.5.0 带着已知渲染缺陷 7 项全绿；v0.6.0 之后 7 个修复提交漏了重建 dist 也照样通过。
 #
 # 新版顺序（任一步失败即退出非零）：
-#   1. 构建（dist 必须是本次源码构建出来的，不接受"上次留下的产物"）
+#   1. 构建（dist 必须是本次源码构建出来的，不接受"上次留下的产物"；含两遍 typecheck）
+#      + dts 阶段诊断绊线：vite-plugin-dts 的诊断不阻断构建，基线外的 error TS 在这里判红
 #   2. 新鲜度：构建后 dist 与工作树逐字节一致（提交前若没同步 dist，这里就红）
 #   3. 产物形态：文件齐备、ES/UMD 外置框架运行时、无第二份 Vue、样式与 sprite 就位
 #   4. 体积预算：超过即红（防止第二份运行时或死依赖再次被打进来）
@@ -22,7 +23,7 @@ DO_BUILD=1
 for arg in "$@"; do
   case "$arg" in
     --no-build) DO_BUILD=0 ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "未知参数: $arg（支持 --no-build）" >&2; exit 2 ;;
   esac
 done
@@ -52,7 +53,16 @@ fi
 echo "=== 1. 构建（版本 $VERSION）==="
 if [ "$DO_BUILD" -eq 1 ]; then
   if npm run -s build > /tmp/hmi-core-artifact-gate-build.log 2>&1; then
-    ok "npm run build（typecheck + lib 构建）"
+    ok "npm run build（两遍 typecheck + lib 构建）"
+    # dts 阶段诊断绊线（P3 深度审查 L4）：vite-plugin-dts 的类型诊断只打印、不阻断构建——
+    # 这条信号此前没有任何门禁接住。基线只有 custom-svg-render 的 TS2339（CHANGES R23），
+    # 基线之外的 error TS 在这里判红并打印原文。
+    if node scripts/check-dts-diagnostics.mjs /tmp/hmi-core-artifact-gate-build.log > /tmp/hmi-core-artifact-gate-dts-diag.txt 2>&1; then
+      ok "dts 阶段无基线外的 TS 诊断（$(head -1 /tmp/hmi-core-artifact-gate-dts-diag.txt)）"
+    else
+      bad "dts 阶段出现基线外的 TS 诊断（vite-plugin-dts 不阻断构建，不查就会静默发布）："
+      sed 's/^/      /' /tmp/hmi-core-artifact-gate-dts-diag.txt
+    fi
   else
     bad "npm run build 失败，后续断言不再可信——构建输出末尾："
     tail -25 /tmp/hmi-core-artifact-gate-build.log | sed 's/^/      /'

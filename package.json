@@ -1,6 +1,6 @@
 {
   "name": "@iotgit/hmi-core",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": false,
   "license": "LGPL-3.0-only",
   "author": "iot-git team",
@@ -32,7 +32,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/core-purity.mjs && vue-tsc --noEmit && vite build --mode lib && vite build -c vite.packs.config.ts && vite build -c vite.scene3d.config.ts",
+    "build": "node scripts/core-purity.mjs && vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.strict.json && vite build --mode lib && vite build -c vite.packs.config.ts && vite build -c vite.scene3d.config.ts",
     "build-only": "vite build --mode lib",
     "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p tsconfig.strict.json",
     "test": "vitest run",

@@ -1,13 +1,11 @@
 {
-  "//": "自研目录的严格类型门禁（审查 M12 / P3-2）：数据面、兼容层、行业包与 3D 全部源码（含 .vue）。2D 组件层（mt-edit 等，派生自 0.3.1 且 strict:false）仍不在本范围——收敛顺序记录在 docs/architecture.md §6。",
+  "//": "全仓严格类型门禁（审查 M12 → P3-2 收口，2026-12-03）：src 全量 + tests（含 2D 派生层与 3D .vue）。排除 vendor——上游 JS/SFC 不补 d.ts、不做严格检查（升级重放纪律，见 docs/architecture.md §5）；派生层的 strict 修复与未用代码清理逐条登记在 CHANGES R23。",
   "extends": "./tsconfig.json",
   "include": [
     "src/env.d.ts",
-    "src/data-plane/**/*.ts",
-    "src/compat/**/*.ts",
-    "src/packs/**/*.ts",
-    "src/scene3d/**/*.ts",
-    "src/scene3d/**/*.vue"
+    "src/**/*.ts",
+    "src/**/*.vue",
+    "tests/**/*.ts"
   ],
   "compilerOptions": {
     "strict": true,
@@ -15,10 +13,9 @@
     "noUncheckedIndexedAccess": false,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": []
+    "types": ["vitest/globals"]
   },
   "exclude": [
-    "src/**/__tests__/*",
     "src/scene3d/vendor/**"
   ]
 }

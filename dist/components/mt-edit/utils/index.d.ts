@@ -42,6 +42,11 @@ export declare const cancelGroup: (selected_item: IDoneJson, canvas_dom: HTMLEle
     _original_binfo?: IDoneJsonBinfo;
     animations?: import('../../..').IAnimation[];
     opacity?: number;
+    model_json?: {
+        canvasCfg: unknown;
+        gridCfg: unknown;
+        json: unknown[];
+    };
 }[];
 export declare const svgToSymbol: (svgStr: string, id: string) => {
     symbol_str: string;

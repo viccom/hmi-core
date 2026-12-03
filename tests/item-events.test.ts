@@ -87,7 +87,7 @@ describe('H2 动作表与多事件', () => {
   })
 
   it('同类型多条事件按数组顺序依次执行', () => {
-    const { rt, setItemAttr } = runtime()
+    const { rt } = runtime()
     const order: string[] = []
     rt.setItemAttr = (...a) => { order.push(String(a[2])); return }
     runItemEvents([ev({ id: 'a', change_attr: [ca('first')] }), ev({ id: 'b', change_attr: [ca('second')] })], pel([]), [], rt)

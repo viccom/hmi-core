@@ -407,6 +407,20 @@ const sysComponentItems: ILeftAsideConfigItem[] = [
       speed: 'slow',
       repeat: 'infinite'
     }
+  },
+  {
+    // R-P2：子画面（model 嵌套图纸）——拖入后在右侧「子画面（model）」面板导入/配置子画面 JSON
+    id: 'sys-model',
+    title: '子画面',
+    type: 'model',
+    thumbnail: `data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxyZWN0IHg9IjMiIHk9IjQiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxNiIgcng9IjIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjIiLz48cmVjdCB4PSI3IiB5PSI4IiB3aWR0aD0iMTAiIGhlaWdodD0iOCIgcng9IjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjEuNiIvPjxwYXRoIGQ9Ik03IDEyaDEwIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48L3N2Zz4=`,
+    props: {},
+    common_animations: {
+      val: '',
+      delay: 'delay-0s',
+      speed: 'slow',
+      repeat: 'infinite'
+    }
   }
 ];
 export const configStore: IConfig = reactive({

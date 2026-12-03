@@ -101,7 +101,6 @@
 import type { MouseTouchEvent } from '@/components/mt-dzr/utils/types';
 import type { IDoneJson, IGlobalStoreCanvasCfg, IGlobalStoreGridCfg } from '../../store/types';
 import { alignToGrid, positionArrarToPath } from '@/components/mt-edit/utils';
-import { computed } from 'vue';
 import { configStore } from '../../store/config';
 type LineRenderProps = {
   itemJson: IDoneJson;
@@ -115,10 +114,6 @@ const lineRenderProps = withDefaults(defineProps<LineRenderProps>(), {
 });
 const lineRenderEmits = defineEmits(['drawLineEnd']);
 const offset = configStore.lineRenderOffset;
-//如果网格关闭或者没有开启网格对齐，网格大小为1
-const grid_align_size = computed(() =>
-  !lineRenderProps.grid.align || !lineRenderProps.grid.enabled ? 1 : lineRenderProps.grid.size
-);
 const onMouseDown = (de: MouseTouchEvent, point_index: number, item: { x: number; y: number }) => {
   de.stopPropagation();
   // 记录鼠标按下时实际点的坐标

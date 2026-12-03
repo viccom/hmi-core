@@ -300,6 +300,15 @@ const onDrop = (e: DragEvent | TouchEvent, isTouch?: boolean) => {
     create_item.symbol = deep_find_cfg.symbol;
   } else if (deep_find_cfg.type === 'img') {
     create_item.thumbnail = deep_find_cfg.thumbnail;
+  } else if (deep_find_cfg.type === 'model') {
+    // R-P2：子画面图元——给一个可用的默认尺寸与空子画面，用户再经右侧面板导入 JSON
+    create_item.binfo.width = 400;
+    create_item.binfo.height = 300;
+    create_item.model_json = {
+      canvasCfg: { width: 800, height: 600, scale: 1, color: '', img: '' },
+      gridCfg: { enabled: false, align: false, size: 10 },
+      json: []
+    };
   }
 
   // hmi-core：reg-combin（注册组合）拖入即模板展开（对齐 maotu 0.6.x 语义，
@@ -684,14 +693,14 @@ const cacheAdsorbPoint = (item: IDoneJson) => {
     }
   ]);
 };
-const onItemMouseEnter = (e: any, item: IDoneJson) => {
+const onItemMouseEnter = (_e: any, item: IDoneJson) => {
   // 鼠标进入的时候计算可以吸附的四点坐标 去除连线
   if (item.type == 'sys-line') {
     return;
   }
   cacheAdsorbPoint(item);
 };
-const onItemMouseLeave = (e: any, item: IDoneJson) => {
+const onItemMouseLeave = (_e: any, _item: IDoneJson) => {
   //如果拖动连线起点或者终点，则不清空连线锚点缓存
   if (globalStore.intention == 'adsorbStart' || globalStore.intention == 'adsorbEnd') {
     return;

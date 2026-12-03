@@ -9,8 +9,6 @@
   </table>
 </template>
 <script setup lang="ts">
-import { ElDescriptions, ElDescriptionsItem } from 'element-plus';
-import type { PropType } from 'vue';
 const props = defineProps({
   fontFamily: {
     type: String,

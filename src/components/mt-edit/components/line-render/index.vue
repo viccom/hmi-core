@@ -228,16 +228,8 @@
 <script setup lang="ts">
 import type { MouseTouchEvent } from '@/components/mt-dzr/utils/types';
 import type { IDoneJson, IGlobalStoreCanvasCfg, IGlobalStoreGridCfg } from '../../store/types';
-import {
-  alignToGrid,
-  getCenterXY,
-  getRealityXY,
-  getRectCenterCoordinate,
-  getRectCoordinate,
-  positionArrarToPath,
-  rotatePoint
-} from '@/components/mt-edit/utils';
-import { computed, reactive, ref, watch } from 'vue';
+import { alignToGrid, getCenterXY, positionArrarToPath } from '@/components/mt-edit/utils';
+import { computed, ref, watch } from 'vue';
 import { configStore } from '../../store/config';
 type LineRenderProps = {
   itemJson: IDoneJson;
@@ -253,10 +245,6 @@ const lineRenderProps = withDefaults(defineProps<LineRenderProps>(), {
 });
 const lineRenderEmits = defineEmits(['update:itemJson', 'setIntention', 'lineMouseUp']);
 const offset = configStore.lineRenderOffset;
-//如果网格关闭或者没有开启网格对齐，网格大小为1
-const grid_align_size = computed(() =>
-  !lineRenderProps.grid.align || !lineRenderProps.grid.enabled ? 1 : lineRenderProps.grid.size
-);
 const addPointPosition = ref();
 /**
  * N10（review-2026-12-02）：point_position 是画面 JSON 里的普通字段，属性面板的 jsonEdit

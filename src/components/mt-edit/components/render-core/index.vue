@@ -78,7 +78,7 @@
   </mt-dzr>
 </template>
 <script setup lang="ts">
-import { nextTick, reactive, ref, computed, inject } from 'vue';
+import { nextTick, ref, computed, inject } from 'vue';
 import MtDzr from '@/components/mt-dzr/index.vue';
 import RenderItem from '@/components/mt-edit/components/render-item/index.vue';
 import type {

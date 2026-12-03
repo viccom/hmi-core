@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyPoint, compare, normalizeTargetValue, readPath, writePath, findPel } from '../src/data-plane/bindings'
+import { applyPoint, compare, readPath, writePath, findPel } from '../src/data-plane/bindings'
 import type { IDoneJson } from '../src/compat/compat-types'
 
 function makeDoc(): IDoneJson[] {

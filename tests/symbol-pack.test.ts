@@ -223,7 +223,7 @@ describe('F1 computeBbox：按 path 语法求真实包围盒', () => {
   it('真实 feeder3：几何 300×50（此前被算成 300×300）', () => {
     const f3 = parseShapes(readFixture('proc-shapes.js')).find((s) => s.name === 'feeder3')
     expect(f3, 'fixture 中应有 feeder3 图元').toBeDefined()
-    const b = computeBbox(f3)
+    const b = computeBbox(f3!)
     expect(b.maxX - b.minX).toBeGreaterThan(290)
     expect(b.maxY - b.minY).toBeLessThan(60)
   })

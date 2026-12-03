@@ -7,7 +7,7 @@ import type { MouseTouchEvent } from '../types';
 type DragCanvasProps = {
   scaleRatio: number;
 };
-const dragCanvasProps = withDefaults(defineProps<DragCanvasProps>(), {
+withDefaults(defineProps<DragCanvasProps>(), {
   scaleRatio: 1
 });
 const emits = defineEmits(['dragCanvasMouseDown', 'dragCanvasMouseMove', 'dragCanvasMouseUp']);

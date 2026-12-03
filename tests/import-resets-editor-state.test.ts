@@ -53,7 +53,7 @@ describe('setImportJson 重置编辑器瞬态状态', () => {
   })
 
   it('复制缓存（cacheStore.copy）随文档切换清空——不把上个画面的图元粘到新画面', async () => {
-    const { editor, globalStore, cacheStore } = await mountEditor()
+    const { editor, cacheStore } = await mountEditor()
     editor.value!.setImportJson(doc('A'))
     await nextTick()
     cacheStore.setCopy([{ id: 'old', tag: 'ah-pump' }] as never)

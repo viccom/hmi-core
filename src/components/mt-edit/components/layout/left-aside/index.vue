@@ -25,6 +25,7 @@
                   leftAsideProps.leftAsideConfig.get(config_item_key)
                 )"
                 :key="item.id"
+                :data-item-id="item.id"
               >
                 <el-tooltip
                   v-model:visible="is_show_tooltip[`${config_item_key}${item.id}`]"
@@ -160,7 +161,6 @@ import {
   ElMessage,
   type UploadFile
 } from 'element-plus';
-import SvgAnalysis from '@/components/mt-edit/components/svg-analysis/index.vue';
 import { useLocalStorage } from '@vueuse/core';
 import type {
   ILeftAsideConfig,
@@ -242,7 +242,7 @@ const commitLocalFiles = () => {
 putLocalBucket();
 const treeRef = ref();
 const is_show_tooltip: Record<string, boolean> = reactive({});
-const active_names = ref([]);
+const active_names = ref<string[]>([]);
 const search_str = ref();
 // 子代理审查（2026-12-02，低7）：搜索只过滤组内条目，分组折叠时命中项不可见（看起来像搜不到）。
 // 搜索期间强制展开全部已启用分组——用 computed，不改用户自己的折叠状态，清空搜索后恢复。
@@ -352,7 +352,7 @@ const onDragCancel = () => {
 const onManageClick = () => {
   manage_dialog_visiable.value = true;
 };
-const handleCheckChange = (data: { id: string }, checked: boolean, indeterminate: boolean) => {
+const handleCheckChange = (data: { id: string }, checked: boolean, _indeterminate: boolean) => {
   if (checked && !checked_keys.value.includes(data.id)) {
     checked_keys.value.push(data.id);
   } else if (!checked) {

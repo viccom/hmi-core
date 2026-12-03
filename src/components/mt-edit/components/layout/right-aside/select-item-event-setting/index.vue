@@ -133,6 +133,13 @@
                 <el-text>触发该事件</el-text>
               </div>
             </div>
+            <!-- R-P2：声明式动作表（含 timer/clearTimer）。运行时在门控命中后按序执行；
+                 与上面的旧式「事件行为」并存——旧行为走 event.action，动作表走 event.actions。 -->
+            <el-divider content-position="left">动作表（按序执行，可配定时器）</el-divider>
+            <action-sequence-editor
+              :actions="event_list_item.actions ?? []"
+              @update:actions="(v: IPenAction[]) => onActionsChange(event_list_index, v)"
+            />
           </div>
         </el-collapse-item>
       </el-collapse>
@@ -227,13 +234,13 @@ import {
   ElSelect,
   ElOption,
   ElText,
-  ElInput,
   ElCollapse,
   ElCollapseItem,
   ElIcon,
   ElPopconfirm,
   ElDrawer,
-  ElDialog
+  ElDialog,
+  ElDivider
 } from 'element-plus';
 import { computed, ref, watch } from 'vue';
 import SvgAnalysis from '@/components/mt-edit/components/svg-analysis/index.vue';
@@ -247,6 +254,8 @@ import type {
   ILeftAsideConfigItemPublicPropsType
 } from '@/components/mt-edit/store/types';
 import InputTargetValue from './input-target-value.vue';
+import ActionSequenceEditor from '../action-sequence-editor.vue';
+import type { IPenAction } from '@/data-plane/actions';
 import '@/components/mt-edit/ace-edit';
 import { VAceEditor } from 'vue3-ace-editor';
 
@@ -327,6 +336,12 @@ const all_component_options = computed(() => {
 });
 const activeNames = ref([]);
 const event_list = computed(() => selectItemEventSettingProps.itemEvents);
+
+/** R-P2：写回声明式动作表（与旧式 event.action 并存，运行时按 actions 顺序执行） */
+function onActionsChange(index: number, actions: IPenAction[]): void {
+  const ev = event_list.value?.[index];
+  if (ev) ev.actions = actions;
+}
 const select_event_index = ref(0);
 const drawer_visiable = ref(false);
 const drawer_title = ref('属性更改配置');

@@ -2,14 +2,12 @@ import { describe, it, expect } from 'vitest'
 import {
   boundFieldsOf,
   boundDevsOf,
-  bindingsForField,
   devIdOfField,
   evalBinding,
   evalPointToBindings,
   prioToHighlightHex,
   resolveEventAction,
   evalEventAction,
-  defaultFieldPolicy,
 } from '../src/scene3d/runtime'
 import type { SceneBinding, SceneDoc, SceneEventRule } from '../src/scene3d/scene-doc'
 

@@ -25,6 +25,7 @@ type MtPreviewProps = {
 };
 declare const _default: import('vue').DefineComponent<MtPreviewProps, {
     setItemAttrByID: (id: string, key: string, val: any) => Promise<unknown>;
+    setItemAttrByIDAsync: (id: string, key: string, val: any) => void;
     setImportJson: (exportJson: IExportJson) => boolean;
     setItemAttrs: (info: {
         id: string;

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { reactive, readonly } from 'vue'
 import { applyPoint, writePath } from '../src/data-plane/bindings'
 
@@ -11,8 +11,6 @@ import { applyPoint, writePath } from '../src/data-plane/bindings'
  *     maotu 的 setItemAttr 对不存在 id 返回 {status:false} 不写；本仓其它执行器也是「找不到就跳过」。
  * L12 `writePath` 被拒时 `result.direct` 仍无条件记录，报告与事实不符。
  */
-const frozenItem = () => ({ id: 'p1', props: Object.freeze({}), binds: [] as any[] })
-
 describe('M5 writePath：不可写目标一律返回 false，不抛异常', () => {
   it('冻结对象（顶层 / 嵌套）', () => {
     expect(writePath(Object.freeze({}), 'x.y', 1)).toBe(false)

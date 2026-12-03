@@ -670,7 +670,7 @@ R-6 非宿主裸场景 fallback 无自动化。
 - `hmi-core`：typecheck 两遍 0（第二遍含 3D `.vue`）；单测 47 文件 **424/424**（新增 doc-merge onLoaded/冲突回调/undefined 签名、
   thumbnail 委派共 5 条）；build 0 告警；`npm run gate` 静态项全绿（唯一红项 = `dist/` 新鲜度，因本批改动尚未提交，
   按 §4.1 dist 须与源码同批提交）。
-- `hmi-studio-v2`（本地把新 dist 覆盖进 `node_modules/@iotgit/hmi-core` 验证，package.json 仍钉 `#v0.11.1` 待发版）：
+- `hmi-studio-v2`（升级到 `#v0.12.0` 后验证；tag commit `0f5e4b8`）：
   typecheck 0；单测 **834/834**；build 通过；**Playwright e2e 58/58**（含 RT-4 冲突单提示、3D 组态 11 项、往返 6 项、
   拖放 PD-1、视觉一致性 6 项）；临时探针实测编辑器/运行页首次挂载各 **1 次场景 GET**（探针用后即删）；
   rs-iot `e2e-v2-*` 零残留（screens 28 / scenes 7，与跑前一致）。
@@ -678,3 +678,91 @@ R-6 非宿主裸场景 fallback 无自动化。
   `MtSceneEditor` 的 `thumbnail-store`——均为可选新增，旧消费方零改动；`setPrioByDev` 已移除（内核 3 色默认，
   宿主告警色板应在应用层实现）。
 
+
+### 批次 R22：R-P2 动画 / timer / model 的编辑器 UI 支撑（v0.13.0，2026-12-03）
+
+引擎与 JSON 契约在 v0.4.0 已就绪（B2 帧动画 / E1 timer 动作 / E2 model 子画面），本批补右侧属性面板入口，
+此前只能改画面 JSON。**不改运行时语义**：Preview 侧既有消费链路（AnimationRunner / runPenActions /
+model-render）原样。
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R22-1 | `src/components/mt-edit/animations-edit.ts`（新） | 帧动画纯函数层：`createAnimation/createFrame`、`nextAnimationName`、`sanitizeAnimations`（严格：去空名/重名加后缀/next 链校验/属性白名单/数值夹取）、`normalizeAnimationsForEdit`（宽松：保留半成品）、`toggleFrameProperty/setFrameProperty` |
+| R22-2 | `src/components/mt-edit/components/layout/right-aside/select-item-animate-setting/select-item-animations-setting.vue`（新） | 帧动画面板：动画列表（名称/循环次数/衔接动画）+ 帧列表（时长/缓动/6 属性开关与目标值）；编辑用宽松归一，历史快照不被污染 |
+| R22-3 | `src/components/mt-edit/actions-edit.ts`（新） | 动作表纯函数层：8 类型 `createAction`、`sanitizeAction/sanitizeActions`（严格：必填校验、timer 子序列禁嵌套、timeout 仅非注册型）、`normalizeActionsForEdit`（宽松）、`moveAction`、`coerceValue` |
+| R22-4 | `src/components/mt-edit/components/layout/right-aside/action-sequence-editor.vue`（新） | 声明式动作编辑器（自递归）：类型选择 + 按类型字段（target/setProps/js/emit params/timer 周期+模式+子序列/延迟）；子编辑器禁用 timer/clearTimer |
+| R22-5 | `select-item-event-setting/index.vue` | 每个图元事件下新增「动作表（按序执行，可配定时器）」分区（与旧式 `event.action` 并存） |
+| R22-6 | `select-item-setting.vue` | 「配置」tab 增加「帧动画（关键帧）」与「子画面（model）」（后者仅 `type==='model'`）；原「动画配置」标题改为「动画配置（CSS）」以区分 |
+| R22-7 | `src/components/mt-edit/model-edit.ts`（新） + `select-item-model-setting.vue`（新） | 子画面 JSON 解析（整份画面 / `{json:[]}` / 裸 items，非法输入显式报错）、画布尺寸、子图元数、文件导入/清空 |
+| R22-8 | `store/config.ts` + `layout/main-panel/index.vue` | 左面板内置「子画面」拖入项（`sys-model`）：拖入即建 model 图元（默认 400×300、空子画面） |
+| R22-9 | `layout/left-aside/index.vue` | 拖拽项加稳定 `data-item-id`（宿主 e2e 定位用；无行为变化） |
+| R22-10 | `store/types.ts` | `IDoneJson` 补 `model_json?: {canvasCfg,gridCfg,json}`（运行时早已消费，类型此前只挂 ConfigItem） |
+
+**验证（v0.13.0 发版前，v2 侧为本地覆盖 dist）**
+
+- `hmi-core`：typecheck 两遍 0；单测 **51 文件 448/448**（+24：三个纯函数层 19 条 + 面板挂载冒烟 5 条，
+  覆盖「添加帧动画写回」「model 面板应用 JSON」「动作表删除写回」「timer 子序列渲染」）；build 0 告警。
+- `hmi-studio-v2`（本地覆盖新 dist）：typecheck 0；单测 834/834；build 通过；**e2e 60/60**
+  （新增 `e2e/rp2-panels.spec.ts` 2 项：帧动画落库、model 面板落库）。
+- **未覆盖（在册）**：页面级 `eventList` 的动作表 UI（页级事件仍走 JSON）；model 子画面的可视化子编辑（当前导入/粘贴 JSON）。
+- **升级须知**：左面板系统组新增「子画面」项（`sys-model`）——宿主若按项数/索引定位系统组件需改用 `data-item-id`；
+  其余为纯新增面板，无 API 破坏。
+
+### 批次 R23：P3 收口——严格类型全仓化（v0.13.0，2026-12-03）
+
+目标：`tsconfig.strict.json` 从「自研目录」扩到**全仓 src + tests**（含 2D 派生层与 vendor 之外的
+一切 `.vue`），把 architecture §6 的收敛表走完。探针先分清了两类债务：
+**strictNullChecks 层 0 错误**（派生层实际是 lint 债务不是类型债务），真正要清的是 src 侧 41 处
+未用 import/局部 + tests 侧 11 处（`noUnusedLocals/noUnusedParameters`）+ 1 处真实类型错。
+（计数按 diff 复核更正于 R24-6：此处原写「41 处 / 16 个文件」，未计入 tests 侧。）
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R23-1 | `layout/left-aside/index.vue:246` | **真实类型错**（strict 下才暴露）：`active_names = ref([])` 推成 `Ref<never[]>`，`collapse_model.set(v: string[])` 赋值必红 → `ref<string[]>([])`。运行时行为不变（本来就只放 string） |
+| R23-2 | 11 个派生层文件（src 侧） | 未用 import/局部清理 41 处（全部为**未用**，逐一 grep 复核后才删）：kv-vue（EP 表格组件与 PropType，模板是原生 table）、drag-canvas（props 变量名）、draw-line-render/line-render（grid_align_size、getRealityXY 等 5 个 utils 与 reactive）、render-core（reactive）、left-aside（SvgAnalysis；handleCheckChange 第三参改 `_indeterminate`——el-tree 回调签名占位）、main-panel（`_e`/`_item` 前缀化）、page-setting/event-setting（ElInput）、props-setting/select-item-setting（EP 组件 import 收敛到实际使用集） |
+| R23-3 | `mt-preview/index.vue` + `tests/preview-lifecycle-regressions.test.ts` | `setItemAttrByIDAsync` 原为**注释声称供宿主、实际从未暴露**的死代码（Chesterton：不删——改为接入 `defineExpose`，名正言顺成为实例面 API），+1 条行为回归（同步读旧值、推进定时器后才写入；与 M4 的 window 同步句柄互不干扰） |
+| R23-4 | `tsconfig.strict.json` | include 扩为 `src/**/*.{ts,vue}` + `tests/**/*.ts`；**vendor 保持排除**（§5 升级重放纪律）。主 tsconfig 不动（构建转译用，strict 二遍把关） |
+| R23-5 | `tests/shims.d.ts`（新） | 测试消费面的 ambient 声明：`scripts/fuxa-lib.mjs`/`svg-rewrite.mjs`/`core-purity.mjs`（构建工具不补发布 d.ts）与 vendor `TileMapManager.js`（PATCH-08 测试构造面），消严格程序 TS7016 |
+| R23-6 | 10 个测试文件 | strict 下的输入修正：未用 import/局部删除；`exports.test.ts` 的 `_` 断言常量改 `export const`（编译期断言仍生效）；`symbol-pack` 的 `f3!`（已有 toBeDefined 前置）；`local-file-storage` 回调补参数类型 |
+
+**验证（v0.13.0 发版前）**
+
+- `npm run typecheck` → 两遍 0（第二遍现为全仓严格程序：src+tests，vendor 排除）
+- `npm test` → 51 文件 **449/449**（+1：setItemAttrByIDAsync 行为回归）
+- `npm run build` → exit 0（dts 阶段 `custom-svg-render` 的 3 条 TS2339 为**既有**现象：
+  vite-plugin-dts 诊断不阻断构建，v0.11.x 各次构建日志中同样存在；主程序与严格程序均不含它们——
+  该文件走 `*.vue` shim 的 `defineAsyncComponent` 分支在 dts 独立程序里的推导差异，登记在此不扩面处理）
+- `npm run smoke:umd`（借 v2 的 playwright：`PW_BASE=…`）→ **3/3**
+- A–F 双跑探针 `l5-probe.mjs`（maotu alias 兼容）→ **8/8**
+
+**升级须知**：`MtPreview` 实例 expose 面新增 `setItemAttrByIDAsync`（纯增）；其余为清理与门禁，无 API 破坏。
+
+### 批次 R24：P3 深度审查修复（v0.13.0，2026-12-03）
+
+审查对象 = R23 与 v0.12.0 的 P3 三项。清理部分无误（删除项经 PascalCase / kebab-case 双向核对、
+抑制注释 0、严格程序文件集只少 10 个 vendor `.vue`）；修的是审查发现的 2 中 + 4 低。
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R24-1 | `mt-preview/index.vue` + `tests/preview-lifecycle-regressions.test.ts` | **M1** `setItemAttrByIDAsync` 补装载代次守卫：调用时记下 `loadGeneration`，回调里「已卸载 / 代次已变」即丢弃（与 mounted 页级事件的 N1/N2 同规矩）。审查探针实证修复前的行为：排队后同 tick 卸载 → 旧画面页级脚本仍执行 1 次、值仍写入；排队后同 tick 换文档 → 新文档页级事件被触发 1 次、旧值覆盖新装载值。+3 条回归（卸载后不执行 / 换文档后不落到新文档 / 文档未变照常延迟写入），先红后绿 |
+| R24-2 | `package.json`（`scripts.build`） | **M2** `build` 接入严格遍。此前严格遍只在手动 `npm run typecheck` 时执行——`gate` 调的 `build` 只跑宽松遍，仓内无 CI / git hook。负向验证：仅违反 strict 的文件让 `npm run build` exit 2，不进入 vite 构建 |
+| R24-3 | `tests/shims.d.ts` | **L2** `TileMapManager` 只保留测试用到的成员：删去真实类里不存在的 `visible`、未用的 `zoom` / `updateMap`（其第二参原写 `force`，实为 `clippingEnabled`）；`minTile` / `maxTile` 改 `… \| undefined`（构造时不初始化） |
+| R24-4 | `tsconfig.json` / `tsconfig.strict.json` | **L3** 删去零匹配的 `exclude: src/**/__tests__/*`（上游 0.3.1 遗留）——此前放进该目录的文件两遍都不查。负向验证：该目录下的未用变量现在被严格遍抓到（TS6133） |
+| R24-5 | `scripts/check-dts-diagnostics.mjs`（新）+ `artifact-gate.sh` 第 1 步 + `tests/gate-dts-diagnostics.test.ts`（新，5 条） | **L4** dts 阶段诊断绊线：vite-plugin-dts 的诊断不阻断构建，此前无门禁接住；已知基线（`custom-svg-render` 的 TS2339）之外的任何 `error TS` 判红。端到端负向验证：假 `npm` 替身产出含基线外错误的日志 → gate exit 1 |
+| R24-6 | `AGENTS.md` §4 / `docs/roadmap.md` / `docs/architecture.md` §6 / 本文件 R23 | **L1** 文档漂移：「自研目录 strict」→ 全仓、build / gate 的步骤说明、R23-2 计数更正 |
+
+**验证（v0.13.0 发版前；v2 侧为本地覆盖 dist）**
+
+- `hmi-core`：`npm run typecheck` 两遍 0（宽松 9.0s + 严格 10.3s）；单测 52 文件 **457/457**（+8）；
+  `npm run gate` 静态项全绿 + 新增绊线项 ✅（真实构建日志：基线 3 条、基线外 0 条），唯一红项 = dist 新鲜度（本批未提交）；
+  UMD 冒烟 3/3；A–F 探针 8/8。
+- `hmi-studio-v2`（本地覆盖新 dist）：typecheck 0；单测 834/834；build 通过；**e2e 60/60**（空闲机器）。
+  **第一次全量跑 58/60**——`batch-f` 的「拖入后保存」与「动力与辅件拖入」两条失败，当时与 v2 的
+  typecheck / 单测 / build、UMD 冒烟并行执行；同机空闲后单独跑该 spec 5/5、全量重跑 60/60，两条在套件
+  相同位置通过 → 判定为负载 flake，非回归。**在册**：`batch-f` 的拖拽 / 保存等待用例对机器负载敏感，
+  e2e 不得与构建类任务并行。rs-iot `e2e-v2-*` 零残留（screens 28）。
+- 附带：`style.css` 随 `mt-preview/index.vue` 源码变化而变（Vue 作用域 ID `data-v-*` 由路径 + 源码哈希得出），
+  非样式内容变化。
+
+**升级须知**：`setItemAttrByIDAsync` 语义明确——排队后若实例卸载或文档被重新装载，该次写入丢弃；
+v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍（约 +10s）。

@@ -162,7 +162,7 @@ export type AssertAll = [
 
 // 语义断言：IDoneJsonPort 形状对齐 maotu（审查 B3 回归）
 export type AssertPortShape = IDoneJsonPort extends { position: 'leftTop' | 'leftBottom' | 'rightTop' } ? true : false
-const _: [AssertPortShape] = [true]
+export const _: [AssertPortShape] = [true]
 
 describe('类型导出（编译期门禁）', () => {
   it('类型断言随 typecheck 生效（不再用恒真断言充数）', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { createApp, h, nextTick, ref } from 'vue'
+import { createApp, h, nextTick } from 'vue'
 import {
   createLocalStorageFileStorage,
   createMemoryFileStorage,
@@ -81,12 +81,11 @@ describe('LeftAside 组件 + 注入', () => {
   })
 
   it('自定义 {load,save}：load 进面板、save=false 时内存回滚到 load 内容', async () => {
-    const saved: ILeftAsideConfigItem[][] = []
     const calls: string[] = []
     await mountWith(
       {
         load: () => [item('seed')],
-        save: (v) => { calls.push(v.map((m) => m.id).join(',')); return false },
+        save: (v: ILeftAsideConfigItem[]) => { calls.push(v.map((m: ILeftAsideConfigItem) => m.id).join(',')); return false },
       },
       []
     )

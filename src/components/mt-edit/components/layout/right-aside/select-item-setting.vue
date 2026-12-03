@@ -66,10 +66,26 @@
             <select-item-props-setting v-model:propsInfo="item_props"></select-item-props-setting>
           </el-form>
         </el-collapse-item>
-        <el-collapse-item title="动画配置" name="2">
+        <el-collapse-item title="动画配置（CSS）" name="2">
           <select-item-animate-setting
             v-model:common-animates="item_common_animations"
           ></select-item-animate-setting>
+        </el-collapse-item>
+        <el-collapse-item title="帧动画（关键帧）" name="framed-anim">
+          <select-item-animations-setting
+            :animations="item_animations"
+            @update:animations="onAnimationsUpdate"
+          />
+        </el-collapse-item>
+        <el-collapse-item
+          v-if="selectItemSettingProps.itemJson?.type === 'model'"
+          title="子画面（model）"
+          name="model-json"
+        >
+          <select-item-model-setting
+            :model-json="item_model_json"
+            @update:model-json="onModelUpdate"
+          />
         </el-collapse-item>
       </el-collapse>
     </el-tab-pane>
@@ -95,23 +111,17 @@ import {
   ElInput,
   ElInputNumber,
   ElEmpty,
-  ElOption,
-  ElOptionGroup,
   ElSwitch,
-  ElText,
-  ElColorPicker,
-  ElUpload,
-  ElIcon,
-  type UploadUserFile,
-  ElButton,
-  type UploadFile,
-  ElMessage,
   ElCollapse,
   ElCollapseItem
 } from 'element-plus';
 import type { IDoneJson } from '@/components/mt-edit/store/types';
+import type { IAnimation } from '../../../../../data-plane/animation';
+import type { ModelJsonDoc } from '../../../model-edit';
 import SelectItemPropsSetting from './select-item-props-setting.vue';
 import SelectItemAnimateSetting from './select-item-animate-setting/index.vue';
+import SelectItemAnimationsSetting from './select-item-animate-setting/select-item-animations-setting.vue';
+import SelectItemModelSetting from './select-item-model-setting.vue';
 import SelectItemEventSetting from './select-item-event-setting/index.vue';
 const activeName = ref('config');
 const activeNames = ref(['1']);
@@ -122,6 +132,28 @@ type SelectItemSettingProps = {
 const selectItemSettingProps = withDefaults(defineProps<SelectItemSettingProps>(), {});
 const emits = defineEmits(['update:itemJson', 'addHistory']);
 const slots = useSlots();
+
+/** R-P2：帧动画（item.animations）与子画面（item.model_json）写回 */
+const item_animations = computed({
+  get: () => selectItemSettingProps.itemJson?.animations,
+  set: (value: IAnimation[] | undefined) => {
+    emits('update:itemJson', { ...selectItemSettingProps.itemJson, animations: value });
+  }
+});
+function onAnimationsUpdate(value: IAnimation[]): void {
+  item_animations.value = value;
+  emits('addHistory');
+}
+const item_model_json = computed({
+  get: () => selectItemSettingProps.itemJson?.model_json,
+  set: (value: NonNullable<IDoneJson['model_json']>) => {
+    emits('update:itemJson', { ...selectItemSettingProps.itemJson, model_json: value });
+  }
+});
+function onModelUpdate(value: ModelJsonDoc): void {
+  item_model_json.value = value as NonNullable<IDoneJson['model_json']>;
+  emits('addHistory');
+}
 // 自由连线 直角连线都有自定义宽高以及禁止缩放和旋转
 const is_line = computed(() => selectItemSettingProps.itemJson?.type === 'sys-line');
 const item_title = computed({

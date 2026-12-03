@@ -67,10 +67,10 @@
 ```bash
 npm install          # 本仓用 npm lock
 npm run purity       # 五问纯净度扫描（gate 第 0 步，可单独跑）
-npm run typecheck    # 全量 vue-tsc + 自研目录 strict（tsconfig.strict.json）两步
+npm run typecheck    # 全量 vue-tsc + 全仓 strict（tsconfig.strict.json，vendor 除外）两步
 npm test             # vitest run
-npm run build        # purity + typecheck + 主构建 + packs 子构建（dist/ 两入口）
-npm run gate         # 产物门禁：purity → 构建 → 新鲜度/形态/入口分离/体积/版本纪律
+npm run build        # purity + 两遍 typecheck（同上）+ 主构建 + packs / 3D 子构建（dist/ 三入口）
+npm run gate         # 产物门禁：purity → 构建（含两遍 typecheck）+ dts 诊断绊线 → 新鲜度/形态/入口分离/体积/版本纪律
 npm run smoke:umd    # UMD <script> 加载冒烟（需 playwright；可用 PW_BASE 借用）
 
 # 双跑对照（A–F 探针）

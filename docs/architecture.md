@@ -89,16 +89,30 @@ border(-strong) / text-1..3 / accent / grid-minor(+major)`，全部 `var(--el-*,
 
 ---
 
-## 6. 严格类型收敛顺序（P3-2）
+## 6. 严格类型收敛（P3-2，已收口）
 
-`tsconfig.strict.json`（`npm run typecheck` 第二遍）的覆盖面按「自研 → 派生」顺序扩张：
+`tsconfig.strict.json`（`npm run typecheck` 第二遍）现覆盖**全仓 `src/**` + `tests/**`**（含 2D 派生层与
+3D `.vue`），`strict + noImplicitOverride + noUnusedLocals + noUnusedParameters` 全开、0 错误：
 
-| 阶段 | 范围 | 状态 |
-|---|---|---|
-| 1 | `src/data-plane`、`src/compat`、`src/packs` | ✅ 已纳入 |
-| 2 | `src/scene3d/**/*.ts` + `src/scene3d/**/*.vue`（3D 全部自研源码） | ✅ 已纳入（2026-12-03，0 错误） |
-| 3 | 2D 组件层 `src/components/mt-preview` / `mt-dzr` | ⏳ 待做：strict 程序会按 import 图连带检查 `mt-edit`/`custom-components`，阻塞点在派生层而非目标目录 |
-| 4 | 2D 编辑器层 `src/components/mt-edit` 全量 | ⏳ 待做（派生自 0.3.1；含 noUnused 检查时已知批量告警） |
-| 5 | 主 `tsconfig.json` `strict: true` | ⏳ 阶段 3/4 完成后再收口 |
+| 层 | 说明 |
+|---|---|
+| `src/data-plane`、`src/compat`、`src/packs` | 自研目录（M12 首批纳入） |
+| `src/scene3d/**`（含 `.vue`） | 3D 自研层（R21-11 纳入） |
+| `src/components/**`（2D 派生层，LGPL 0.3.1 派生） | R23 纳入：唯一类型错 `never[]` 修复 + 41 处未用 import/局部清理（按文件登记 CHANGES R23）；strictNullChecks 层本身零改动即通过——派生层实际是 lint 债务不是类型债务 |
+| `tests/**` | R23 纳入：半成品测试输入补类型；`tests/shims.d.ts` 声明 `scripts/*.mjs` 与 vendor JS 的测试消费面——**只声明测试实际用到的成员**（未用成员不声明，免得与 vendor 真实类漂移，R24-3） |
+| `src/scene3d/vendor/**` | **永久排除**：上游 JS/SFC 不补 d.ts、不做严格检查（§5 升级重放纪律） |
 
-阶段 2 的 `.vue` 纳入已验证：把 `src/scene3d/**/*.vue` 加入 strict `include` 后两遍 typecheck 均 0 错误。
+主 `tsconfig.json` 保持 `strict: false`（`npm run dev`/构建转译用），严格面由第二遍程序把关；
+两遍都绿 = `npm run typecheck` 绿。派生层若上游 0.3.x 带来新代码，按本节顺序在严格程序里过一遍再合入。
+
+**强制点在 `gate`，不在记性（R24-2）**：`npm run build` = purity → 宽松遍 → 严格遍 → vite 构建，
+`npm run gate` 调的就是 `build`——仓内没有 CI / git hook，`gate` 是唯一的机械强制点，漏跑
+`npm run typecheck` 也过不了发版门禁。测试统一放 `tests/`（vitest 只跑 `tests/**/*.test.ts`）；
+两份 tsconfig 不再排除 `src/**/__tests__/*`（零匹配的上游遗留，此前放进去的文件两遍都不查）。
+
+**dts 阶段诊断有绊线（R24-5）**：vite-plugin-dts 的类型诊断只打印、不阻断构建，由 gate 第 1 步的
+`scripts/check-dts-diagnostics.mjs` 扫构建日志兜底——已知基线（`custom-svg-render/index.vue` 的
+TS2339，dts 独立程序对 `.vue` 的推导差异）之外的任何 `error TS` 判红。
+
+**未开启项**：`noUncheckedIndexedAccess`——2026-12-03 探针实测开启后 418 个错误（src 258 / tests 160），
+不是顺手能清的量，单独立项。

@@ -122,7 +122,6 @@ import {
   ElTabPane,
   ElForm,
   ElFormItem,
-  ElInput,
   ElInputNumber,
   ElSelect,
   ElOption,

@@ -87,6 +87,25 @@ bbox 强制方形（改按 SVG path 语法求真实 bbox）、笔宽随原生栅
 许可：双来源 MIT，`CHANGES.md`「第三方图元资产」逐条登记。
 验收：160 单测 / v2 e2e 含真实渲染像素断言 / A–F 8/8 / 深色与浅灰工业底双底目视通过。
 
+---
+
+### M6 · R-P2 动画 / timer / model 的编辑器 UI 支撑（v0.13.0，2026-12-03）
+
+引擎与 JSON 契约在 v0.4.0 已就绪（B2 帧动画 / E1 timer 动作 / E2 model 子画面），本批补上
+**右侧属性面板的编辑入口**（此前只能改画面 JSON）：
+
+- **帧动画**：`item.animations` 编辑器——动画列表（名称/循环次数/衔接动画）+ 帧列表
+  （时长/缓动/6 个可动画属性开关与目标值）。运行页仍由 `AnimationRunner` 消费（首段自动播放，cycle→next 链式）。
+- **动作表 / timer**：每个图元事件的 `event.actions` 编辑器——8 种声明式动作（link/navigate/setProps/
+  emit/dialog/js/timer/clearTimer），timer 支持周期/单次与**到点子序列**；子序列禁止嵌套 timer（引擎本来会忽略）。
+- **子画面（model）**：左面板内置「子画面」拖入项 + 右侧面板导入/粘贴子画面 JSON（整份画面或 items 数组）、
+  画布尺寸、子图元数；渲染仍由 `model-render` 消费。
+- 编辑态与落库分离：面板用**宽松归一**（半成品不清洗），`sanitizeAnimations`/`sanitizeActions` 保留为严格校验纯函数。
+- 拖拽项新增稳定 `data-item-id`（宿主 e2e 定位用，无行为变化）。
+- 验收：hmi-core 448 单测（+24：三个纯函数层与面板挂载冒烟）；v2 e2e 60 项（+2：帧动画落库、model 面板落库）。
+
+**仍未覆盖（在册）**：页面级 `eventList` 的动作表 UI（当前只能在图元事件下配动作；页级事件仍走 JSON）。
+
 ## 🚧 进行中
 
 **当前无。**
@@ -98,7 +117,6 @@ bbox 强制方形（改按 SVG path 语法求真实 bbox）、笔宽随原生栅
 | # | 项 | 触发条件 | 量级 | 备注 |
 |---|---|---|---|---|
 | P1 | **D2-L1 svg 图元资产变量化** | 深色 SCADA 主题 / 客户色板定制需求确认 | ~半天 | **方案需改**（v0.6.0 更正）：画布 svg 图元经 `<img>` data URI 渲染，把色值换成 `var(--mt-hp-*)` 在画布上**无任何可见效果**。正确做法 = 批次 F 的机制——给存量 22 个图元加颜色 prop + symbol 内 `var()` 引用（`--` 前缀 prop → `<use style>`）；需机械更新 hmi-studio 生成器快照基线一次 |
-| P2 | **动画/timer/model 的编辑器 UI 支撑** | 需要在编辑器里可视化配置动画/定时动作时 | 中 | 引擎与 JSON 契约已就绪（v0.4.0），缺右侧属性面板的编辑入口；当前只能改画面 JSON |
 | P3 | **hmi-studio 正式切换依赖** | 决策放弃闭源 maotu 时 | 中 | 判据（charter 已定）：hmi-studio e2e 全套不改选择器跑绿 + 事件流/model 若有隐藏使用先补齐 |
 | P4 | **dialog 模态弹窗**（宿主侧） | 出现真实弹窗交互需求 | 小 | 当前 v2 把 dialog 简化为开新标签；模态 iframe 弹窗待 UI 立项 |
 | P5 | **hmilibrary.com 符号评估**（CC BY 4.0） | 批次 F 验收后、需要 ISA-101 扁平补充时 | 小 | 下载配额待人工确认（免费 5/月）；许可允许商用+署名 |
@@ -135,7 +153,7 @@ bbox 强制方形（改按 SVG path 语法求真实 bbox）、笔宽随原生栅
 v2 消费者 823 单测 + 28 e2e
 A–F 双跑 8/8             UMD 冒烟 3/3（真实浏览器 <script> 加载）
 产物门禁 npm run gate    构建→新鲜度→形态→第二份运行时→体积→版本纪律
-typecheck 0              全量 + 自研目录 strict 两步
+typecheck 0              全量 + 全仓 strict（vendor 除外）两步；build / gate 同样跑两遍
 导出面                    33 个运行时导出（全量快照断言）+ 52 类型
 ```
 

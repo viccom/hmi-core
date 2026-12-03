@@ -49,26 +49,7 @@
 </template>
 <script setup lang="ts">
 import type { ILeftAsideConfigItemPublicProps } from '@/components/mt-edit/store/types';
-import {
-  ElTabs,
-  ElTabPane,
-  ElForm,
-  ElFormItem,
-  ElInput,
-  ElInputNumber,
-  ElSelect,
-  ElOption,
-  ElOptionGroup,
-  ElSwitch,
-  ElText,
-  ElColorPicker,
-  ElUpload,
-  ElIcon,
-  type UploadUserFile,
-  ElButton,
-  type UploadFile,
-  ElMessage
-} from 'element-plus';
+import { ElFormItem, ElInput, ElInputNumber, ElSelect, ElOption, ElSwitch, ElColorPicker } from 'element-plus';
 import JsonEdit from './json-edit.vue';
 type SelectItemPropsSettingProps = {
   propsInfo: ILeftAsideConfigItemPublicProps | undefined;

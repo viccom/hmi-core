@@ -28,7 +28,6 @@ const doc = (name: string, json: unknown[], eventList: unknown[] = []) => ({
 const mountedEvent = (code: string, actions: unknown[] = []) =>
   [{ id: 'm', type: 'mounted', action: 'customCode', custom_code: code, change_attr: [], trigger_rule: {}, actions }]
 
-let app: App | undefined
 let host: HTMLElement | undefined
 const created: Array<{ app: App; host: HTMLElement }> = []
 function mountPreview(props: Record<string, unknown>) {
@@ -40,7 +39,7 @@ function mountPreview(props: Record<string, unknown>) {
   const el = document.createElement('div')
   document.body.appendChild(el)
   a.mount(el)
-  app = a; host = el
+  host = el
   created.push({ app: a, host: el })
   return { actions, preview, app: a, host: el }
 }
@@ -54,7 +53,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   for (const c of created.splice(0)) { try { c.app.unmount() } catch { /* 已卸载 */ } c.host.remove() }
-  app = undefined; host = undefined
+  host = undefined
   vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks()
   for (const g of GLOBALS) delete (window as unknown as Record<string, unknown>)[g]
   delete (window as any).__runs
@@ -105,6 +104,16 @@ describe('M4 $setItemAttrByID 同步写（maotu 的「写后立即读」惯用�
     await vi.advanceTimersByTimeAsync(50)
     expect((window as any).__runs).toBe('taken')
   })
+
+  it('setItemAttrByIDAsync 跳出当前调用栈（同步读旧值，推进定时器后才写入）', async () => {
+    const { preview } = mountPreview({ exportJson: doc('A', [item('a', { props: { text: 'OLD', fill: '#000' } })]) })
+    await nextTick()
+    preview.value.setItemAttrByIDAsync('a', 'props.text.val', 'ASYNC')
+    // 同一调用栈内尚未写入——这正是「延迟」语义（同步版 M4 会立刻读到新值）
+    expect((window as any).$getItemAttrByID('a', 'props.text.val', undefined)).toBe('OLD')
+    await vi.advanceTimersByTimeAsync(0)
+    expect((window as any).$getItemAttrByID('a', 'props.text.val', undefined)).toBe('ASYNC')
+  })
 })
 
 describe('N1 装载代次：同一 tick 内多次装载，mounted 只对最终文档执行一次', () => {
@@ -140,6 +149,56 @@ describe('N2 卸载后不得再执行被推迟的 mounted 脚本', () => {
     await vi.advanceTimersByTimeAsync(50)
     expect((window as any).__runs ?? 0).toBe(0)
     expect(actions.length).toBe(0)
+  })
+})
+
+describe('R24-M1 延迟写 setItemAttrByIDAsync 同受装载代次约束（卸载后 / 换文档后不执行）', () => {
+  // 对任意 setItemAttrByID 写入都会执行自定义代码的页级事件
+  const pageWriteEvent = (code: string) => [
+    { id: 'pe1', type: 'setItemAttrByID', action: 'customCode', custom_code: code, change_attr: [], trigger_rule: {} },
+  ]
+  it('排队后同 tick 卸载：页级脚本不跑、值不写入', async () => {
+    const { preview, app: a } = mountPreview({
+      exportJson: doc('A', [item('a', { props: { text: 'OLD', fill: '#000' } })], pageWriteEvent('window.__runs=(window.__runs||0)+1')),
+    })
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    const api = preview.value
+    api.setItemAttrByIDAsync('a', 'props.text.val', 'LATE')
+    a.unmount()
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    // 修复前：卸载后页级脚本执行 1 次、值被写成 LATE（旧画面的脚本在切走后还在跑）
+    expect((window as any).__runs ?? 0).toBe(0)
+    expect(api.getItemAttrByID('a', 'props.text.val', undefined)).toBe('OLD')
+  })
+
+  it('排队后同 tick 换文档：旧写入不落到新文档、不触发新文档的页级事件', async () => {
+    const { preview } = mountPreview({ exportJson: doc('A', [item('a', { props: { text: 'OLD', fill: '#000' } })]) })
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    const api = preview.value
+    api.setItemAttrByIDAsync('a', 'props.text.val', 'LATE') // 针对 A 排队
+    api.setImportJson(doc('B', [item('a', { props: { text: 'FRESH', fill: '#000' } })], pageWriteEvent('window.__runs=(window.__runs||0)+1')))
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    // 修复前：B 的页级事件被触发 1 次、LATE 覆盖了 B 刚装载的 FRESH
+    expect((window as any).__runs ?? 0).toBe(0)
+    expect(api.getItemAttrByID('a', 'props.text.val', undefined)).toBe('FRESH')
+  })
+
+  it('文档未变、实例未卸载：照常延迟写入（守卫不误伤）', async () => {
+    const { preview } = mountPreview({
+      exportJson: doc('A', [item('a', { props: { text: 'OLD', fill: '#000' } })], pageWriteEvent('window.__runs=(window.__runs||0)+1')),
+    })
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(50)
+    const api = preview.value
+    api.setItemAttrByIDAsync('a', 'props.text.val', 'LATE')
+    expect(api.getItemAttrByID('a', 'props.text.val', undefined)).toBe('OLD')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.getItemAttrByID('a', 'props.text.val', undefined)).toBe('LATE')
+    expect((window as any).__runs).toBe(1)
   })
 })
 

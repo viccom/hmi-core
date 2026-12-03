@@ -170,6 +170,11 @@ export interface IDoneJson {
    * 审查 M4（review-2026-12-01）：此前动画引擎输出 opacity 但没有渲染通道，关键帧完全无效。
    */
   opacity?: number;
+  /**
+   * model（子画面）图元的子画面文档（R-P2 补齐类型；运行时早已经 render-item/model-render 消费）。
+   * 渲染契约宽容接受 {canvasCfg?, gridCfg?, json: items[]}，归一化见 compat/document.ts（批次 E2）。
+   */
+  model_json?: { canvasCfg: unknown; gridCfg: unknown; json: unknown[] };
 }
 //图形边界信息
 export interface IDoneJsonBinfo {

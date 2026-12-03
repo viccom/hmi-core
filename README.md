@@ -9,17 +9,17 @@
 
 ---
 
-## 当前状态（v0.10.5，2026-12-02 里程碑 A（五问）+ B（3D 内核化）+ C（视觉一致性）全部完成）
+## 当前状态（v0.13.0，2026-12-03：3D 架构债 P2/P3 收口 + 编辑器面板（帧动画 / 动作表 / 子画面）+ 严格类型全仓化）
 
 | 门禁 | 结果 |
 |---|---|
-| `npm run typecheck` | ✅ 0 错误（全量 + 自研目录 strict 两步） |
-| `npm test` | ✅ 374/374（41 文件） |
-| `npm run build`（ES+UMD+CSS） | ✅ |
-| 产物门禁 `npm run gate` | ✅ 全通过（+§3.5 入口分离：默认出口零行业符号） |
+| `npm run typecheck` | ✅ 0 错误（全量 + 全仓 strict 两步，vendor 除外；`npm run build` / `gate` 同样跑两遍） |
+| `npm test` | ✅ 457/457（52 文件） |
+| `npm run build`（ES+UMD+CSS + packs / 3D 子入口） | ✅ |
+| 产物门禁 `npm run gate` | ✅ 全通过（§3.5 入口分离；v0.13.0 起 + dts 阶段诊断绊线） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| 消费者侧 hmi-studio-v2 回归 | ✅ v0.8.4：typecheck 0 / 单测 829 / build / e2e 34/34 |
+| 消费者侧 hmi-studio-v2 回归 | ✅ 发版前（本地覆盖同一份 dist）：typecheck 0 / 单测 834 / build / e2e 60/60；升级到 tag 后的复验见 CHANGES「v0.13.0 发版验证」 |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、
@@ -34,8 +34,9 @@ L6 缺陷 D-1（静默丢值）与布尔 trigger 值字符串化的修正。
 | A3 | **`bind_mapping` 值域映射**：maotu 的白名单式语义（未命中则整条绑定跳过），映射命中后 trigger 阈值基于映射值判定 |
 | A5 | **utils 补齐**：`getObjValByKey` / `flatTree` / `getCanSetPropsById` / `setItemAttrByPath`；`setItemAttr`/`getItemAttr` 去掉 `eval` 改路径下钻（顺带修 group 子图元不可设置的缺陷） |
 
-**仍未实现**：事件流插件（30 模块 / x6）、设备绑定面板 UI、`model` 类型渲染、
+**仍未实现**：事件流插件（30 模块 / x6）、设备绑定面板 UI、
 drawio SVG 导入链路、`createGroupInfoOld` 等老数据兼容函数。
+（`model` 子画面不在其列：v0.4.0 起运行时可渲染，v0.13.0 起右侧面板可配置——以 JSON 导入，尚无可视化子编辑。）
 
 ---
 
