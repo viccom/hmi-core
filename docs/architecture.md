@@ -53,6 +53,7 @@ hmi-core = **2D + 3D 组态编辑器/查看器的通用核心设施**（行业�
 | `tileMapToken`（`SceneRuntime` / `MtSceneEditor` 的 `tile-map-token`） | string（缺省 `''`） | GIS 底图瓦片服务密钥——宿主自己的 key，**内核不内置任何凭据**；缺省 = 不加载底图瓦片（零请求）。直接 `new SceneManager()` 的宿主调 `setTileMapToken()` |
 | `saveThumbnail`（`SceneRuntime` / `MtSceneEditor` 的 `thumbnail-store`） | `(sceneId, blob) => Promise<string>` | 场景封面存储（宿主后端能力；入参是 vendor 截图 Blob，返回缩略图 URL/路径）。缺省 = 保存封面时面板显式提示失败，不谎报成功 |
 | `onDocLoaded` / `onConflict`（`SceneRuntime`，壳层内部用） | 回调 | 单一加载通道（vendor `loadScene` 是唯一 GET）与乐观锁冲突通知；壳层不再自己 `adapter.load`、vendor 工具栏 💾 撞 409 也会同步停自动保存 |
+| `onSelectionChange`（`MtEdit` emit，v0.14.0） | `(ids: string[]) => void` | 2D 编辑器当前选中图元 id 列表（清空 = 空数组；换文档重置并上报空数组）。只读上报，宿主可把「正在改哪个图元」带给 AI 助手等外部能力（v2 据此注入 agent 上下文） |
 
 **CSS 加载顺序契约（R-4）**：宿主的 `--hmi-*` 品牌覆盖必须在 `hmi-core/dist/style.css`
 **之后**加载（v2 theme-bridge.css 即此模式）——顺序颠倒宿主会被内核默认值压掉。

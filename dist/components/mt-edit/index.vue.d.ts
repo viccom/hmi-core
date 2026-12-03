@@ -42,6 +42,7 @@ declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     onThumbnailClick: (...args: any[]) => void;
     onItemResizeDone: (...args: any[]) => void;
     canvasChange: (...args: any[]) => void;
+    onSelectionChange: (...args: any[]) => void;
 }, string, import('vue').PublicProps, Readonly<MtEditProps> & Readonly<{
     onOnHelpClick?: (...args: any[]) => any;
     onOnPreviewClick?: (...args: any[]) => any;
@@ -50,6 +51,7 @@ declare const __VLS_component: import('vue').DefineComponent<MtEditProps, {
     onOnThumbnailClick?: (...args: any[]) => any;
     onOnItemResizeDone?: (...args: any[]) => any;
     onCanvasChange?: (...args: any[]) => any;
+    onOnSelectionChange?: (...args: any[]) => any;
 }>, {
     useThumbnail: boolean;
     useThemeToggle: boolean;

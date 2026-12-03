@@ -136,7 +136,7 @@ import {
   ElMessageBox
 } from 'element-plus';
 import { globalStore } from '@/components/mt-edit/store/global';
-import { computed, reactive, ref, useSlots, getCurrentInstance, provide } from 'vue';
+import { computed, reactive, ref, useSlots, getCurrentInstance, provide, watch } from 'vue';
 import { useLocalStorage, useMutationObserver, usePreferredDark } from '@vueuse/core';
 import DoneTree from '@/components/mt-edit/components/done-tree/index.vue';
 import { cacheStore } from './store/cache';
@@ -241,8 +241,22 @@ const emits = defineEmits([
   'canvasChange',
   // 子代理审查（2026-12-02）：帮助按钮此前在库内直接 window.open('http://mt.yaolm.top')，
   // 宿主拿不到点击、内网/离线点了没反应、外链还是 http。改为交给宿主处理。
-  'onHelpClick'
+  'onHelpClick',
+  /**
+   * 选中图元变化（v0.14.0，宿主集成出口）：载荷是当前选中 id 列表（清空选中 = 空数组）。
+   * 只上报、不改变内核选中逻辑——宿主可据此把「用户正在改哪个图元」带给 AI 助手等外部能力。
+   * 语义：**只在变化时触发**（不 initial emit）。装载/切换文档会重置选中并上报空数组，
+   * 宿主据此清掉上一画面的选中上下文。
+   */
+  'onSelectionChange'
 ]);
+
+// 选中态上报：global.ts 每次选中/清空都整体替换数组（setSelectItems/setSelectItemsById…），
+// 浅 watch 即可；不改 store，避免与选中逻辑耦合。
+watch(
+  () => globalStore.selected_items_id,
+  (ids) => emits('onSelectionChange', [...ids])
+);
 const slots = useSlots();
 const mainPanelRef = ref<InstanceType<typeof MainPanel>>();
 const importJsonRef = ref<InstanceType<typeof ImportJson>>();

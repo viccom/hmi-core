@@ -772,3 +772,22 @@ v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍�
 - `hmi-core`：提交并打 tag 后 `npm run gate` **64 项全绿**（重建 dist 与提交逐字节一致；tag 与版本一致）。
 - `hmi-studio-v2` 升级到 `#v0.13.0`（commit `7a51d27`）：lock 解析 `2f24de9` = tag 提交；安装产物与本仓 `dist/`
   逐字节一致；typecheck 0；单测 834/834；build 通过；**e2e 60/60**（空闲机器）；rs-iot `e2e-v2-*` 零残留。
+
+### 批次 R25：宿主集成出口——MtEdit 选中态上报（v0.14.0，2026-12-03）
+
+背景：hmi-studio-v2 接入 AI 助手后，需要把「用户正在改哪个图元」作为上下文带给模型。而 `MtEdit` 此前
+只 `defineExpose` 了 `setImportJson`，emits 里没有选中事件——选中态在内部 `globalStore.selected_items_id`
+（不导出）。旁证：hmi-studio 的 `setAgentPageSelection` 在两个仓里都只有预埋、从未有生产调用者。
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R25-1 | `src/components/mt-edit/index.vue` | 新增 emit `onSelectionChange(ids: string[])`：浅 watch `globalStore.selected_items_id` 上报（该 store 每次选中/清空都整体替换数组）。**只在变化时触发**（不 initial emit）；换文档重置选中并上报空数组，宿主据此清掉上一画面的选中上下文。不改内核选中逻辑 |
+| R25-2 | `tests/editor-selection-event.test.ts`（新） | 4 条：单选上报、清空上报空数组、多选保序、换文档重置并上报空数组 |
+| R25-3 | `docs/architecture.md` §3 | 注入点表补 `onSelectionChange` 一行（宿主可读的选中态事件） |
+
+**验证（v0.14.0 发版前）**
+
+- `npm run typecheck` 两遍 0；`npm test` **53 文件 461/461**（+4）；`npm run build` / `gate` 全绿（含 dist 与 tag 一致）。
+
+**升级须知**：emit 为纯增，旧宿主零改动；消费方需在模板上写 `@on-selection-change`（与既有
+`@on-save-click` 等命名一致）。

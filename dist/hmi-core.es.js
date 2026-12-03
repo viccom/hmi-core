@@ -1,7 +1,7 @@
 var CC = Object.defineProperty;
 var eC = (p, G, i) => G in p ? CC(p, G, { enumerable: !0, configurable: !0, writable: !0, value: i }) : p[G] = i;
 var Fs = (p, G, i) => eC(p, typeof G != "symbol" ? G + "" : G, i);
-import { reactive as Ng, defineComponent as Zs, computed as ts, ref as ns, openBlock as L, createElementBlock as $, Fragment as Ys, renderList as Gs, normalizeStyle as _s, createElementVNode as is, renderSlot as yg, watch as cg, unref as Q, createVNode as H, withCtx as E, createCommentVNode as bs, withModifiers as Tg, normalizeClass as Js, createBlock as Ns, nextTick as ug, inject as rM, mergeProps as Og, createTextVNode as ds, toDisplayString as Vs, useCssVars as mg, useSlots as $g, onMounted as qg, resolveDynamicComponent as EI, toHandlers as RI, withDirectives as nI, vShow as oI, onUnmounted as ZI, markRaw as AC, capitalize as iC, h as tC, resolveComponent as NC, createSlots as jM, getCurrentInstance as uM, provide as TI } from "vue";
+import { reactive as cg, defineComponent as Zs, computed as ts, ref as ns, openBlock as L, createElementBlock as $, Fragment as Ys, renderList as Gs, normalizeStyle as _s, createElementVNode as is, renderSlot as yg, watch as tg, unref as Q, createVNode as H, withCtx as E, createCommentVNode as bs, withModifiers as Tg, normalizeClass as Js, createBlock as Ns, nextTick as ug, inject as rM, mergeProps as Og, createTextVNode as ds, toDisplayString as Vs, useCssVars as mg, useSlots as $g, onMounted as qg, resolveDynamicComponent as EI, toHandlers as RI, withDirectives as nI, vShow as oI, onUnmounted as ZI, markRaw as AC, capitalize as iC, h as tC, resolveComponent as NC, createSlots as jM, getCurrentInstance as uM, provide as TI } from "vue";
 import { useFullscreen as cC, useLocalStorage as mM, usePreferredDark as lC, useMutationObserver as nC } from "@vueuse/core";
 import { ElImage as fg, ElText as Xs, ElButton as as, ElIcon as Ws, ElButtonGroup as Eg, ElDivider as Ig, ElPopover as bM, ElTag as zI, ElMessage as Qs, ElInput as Cg, ElScrollbar as Ug, ElCollapse as sI, ElCollapseItem as dg, ElTooltip as vI, ElDialog as Hg, ElCheckbox as hM, ElTree as ZM, ElUpload as yM, ElTabs as yI, ElTabPane as Bg, ElForm as og, ElFormItem as rs, ElSelect as xs, ElOptionGroup as xI, ElInputNumber as fs, ElOption as Bs, ElColorPicker as YI, ElSwitch as ig, ElDrawer as wI, ElPopconfirm as aI, ElEmpty as YM, ElCard as oC, ElLink as fI, ElContainer as KI, ElHeader as TC, ElAside as SI, ElMain as zC, ElFooter as aC, ElMessageBox as wM } from "element-plus";
 import { renderToString as dC } from "vue/server-renderer";
@@ -140,7 +140,7 @@ const rC = (p, G) => Math.sqrt(p * p + G * G), GI = (p) => p * Math.PI / 180, Rs
   for (let y = 0; y < p; y++)
     c += G.charAt(Math.floor(Math.random() * i));
   return c;
-}, Ls = Ng({
+}, Ls = cg({
   dzr_copy_info: {
     gen_id: "",
     show: !1,
@@ -502,7 +502,7 @@ const JI = /* @__PURE__ */ Os(wC, [["render", GC]]), kC = ["id"], WC = { key: 0 
     }, o = (D) => {
       c("onRightClick", D);
     };
-    return cg(
+    return tg(
       () => i.modelValue,
       (D) => {
         j.value = D;
@@ -1307,7 +1307,7 @@ const QC = Symbol("hmi-core-host-dark"), VC = { "aria-hidden": "true" }, OC = ["
       ])
     ]));
   }
-}), FC = /* @__PURE__ */ Os(JC, [["__scopeId", "data-v-498215dc"]]), O = Ng({
+}), FC = /* @__PURE__ */ Os(JC, [["__scopeId", "data-v-498215dc"]]), O = cg({
   intention: "none",
   create_item_info: null,
   selected_items_id: [],
@@ -2710,7 +2710,7 @@ const QM = (p) => new Promise(function(G, i) {
       repeat: "infinite"
     }
   }
-], II = Ng({
+], II = cg({
   sysComponent: be,
   lineRenderOffset: 10
 }), MI = "@sys", ng = "@local", he = {
@@ -2723,7 +2723,7 @@ const QM = (p) => new Promise(function(G, i) {
 function jg(p) {
   return he[p] ?? p;
 }
-const qs = Ng({
+const qs = cg({
   config: /* @__PURE__ */ new Map([
     [ng, []],
     [MI, II.sysComponent]
@@ -2832,7 +2832,7 @@ const Ge = {
       A(), Z.save(j.value) || (Qs.error("本地图库保存失败（容量已满或存储不可用）：本次改动刷新后会丢失"), j.value = Z.load(), A());
     };
     A();
-    const C = ns(), s = Ng({}), M = ns([]), I = ns(), g = ts({
+    const C = ns(), s = cg({}), M = ns([]), I = ns(), g = ts({
       get: () => I.value ? D.value : M.value,
       set: (U) => {
         M.value = U;
@@ -2842,7 +2842,7 @@ const Ge = {
     ), D = ns(
       o.value.filter((U) => !Y.value.includes(U.id)).map((U) => U.id)
     ), a = new Set(D.value);
-    cg(
+    tg(
       () => o.value.map((U) => U.id),
       (U) => {
         for (const B of U)
@@ -3368,7 +3368,7 @@ const Ge = {
         C.push(I);
       }), C;
     };
-    return cg(
+    return tg(
       () => i.itemJson.props.point_position.val,
       (t) => {
         Y.value = A(t);
@@ -3564,7 +3564,7 @@ const Ge = {
     };
     return qg(async () => {
       await y();
-    }), cg(
+    }), tg(
       () => {
         var Y;
         return (Y = i.default) == null ? void 0 : Y.call(i);
@@ -3605,7 +3605,7 @@ const Ge = {
       const s = Array.isArray(C) ? { json: C } : C ?? {}, M = ((g = s.canvasCfg) == null ? void 0 : g.width) ?? AI, I = ((e = s.canvasCfg) == null ? void 0 : e.height) ?? iI;
       i.value.width = M, i.value.height = I, y.value = Array.isArray(s.json) ? s.json : [];
     };
-    Y(G.itemJson.model_json), cg(
+    Y(G.itemJson.model_json), tg(
       () => G.itemJson.model_json,
       (C) => Y(C)
     );
@@ -3662,7 +3662,7 @@ const Ge = {
     }, Z = /* @__PURE__ */ new Set(), j = (A, t) => {
       Z.has(A) || (Z.add(A), console.warn(`[hmi-core] 图元 ${A} 的 tag(${t ?? "(无 tag)"}) 未注册，无法渲染——已用占位代替`));
     };
-    return cg(
+    return tg(
       () => [y.value.id, y.value.tag, !!y.value.symbol],
       () => {
         y.value.type === "svg" && !y.value.symbol && j(y.value.id, y.value.tag);
@@ -3727,7 +3727,7 @@ const Ge = {
     ]));
   }
 }), rI = /* @__PURE__ */ Os(hA, [["__scopeId", "data-v-24f2fde8"]]), ZA = 200;
-let tg = [];
+let Ng = [];
 function XM(p) {
   const G = Ps(p), i = (c) => {
     var y;
@@ -3738,13 +3738,13 @@ function XM(p) {
 }
 const sM = (p) => JSON.stringify(p);
 function yA(p) {
-  const G = tg.map((Z) => Z.id), i = p.map((Z) => Z.id), c = new Map(tg.map((Z) => [Z.id, Z])), y = [], Y = /* @__PURE__ */ new Set();
+  const G = Ng.map((Z) => Z.id), i = p.map((Z) => Z.id), c = new Map(Ng.map((Z) => [Z.id, Z])), y = [], Y = /* @__PURE__ */ new Set();
   for (const Z of p) {
     Y.add(Z.id);
     const j = c.get(Z.id);
     j ? sM(j) !== sM(Z) && y.push({ id: Z.id, before: Ps(j), after: Ps(Z) }) : y.push({ id: Z.id, after: Ps(Z) });
   }
-  for (const Z of tg)
+  for (const Z of Ng)
     Y.has(Z.id) || y.push({ id: Z.id, before: Ps(Z) });
   return { changes: y, orderBefore: G, orderAfter: i };
 }
@@ -3757,20 +3757,20 @@ function tI() {
 function YA(p) {
   const G = XM(p), { changes: i, orderBefore: c, orderAfter: y } = yA(G), Y = c.length === y.length && c.every((Z, j) => Z === y[j]);
   if (i.length === 0 && Y) {
-    tg = G;
+    Ng = G;
     return;
   }
-  os.historyIndex < os.history.length && os.history.splice(os.historyIndex), os.history.push({ changes: i, orderBefore: c, orderAfter: y }), tg = G, os.historyIndex = os.history.length, os.history.length > ZA && (os.history.shift(), os.historyIndex = os.history.length);
+  os.historyIndex < os.history.length && os.history.splice(os.historyIndex), os.history.push({ changes: i, orderBefore: c, orderAfter: y }), Ng = G, os.historyIndex = os.history.length, os.history.length > ZA && (os.history.shift(), os.historyIndex = os.history.length);
 }
 function gM(p, G) {
-  const i = new Map(tg.map((y) => [y.id, y]));
+  const i = new Map(Ng.map((y) => [y.id, y]));
   for (const y of p.changes) {
     const Y = G === "undo" ? y.before : y.after;
     Y === void 0 ? i.delete(y.id) : i.set(y.id, Ps(Y));
   }
-  return tg = (G === "undo" ? p.orderBefore : p.orderAfter).map((y) => i.get(y)).filter((y) => !!y), Ps(tg);
+  return Ng = (G === "undo" ? p.orderBefore : p.orderAfter).map((y) => i.get(y)).filter((y) => !!y), Ps(Ng);
 }
-const os = Ng({
+const os = cg({
   boundingBox: [],
   setBoundingBox: (p) => {
     os.boundingBox = p;
@@ -3801,10 +3801,10 @@ const os = Ng({
     return os.historyIndex += 1, gM(p, "redo");
   },
   reset(p) {
-    Vg = null, tg = XM(p), os.history.splice(0, os.history.length), os.historyIndex = 0;
+    Vg = null, Ng = XM(p), os.history.splice(0, os.history.length), os.historyIndex = 0;
   },
   getCurrentState() {
-    return Ps(tg);
+    return Ps(Ng);
   }
 });
 function EM(p) {
@@ -4192,7 +4192,7 @@ const wA = { key: 0 }, kI = /* @__PURE__ */ Zs({
       [oI, p.show]
     ]);
   }
-}), KA = /* @__PURE__ */ Os(fA, [["__scopeId", "data-v-e515623d"]]), Ag = Ng({
+}), KA = /* @__PURE__ */ Os(fA, [["__scopeId", "data-v-e515623d"]]), Ag = cg({
   menuInfo: {
     display: !1,
     left: 0,
@@ -4421,7 +4421,7 @@ const wA = { key: 0 }, kI = /* @__PURE__ */ Zs({
     }));
     const i = p, c = ns(), y = ns(), Y = ns(), Z = ns(), j = ns(!0);
     let A = !1;
-    const t = Ng(O.canvasCfg.drag_offset), C = ts(
+    const t = cg(O.canvasCfg.drag_offset), C = ts(
       () => !O.gridCfg.align || !O.gridCfg.enabled ? 1 : O.gridCfg.size
     ), s = ts({
       get() {
@@ -18690,7 +18690,7 @@ const CM = [
   emits: ["update:contentObj"],
   setup(p, { emit: G }) {
     const i = p, c = ns(!1), y = G, Y = ns(JSON.stringify(i.contentObj, null, 2));
-    cg(c, (j) => {
+    tg(c, (j) => {
       j && (Y.value = JSON.stringify(i.contentObj, null, 2));
     });
     const Z = () => {
@@ -19635,7 +19635,7 @@ const st = { class: "model-setting" }, gt = { class: "model-actions" }, It = /* 
       var N;
       return Array.isArray((N = Z.value) == null ? void 0 : N.json) ? Z.value.json.length : 0;
     });
-    cg(
+    tg(
       () => i.modelJson,
       (N) => {
         const T = tM(N);
@@ -21785,7 +21785,7 @@ const mt = { class: "flex justify-between items-center w-1/1" }, bt = /* @__PURE
     }, d = () => {
       A.value[C.value].custom_code = N.value, g.value = !1;
     };
-    return cg(A.value, (w) => {
+    return tg(A.value, (w) => {
       c("update:itemEvents", w);
     }), (w, k) => (L(), $("div", null, [
       H(Q(as), {
@@ -22844,7 +22844,7 @@ const mt = { class: "flex justify-between items-center w-1/1" }, bt = /* @__PURE
     };
     return qg(() => {
       G.paused || j();
-    }), cg(
+    }), tg(
       () => G.paused,
       (t) => t ? A() : j()
     ), ZI(() => {
@@ -23322,7 +23322,14 @@ const qt = /* @__PURE__ */ Zs({
     "canvasChange",
     // 子代理审查（2026-12-02）：帮助按钮此前在库内直接 window.open('http://mt.yaolm.top')，
     // 宿主拿不到点击、内网/离线点了没反应、外链还是 http。改为交给宿主处理。
-    "onHelpClick"
+    "onHelpClick",
+    /**
+     * 选中图元变化（v0.14.0，宿主集成出口）：载荷是当前选中 id 列表（清空选中 = 空数组）。
+     * 只上报、不改变内核选中逻辑——宿主可据此把「用户正在改哪个图元」带给 AI 助手等外部能力。
+     * 语义：**只在变化时触发**（不 initial emit）。装载/切换文档会重置选中并上报空数组，
+     * 宿主据此清掉上一画面的选中上下文。
+     */
+    "onSelectionChange"
   ],
   setup(p, { expose: G, emit: i }) {
     var x;
@@ -23351,7 +23358,12 @@ const qt = /* @__PURE__ */ Zs({
         Z && (Z.value = j.value ? "light" : "dark");
       }
     }), TI(QC, A);
-    const C = i, s = $g(), M = ns(), I = ns(), g = Ng({
+    const C = i;
+    tg(
+      () => O.selected_items_id,
+      (R) => C("onSelectionChange", [...R])
+    );
+    const s = $g(), M = ns(), I = ns(), g = cg({
       left_show: !0,
       right_show: !0
     }), e = ts(() => !!s.deviceBind), N = ts(() => O.lock || O.selected_items_id.length === 0 ? !1 : O.done_json.some(
@@ -23633,7 +23645,7 @@ const qt = /* @__PURE__ */ Zs({
       }, 8, ["modelValue"])
     ], 2));
   }
-}), hN = /* @__PURE__ */ Os(gN, [["__scopeId", "data-v-5ebba472"]]), _g = /* @__PURE__ */ new Map();
+}), hN = /* @__PURE__ */ Os(gN, [["__scopeId", "data-v-e9d8ba33"]]), _g = /* @__PURE__ */ new Map();
 function IN() {
   return {};
 }
@@ -23934,7 +23946,7 @@ const dN = { style: { height: "100vh" } }, DN = /* @__PURE__ */ Zs({
       enabled: !0,
       align: !0,
       size: 10
-    }), t = ns([]), C = ns([]), s = ns(""), M = ns(), I = ns(), g = Ng({
+    }), t = ns([]), C = ns([]), s = ns(""), M = ns(), I = ns(), g = cg({
       begin_left: 0,
       begin_top: 0,
       left: 0,
