@@ -766,3 +766,9 @@ model-render）原样。
 
 **升级须知**：`setItemAttrByIDAsync` 语义明确——排队后若实例卸载或文档被重新装载，该次写入丢弃；
 v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍（约 +10s）。
+
+**v0.13.0 发版验证**（tag commit `2f24de9`，2026-12-03）
+
+- `hmi-core`：提交并打 tag 后 `npm run gate` **64 项全绿**（重建 dist 与提交逐字节一致；tag 与版本一致）。
+- `hmi-studio-v2` 升级到 `#v0.13.0`（commit `7a51d27`）：lock 解析 `2f24de9` = tag 提交；安装产物与本仓 `dist/`
+  逐字节一致；typecheck 0；单测 834/834；build 通过；**e2e 60/60**（空闲机器）；rs-iot `e2e-v2-*` 零残留。
