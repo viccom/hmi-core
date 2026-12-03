@@ -75,6 +75,7 @@ import { useEditorStore } from '../vendor/meteor3d/editor/stores/editorStore.js'
 import { setSceneServiceBridge } from '../vendor/meteor3d/editor/services/sceneService.js';
 import { provideSceneRuntime } from '../runtime-context';
 import { isSceneConflict } from '../doc-merge';
+import { getEditorBus, type EditorPersistenceFace } from '../editor-bus';
 import type { SceneStoreAdapter, SceneSaveResult } from '../store-adapter';
 import type { SceneAssetLibrary } from '../asset-library';
 import type { SceneDoc, SceneView } from '../scene-doc';
@@ -91,12 +92,15 @@ type MtSceneEditorProps = {
   deviceTree?: () => Promise<import('../device-tree-types').RichDeviceNode[]>;
   /** GIS 底图瓦片服务密钥（宿主自己的 key；内核不内置凭据，缺省 = 不加载底图瓦片） */
   tileMapToken?: string;
+  /** 场景封面缩略图存储（宿主后端能力；缺省 = 面板保存封面时显式提示失败） */
+  thumbnailStore?: (sceneId: string, blob: unknown) => Promise<string>;
 };
 
 const props = withDefaults(defineProps<MtSceneEditorProps>(), {
   assetLibrary: undefined,
   autoSaveMs: 0,
   tileMapToken: '',
+  thumbnailStore: undefined,
 });
 
 const emits = defineEmits([
@@ -140,6 +144,16 @@ provideSceneRuntime({
   getDoc: () => (doc.value ? toRaw(doc.value) : null),
   saveInitialView: (view) => saveInitialViewDoc(view),
   get tileMapToken() { return props.tileMapToken; },
+  onConflict: (v) => onConflict(v),
+  // [P2-2] 唯一加载通道：vendor loadScene → 桥 → 这里（壳层不再自己 adapter.load）
+  onDocLoaded: (id, d) => {
+    if (id !== props.sceneId) return; // 切场景瞬间未取消的旧加载
+    doc.value = d;
+  },
+  // [P3-3] 封面存储：宿主注入才可用；未注入时 sceneService 显式报错，不谎报成功
+  saveThumbnail: props.thumbnailStore
+    ? (id, blob) => props.thumbnailStore!(id, blob)
+    : undefined,
 });
 import { emptyAssetLibrary } from '../asset-library';
 const emptyFallback = emptyAssetLibrary();
@@ -157,10 +171,8 @@ const hasAnimation = computed(() => {
  * 本组件与 vendor Toolbar 的 💾 走**同一条链路**：上游序列化 objects/scene → 存储桥
  * （doc-merge）合并本组件文档的语义层 → 宿主 storeAdapter.save（带乐观锁版本）。
  */
-type UpstreamPersistence = { saveScene(opts?: { allowIncomplete?: boolean }): Promise<void> };
-function upstreamPersistence(): UpstreamPersistence | null {
-  const ed = (window as unknown as { editor?: { persistenceManager?: UpstreamPersistence } }).editor;
-  return ed?.persistenceManager ?? null;
+function upstreamPersistence(): EditorPersistenceFace | null {
+  return getEditorBus()?.persistenceManager ?? null;
 }
 
 /** 语义层实时同步：面板改动写进 doc 后上抛（宿主可同步自己的状态） */
@@ -193,7 +205,8 @@ async function persist(): Promise<SceneSaveResult> {
   try {
     await pm.saveScene();
     dirty.value = false;
-    return { ok: true, version: -1 };
+    const version = getEditorBus()?.dbManager?.getVersion?.() ?? -1;
+    return { ok: true, version };
   } catch (e) {
     if (isSceneConflict(e)) {
       onConflict(e.currentVersion);
@@ -239,24 +252,31 @@ let themeObserver: MutationObserver | null = null;
 function watchViewportTheme(): void {
   if (themeObserver || typeof document === 'undefined') return;
   themeObserver = new MutationObserver(() => {
-    const ed = (window as unknown as { editor?: { sceneManager?: { setViewportTheme?: () => void } } }).editor;
-    ed?.sceneManager?.setViewportTheme?.();
+    getEditorBus()?.sceneManager?.setViewportTheme?.();
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
 onBeforeUnmount(() => { themeObserver?.disconnect(); themeObserver = null; });
-onMounted(async () => {
-  // 保存桥（SceneSettingsPanel 的「保存视角」经 sceneService 走这里）：
-  // 与 SceneRuntime.saveInitialView 同一实现——写 doc.scene.initialView 并落库，返回视角
-  setSceneServiceBridge({ saveInitialView: (view: SceneView) => saveInitialViewDoc(view) });
+/**
+ * sceneId 切换：[B2] 模板里 `<Viewport :key="sceneId">` 会重新挂载并联调 loadScene，
+ * 加载结果经 `onDocLoaded` 回填——此处只重置壳层状态（脏/冲突），不再自己发 GET。
+ */
+watch(() => props.sceneId, (id, prev) => {
+  if (!id || id === prev) return;
+  doc.value = null;
+  dirty.value = false;
+  conflict.value = false;
+});
 
-  // 初始文档从宿主适配器装载（bindings/events 语义层供面板编辑）
-  try {
-    const r = await props.storeAdapter.load(props.sceneId);
-    if (r) doc.value = r.doc;
-  } catch (e) {
-    console.error('[hmi-core] 场景读取失败', e);
-  }
+onMounted(() => {
+  // 保存桥（SceneSettingsPanel 的「保存视角/封面」经 sceneService 走这里）：
+  // 与 SceneRuntime.saveInitialView 同一实现——写 doc.scene.initialView 并落库，返回视角
+  setSceneServiceBridge({
+    saveInitialView: (view: SceneView) => saveInitialViewDoc(view),
+    uploadThumbnail: props.thumbnailStore
+      ? (id: string, blob: unknown) => props.thumbnailStore!(id, blob)
+      : undefined,
+  });
 
   watchViewportTheme();
 
@@ -268,7 +288,10 @@ onMounted(async () => {
     }, props.autoSaveMs);
   }
 });
-onBeforeUnmount(() => { stopAutosave(); });
+onBeforeUnmount(() => {
+  stopAutosave();
+  setSceneServiceBridge(null);
+});
 
 defineExpose({
   save,

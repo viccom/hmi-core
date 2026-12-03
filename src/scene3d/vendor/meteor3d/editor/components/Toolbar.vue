@@ -181,9 +181,12 @@ const save = async (isAutoSave = false) => {
     console.error(isAutoSave ? '自动保存失败:' : '场景保存失败:', error);
     // [PATCH-03] 乐观锁冲突（内核存储桥抛 status=409）：停掉自动保存——内核不自动重试
     //（重试 = 用本窗口的旧对象覆盖他人修改），用户需刷新后处置；否则每个周期都撞一次。
+    // 提示由壳层（MtSceneEditor.onConflict）统一发出（存储桥已回调它）；此处再弹一次会
+    // 出现两条相同告警（2026-12-03 e2e RT-4 实测），故 409 分支不重复提示。
     if (error?.status === 409) {
       clearInterval(autoSaveTimer);
       autoSaveTimer = null;
+      return;
     }
     if (error.code === 'SCENE_NOT_FOUND') {
       sceneDeleted.value = true;

@@ -263,4 +263,46 @@ describe('审查 A2：未改动时跳过无意义保存（签名脏检查）', (
     expect(r2.version).toBe(2)
     expect(save).toHaveBeenCalledTimes(1)
   })
+
+  it('数组含 undefined 时与 JSON 往返的 null 签名一致（不误判脏）', async () => {
+    const initial = doc({ objects: [{ arr: [1, null, 3] }] })
+    const { adapter, save } = mockAdapter({ doc: initial, version: 1 })
+    const db = createUpstreamDbManager(adapter, { getSemantic: () => initial })
+    await db.getSceneData('s1')
+
+    await db.saveScene(payload({ objects: [{ arr: [1, undefined, 3] }] }))
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('加载完成触发 onLoaded(sceneId, doc, version)（P2-2 单一 GET 通道）', async () => {
+    const initial = doc({ objects: [{ bid: 'bid_a' }] })
+    const { adapter } = mockAdapter({ doc: initial, version: 3 })
+    const onLoaded = vi.fn()
+    const db = createUpstreamDbManager(adapter, { onLoaded })
+    await db.getSceneData('s1')
+    expect(onLoaded).toHaveBeenCalledTimes(1)
+    expect(onLoaded).toHaveBeenCalledWith('s1', initial, 3)
+  })
+
+  it('加载失败（场景不存在）不触发 onLoaded', async () => {
+    const { adapter } = mockAdapter({ doc: doc({}), version: 1 })
+    adapter.load = vi.fn(async () => null)
+    const onLoaded = vi.fn()
+    const db = createUpstreamDbManager(adapter, { onLoaded })
+    await expect(db.getSceneData('missing')).rejects.toThrow(/场景不存在/)
+    expect(onLoaded).not.toHaveBeenCalled()
+  })
+
+  it('乐观锁冲突时触发 onConflict(currentVersion) 回调（供 Toolbar 保存路径同步通知编辑器）', async () => {
+    const initial = doc({ objects: [{ bid: 'bid_a' }] })
+    const { adapter } = mockAdapter({ doc: initial, version: 1 })
+    adapter.save = vi.fn(async () => ({ ok: false as const, reason: 'conflict' as const, currentVersion: 7 }))
+    const onConflict = vi.fn()
+    const db = createUpstreamDbManager(adapter, { getSemantic: () => initial, onConflict })
+    await db.getSceneData('s1')
+
+    await expect(db.saveScene(payload({ objects: [{ bid: 'bid_b' }] }))).rejects.toThrow(/7/)
+    expect(onConflict).toHaveBeenCalledTimes(1)
+    expect(onConflict).toHaveBeenCalledWith(7)
+  })
 })

@@ -96,7 +96,7 @@ export function mergeSceneDoc(
 /** 键序无关的规范 JSON 串，用于保存前脏检查（审查 A2，2026-12-02） */
 function canonicalJson(v: unknown): string {
   if (v === null || typeof v !== 'object') return JSON.stringify(v)
-  if (Array.isArray(v)) return '[' + v.map(canonicalJson).join(',') + ']'
+  if (Array.isArray(v)) return '[' + v.map((item) => (item === undefined ? 'null' : canonicalJson(item))).join(',') + ']'
   const obj = v as Record<string, unknown>
   const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort()
   return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(obj[k])).join(',') + '}'
@@ -147,6 +147,13 @@ export interface UpstreamDbManagerOptions {
   getSemantic?: () => SceneDoc | null
   /** 载荷缺 id 时的场景 id 来源 */
   getSceneId?: () => string
+  /** 乐观锁冲突回调（任何保存路径含 Toolbar 💾 撞 409 时同步通知编辑器） */
+  onConflict?: (currentVersion: number) => void
+  /**
+   * 加载完成回调（单一 GET 通道，P2-2）：vendor PersistenceManager 的 loadScene 是唯一加载入口，
+   * 壳层（MtSceneEditor）不再自己 adapter.load——否则同一场景首次挂载发两次 GET。
+   */
+  onLoaded?: (sceneId: string, doc: SceneDoc, version: number) => void
 }
 
 /**
@@ -170,6 +177,7 @@ export function createUpstreamDbManager(
       cleanSig = docSignature(r.doc)
       version = r.version
       conflict = false
+      opts.onLoaded?.(sceneId, r.doc, r.version)
       return docToUpstream(r.doc)
     },
     async saveScene(payload) {
@@ -192,6 +200,7 @@ export function createUpstreamDbManager(
       if (r.reason === 'conflict') {
         conflict = true
         version = r.currentVersion
+        opts.onConflict?.(r.currentVersion)
         throw new SceneConflictError(r.currentVersion)
       }
       throw new Error(r.message ?? '保存失败')

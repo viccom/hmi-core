@@ -51,6 +51,8 @@ hmi-core = **2D + 3D 组态编辑器/查看器的通用核心设施**（行业�
 | `deviceTree` | `() => Promise<RichDeviceNode[]>` | 绑定面板选点位（后端能力注入） |
 | `SceneFieldPolicy` / `NavParser` | 函数 | 3D 求值的合成字段判定 / navigate 解析（宿主语义） |
 | `tileMapToken`（`SceneRuntime` / `MtSceneEditor` 的 `tile-map-token`） | string（缺省 `''`） | GIS 底图瓦片服务密钥——宿主自己的 key，**内核不内置任何凭据**；缺省 = 不加载底图瓦片（零请求）。直接 `new SceneManager()` 的宿主调 `setTileMapToken()` |
+| `saveThumbnail`（`SceneRuntime` / `MtSceneEditor` 的 `thumbnail-store`） | `(sceneId, blob) => Promise<string>` | 场景封面存储（宿主后端能力；入参是 vendor 截图 Blob，返回缩略图 URL/路径）。缺省 = 保存封面时面板显式提示失败，不谎报成功 |
+| `onDocLoaded` / `onConflict`（`SceneRuntime`，壳层内部用） | 回调 | 单一加载通道（vendor `loadScene` 是唯一 GET）与乐观锁冲突通知；壳层不再自己 `adapter.load`、vendor 工具栏 💾 撞 409 也会同步停自动保存 |
 
 **CSS 加载顺序契约（R-4）**：宿主的 `--hmi-*` 品牌覆盖必须在 `hmi-core/dist/style.css`
 **之后**加载（v2 theme-bridge.css 即此模式）——顺序颠倒宿主会被内核默认值压掉。
@@ -80,4 +82,23 @@ border(-strong) / text-1..3 / accent / grid-minor(+major)`，全部 `var(--el-*,
   → 宿主触点保持 `SceneRuntimeContext` 注入。
 - `PATCHES.md` 的依据是对上游 commit 的**实际 diff**（2026-12-03 起逐文件比对），不是注释推断。
 - 已知边界（登记不修）：`window.editor` 总线、保存桥模块单例、pinia store id `'editor'`——见
-  `PATCHES.md`「已知边界」。
+  `PATCHES.md`「已知边界」。内核自己读总线一律经 `src/scene3d/editor-bus.ts`（`getEditorBus`：
+  只声明用到的字段，未装配返回 null）；vendor 仍是总线的写入方与直接读者，这是保留的边界，
+  其余内核代码不得再出现 `(window as unknown as { editor … })` 强转。
+- 保存桥单例的生命周期由 `MtSceneEditor` 负责：挂载时 `setSceneServiceBridge(...)`，卸载时置 `null`。
+
+---
+
+## 6. 严格类型收敛顺序（P3-2）
+
+`tsconfig.strict.json`（`npm run typecheck` 第二遍）的覆盖面按「自研 → 派生」顺序扩张：
+
+| 阶段 | 范围 | 状态 |
+|---|---|---|
+| 1 | `src/data-plane`、`src/compat`、`src/packs` | ✅ 已纳入 |
+| 2 | `src/scene3d/**/*.ts` + `src/scene3d/**/*.vue`（3D 全部自研源码） | ✅ 已纳入（2026-12-03，0 错误） |
+| 3 | 2D 组件层 `src/components/mt-preview` / `mt-dzr` | ⏳ 待做：strict 程序会按 import 图连带检查 `mt-edit`/`custom-components`，阻塞点在派生层而非目标目录 |
+| 4 | 2D 编辑器层 `src/components/mt-edit` 全量 | ⏳ 待做（派生自 0.3.1；含 noUnused 检查时已知批量告警） |
+| 5 | 主 `tsconfig.json` `strict: true` | ⏳ 阶段 3/4 完成后再收口 |
+
+阶段 2 的 `.vue` 纳入已验证：把 `src/scene3d/**/*.vue` 加入 strict `include` 后两遍 typecheck 均 0 错误。

@@ -8,7 +8,10 @@ declare module '*editorStore.js' {
   export const allowPartialSave: boolean
 }
 declare module '*sceneService.js' {
-  export function setSceneServiceBridge(bridge: unknown): void
-  export function saveInitialView(sceneId: string, view: unknown): Promise<unknown>
-  export function uploadSceneThumbnail(): Promise<never>
+  import type { SceneView } from './scene-doc'
+  export function setSceneServiceBridge(
+    bridge: { saveInitialView?: (view: SceneView) => Promise<SceneView>; uploadThumbnail?: (sceneId: string, blob: unknown) => Promise<string> } | null,
+  ): void
+  export function saveInitialView(sceneId: string, view: SceneView): Promise<SceneView>
+  export function uploadSceneThumbnail(sceneId: string, blob: unknown): Promise<string>
 }

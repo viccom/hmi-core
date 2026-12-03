@@ -1,12 +1,13 @@
 {
-  "//": "\u81ea\u7814\u76ee\u5f55\u7684\u4e25\u683c\u7c7b\u578b\u95e8\u7981\uff08\u5ba1\u67e5 M12\uff09\uff1a\u7ec4\u4ef6\u5c42\u6d3e\u751f\u81ea 0.3.1 \u4e14 strict:false\uff0c\u4e0d\u5728\u6b64\u8303\u56f4\u3002",
+  "//": "自研目录的严格类型门禁（审查 M12 / P3-2）：数据面、兼容层、行业包与 3D 全部源码（含 .vue）。2D 组件层（mt-edit 等，派生自 0.3.1 且 strict:false）仍不在本范围——收敛顺序记录在 docs/architecture.md §6。",
   "extends": "./tsconfig.json",
   "include": [
     "src/env.d.ts",
     "src/data-plane/**/*.ts",
     "src/compat/**/*.ts",
     "src/packs/**/*.ts",
-    "src/scene3d/**/*.ts"
+    "src/scene3d/**/*.ts",
+    "src/scene3d/**/*.vue"
   ],
   "compilerOptions": {
     "strict": true,

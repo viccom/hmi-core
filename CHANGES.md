@@ -631,3 +631,50 @@ R-6 非宿主裸场景 fallback 无自动化。
   typecheck 两遍 0 / 单测 46 文件 418/418 / build 0 告警 / `dist/scene3d/3d.d.ts` 无 `toPositionTuple`
   （公开面未扩大）。消费侧回归见 v2 仓（`adapter/bindings.test.ts` 的对象形位置用例：v0.11.0 红 → v0.11.1 绿）。
 
+### 批次 R21：深度审查修复 + 3D 架构债 P2/P3（v0.12.0，2026-12-03）
+
+**A. 审查修复（6 项）**
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R21-1 | `mt-scene-editor.vue` | `sceneId` prop 切换时重置 `dirty`/`conflict` 并重载语义文档（此前只有 `<Viewport :key>` 重新挂载，壳层 `doc` 残留旧场景 → 保存会把旧 bindings 写进新场景） |
+| R21-2 | `doc-merge.ts` / `runtime-context.ts` / `Viewport.vue` / `mt-scene-editor.vue` | 乐观锁冲突回调 `onConflict` 贯通到桥：vendor 工具栏 💾 撞 409 也立即停壳层自动保存并通知宿主；`persist()` 成功后返回桥里的**真实**服务端版本（此前硬编码 `-1`） |
+| R21-3 | `mt-scene-editor.vue` | 卸载时 `setSceneServiceBridge(null)`，不再让模块级单例持有已卸载组件闭包 |
+| R21-4 | `mt-scene-viewer.vue` | `setDocument` / 卸载时清空 `createdLabels`（换文档后同名 binding 不会误走 `updateLabel` 跳过 `createLabel`） |
+| R21-5 | `doc-merge.ts` | `canonicalJson` 数组分支把 `undefined` 规范为 `'null'`（与 `JSON.stringify` 往返一致，稀疏数组不误判脏） |
+| R21-6 | v2 `Scene3DHost.vue` | `watch(sceneId)` + 并发序号守卫重判 v1/v2，子视图 `:key="sceneId"`（同路由切场景不再停留在旧场景） |
+
+**B. P2——3D 运行壳统一与加载通道收敛**
+
+- R21-7 | **P2-1** | v2 `Scene3DRunView.vue` 改消费内核 `MtSceneViewer`（唯一运行壳）：`MtSceneViewer` 新增可选 `doc` prop
+  （宿主已加载则跳过内部 GET）与 `loaded` / `load-error` 事件（宿主据此装配 SceneManager）；运行页不再自己 GET，
+  由分派页 `Scene3DHost` 把已取回的文档经 `initial-doc` 传入（编辑器/运行页实测各 **1 次 GET**）。
+  删除宿主 `adapter/bindings.applyPointToBindings`（含 WeakMap 标签集合）与内核未被消费的 `setPrioByDev`
+  （内核 3 色默认与宿主 5 档告警色板不等价）；点位落地统一走 `viewer.setObjectField`。
+- R21-8 | **P2-2** | `doc-merge.ts` 新增 `onLoaded(sceneId, doc, version)`、`SceneRuntime.onDocLoaded`、`Viewport` 透传：
+  vendor `loadScene` 成为唯一 GET 通道，`MtSceneEditor` 不再自己 `adapter.load`——消除同一场景首次挂载两次 GET。
+- R21-13 | vendor `Toolbar.vue`（PATCH-03 补充） | 409 分支 `return`，不再弹第二条告警：提示由壳层
+  `MtSceneEditor.onConflict` 统一发出（存储桥已回调）；修复前 e2e RT-4 出现两条相同 warning（strict mode 冲突）。
+- R21-9 | **P2-3** | v2 `RsIotSceneAdapter.load`：404 返回 `null`（契约的「不存在」分支），其它错误照常抛。
+
+**C. P3——边界与门禁**
+
+- R21-10 | **P3-1** | `src/scene3d/editor-bus.ts`（新）：`window.editor` 总线的内核 typed 访问器（`getEditorBus()`，只声明用到的字段、未装配返回 null）；
+  `MtSceneEditor` 3 处强转改走它；总线仍由 vendor 写入，边界登记在 architecture §5 / PATCHES.md「已知边界」。
+- R21-11 | **P3-2** | `tsconfig.strict.json` 纳入 `src/scene3d/**/*.vue`（3D 自研组件层严格检查；0 错误）。收敛顺序与剩余阶段登记在 architecture §6。
+- R21-12 | **P3-3** | `SceneRuntime.saveThumbnail` + `MtSceneEditor` `thumbnail-store` prop：场景封面存储成为宿主注入点，
+  `sceneService.uploadSceneThumbnail` 委派给它；未注入仍显式报错（不谎报成功）。
+
+**验证（v0.12.0 发版前）**
+
+- `hmi-core`：typecheck 两遍 0（第二遍含 3D `.vue`）；单测 47 文件 **424/424**（新增 doc-merge onLoaded/冲突回调/undefined 签名、
+  thumbnail 委派共 5 条）；build 0 告警；`npm run gate` 静态项全绿（唯一红项 = `dist/` 新鲜度，因本批改动尚未提交，
+  按 §4.1 dist 须与源码同批提交）。
+- `hmi-studio-v2`（本地把新 dist 覆盖进 `node_modules/@iotgit/hmi-core` 验证，package.json 仍钉 `#v0.11.1` 待发版）：
+  typecheck 0；单测 **834/834**；build 通过；**Playwright e2e 58/58**（含 RT-4 冲突单提示、3D 组态 11 项、往返 6 项、
+  拖放 PD-1、视觉一致性 6 项）；临时探针实测编辑器/运行页首次挂载各 **1 次场景 GET**（探针用后即删）；
+  rs-iot `e2e-v2-*` 零残留（screens 28 / scenes 7，与跑前一致）。
+- **升级须知**：`MtSceneViewer` 新增 `doc` prop 与 `loaded`/`load-error` 事件、`SceneRuntime.saveThumbnail`、
+  `MtSceneEditor` 的 `thumbnail-store`——均为可选新增，旧消费方零改动；`setPrioByDev` 已移除（内核 3 色默认，
+  宿主告警色板应在应用层实现）。
+

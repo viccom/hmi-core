@@ -72,6 +72,13 @@ export interface UpstreamDbManagerOptions {
     getSemantic?: () => SceneDoc | null;
     /** 载荷缺 id 时的场景 id 来源 */
     getSceneId?: () => string;
+    /** 乐观锁冲突回调（任何保存路径含 Toolbar 💾 撞 409 时同步通知编辑器） */
+    onConflict?: (currentVersion: number) => void;
+    /**
+     * 加载完成回调（单一 GET 通道，P2-2）：vendor PersistenceManager 的 loadScene 是唯一加载入口，
+     * 壳层（MtSceneEditor）不再自己 adapter.load——否则同一场景首次挂载发两次 GET。
+     */
+    onLoaded?: (sceneId: string, doc: SceneDoc, version: number) => void;
 }
 /**
  * `SceneStoreAdapter` → 上游 `DBManager` 形状的桥。

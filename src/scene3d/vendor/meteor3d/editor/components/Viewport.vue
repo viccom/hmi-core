@@ -382,6 +382,9 @@ onMounted(async () => {
   const upstreamFromAdapter = createUpstreamDbManager(sceneRuntime.storeAdapter, {
     getSemantic: () => sceneRuntime.getDoc?.() ?? null,
     getSceneId: () => sceneRuntime.sceneId || 'default',
+    onConflict: (v) => sceneRuntime.onConflict?.(v),
+    // [P2-2] 加载结果回传壳层：单一 GET 通道（壳层不再自己 adapter.load）
+    onLoaded: (id, doc, version) => sceneRuntime.onDocLoaded?.(id, doc, version),
   });
   dbManager = Object.assign(upstreamFromAdapter, {
     init: async () => {},
