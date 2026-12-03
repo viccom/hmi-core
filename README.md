@@ -19,7 +19,7 @@
 | 产物门禁 `npm run gate` | ✅ 全通过（§3.5 入口分离；v0.13.0 起 + dts 阶段诊断绊线） |
 | UMD 冒烟 `npm run smoke:umd` | ✅ 3/3（真实浏览器 `<script>` 加载） |
 | A–F 探针（零改动，alias 'maotu'→本仓） | ✅ 8/8 |
-| 消费者侧 hmi-studio-v2 回归 | ✅ v0.13.0：typecheck 0 / 单测 834 / build / e2e 60/60（升级到 tag 后复验，v2 commit `7a51d27`；详见 CHANGES「v0.13.0 发版验证」） |
+| 消费者侧 hmi-studio-v2 回归 | ✅ v0.14.0：typecheck 0 / 单测 868 / build / e2e 67/67（v2 commit `17d5349`，含 AI 面板 7 项；详见 CHANGES「v0.14.0 发版验证」） |
 
 **P0 已实现**：三大组件骨架、maotu 12 符号导出面、done_json 归一化/序列化兼容层、
 `setDevicePointByID` 两通道（bind_attr 直通 + trigger 求值）、9 种比较运算、

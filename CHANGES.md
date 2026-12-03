@@ -791,3 +791,10 @@ v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍�
 
 **升级须知**：emit 为纯增，旧宿主零改动；消费方需在模板上写 `@on-selection-change`（与既有
 `@on-save-click` 等命名一致）。
+
+**v0.14.0 发版验证**（tag commit `66a40d1`，2026-12-03）
+
+- `hmi-core`：提交并打 tag 后 `npm run gate` **64 项全绿**；UMD 冒烟 3/3。
+- `hmi-studio-v2` 升级到 `#v0.14.0`（commit `17d5349`）：lock 解析 `66a40d1` = tag 提交；安装产物与本仓
+  `dist/` 逐字节一致；typecheck 0；单测 868/868；build 通过；**e2e 67/67**（新增 AI 面板 7 项，含
+  「编辑器选中图元进入 AI 上下文」——即本出口的首个消费方）；rs-iot `e2e-v2-*` 零残留。
