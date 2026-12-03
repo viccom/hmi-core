@@ -93,10 +93,12 @@ declare const _default: import('vue').DefineComponent<MtSceneEditorProps, {
     /** 乐观锁冲突中（自动保存已停；宿主应提示刷新/重载，重新挂载即恢复） */
     hasConflict: () => boolean;
 }, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
+    onSelectionChange: (...args: any[]) => void;
     conflict: (...args: any[]) => void;
     docChange: (...args: any[]) => void;
     saved: (...args: any[]) => void;
 }, string, import('vue').PublicProps, Readonly<MtSceneEditorProps> & Readonly<{
+    onOnSelectionChange?: (...args: any[]) => any;
     onConflict?: (...args: any[]) => any;
     onDocChange?: (...args: any[]) => any;
     onSaved?: (...args: any[]) => any;

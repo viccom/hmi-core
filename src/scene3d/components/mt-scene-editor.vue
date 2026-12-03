@@ -113,6 +113,12 @@ const emits = defineEmits([
    * 自动保存已停——内核不自动重试（重试 = 用本窗口的旧对象覆盖他人修改），宿主应提示刷新/重载。
    */
   'conflict',
+  /**
+   * 选中对象变化（v0.15.0，宿主集成出口）：载荷是选中对象的 binding id（`bid`），
+   * 未选中为 `''`。与 2D 的 `MtEdit.onSelectionChange` 同义——宿主可把「用户正在改哪个
+   * 3D 对象」带给 AI 助手等外部能力。只上报，不改变内核选中逻辑。
+   */
+  'onSelectionChange',
 ]);
 
 const tabs = [
@@ -161,6 +167,8 @@ const emptyFallback = emptyAssetLibrary();
 const editorStore = useEditorStore();
 const selectedBid = computed(() => (editorStore.selectedObject as { userData?: { bid?: string } } | null)?.userData?.bid ?? '');
 const selectedName = computed(() => (editorStore.selectedObject as { name?: string } | null)?.name ?? '');
+// 选中态上报（v0.15.0）：vendor editorStore 的选中对象变化时通知宿主（空串 = 未选中）
+watch(selectedBid, (bid) => emits('onSelectionChange', bid));
 const hasAnimation = computed(() => {
   const o = editorStore.selectedObject as { animations?: unknown[] } | null;
   return Array.isArray(o?.animations) && o.animations.length > 0;

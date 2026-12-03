@@ -1,7 +1,7 @@
 var rB = Object.defineProperty;
 var RB = (e, A, B) => A in e ? rB(e, A, { enumerable: !0, configurable: !0, writable: !0, value: B }) : e[A] = B;
 var FA = (e, A, B) => RB(e, typeof A != "symbol" ? A + "" : A, B);
-import { provide as MB, getCurrentInstance as yB, inject as SB, ref as K, markRaw as YA, onMounted as cA, onBeforeUnmount as GA, openBlock as U, createElementBlock as y, withModifiers as EA, createElementVNode as E, normalizeClass as AA, createCommentVNode as m, toDisplayString as b, normalizeStyle as EB, computed as O, watch as oA, nextTick as CB, resolveComponent as QA, Fragment as W, renderList as q, createBlock as eA, unref as f, withDirectives as u, vModelCheckbox as _, vModelText as v, vModelSelect as xA, reactive as fA, createTextVNode as CA, onUnmounted as kB, createVNode as X, defineComponent as SA, withCtx as IA, vShow as nA, toRaw as YB, renderSlot as fB } from "vue";
+import { provide as MB, getCurrentInstance as yB, inject as SB, ref as K, markRaw as YA, onMounted as cA, onBeforeUnmount as GA, openBlock as U, createElementBlock as y, withModifiers as CA, createElementVNode as E, normalizeClass as AA, createCommentVNode as m, toDisplayString as b, normalizeStyle as EB, computed as O, watch as gA, nextTick as CB, resolveComponent as QA, Fragment as W, renderList as q, createBlock as eA, unref as f, withDirectives as u, vModelCheckbox as _, vModelText as v, vModelSelect as xA, reactive as fA, createTextVNode as iA, onUnmounted as kB, createVNode as X, defineComponent as SA, withCtx as EA, vShow as nA, toRaw as YB, renderSlot as fB } from "vue";
 import { ElMessage as sA } from "element-plus";
 import * as t from "three";
 import { LoadingManager as NB } from "three";
@@ -289,7 +289,7 @@ function FQ(e) {
   }
   return B;
 }
-class iA {
+class oA {
   /**
    * Convert Longitude/Latitude to Web Mercator (EPSG:3857)
    * @param {number} lon 
@@ -350,10 +350,10 @@ class iA {
     };
   }
 }
-FA(iA, "EARTH_RADIUS", 6378137), FA(iA, "MAX_LATITUDE", 85.0511287798);
+FA(oA, "EARTH_RADIUS", 6378137), FA(oA, "MAX_LATITUDE", 85.0511287798);
 class GQ {
   constructor(A, B) {
-    this.centerLon = A, this.centerLat = B, this.centerMercator = iA.lonLatToWebMercator(A, B), this.mercatorToLocalScale = Math.cos(B * Math.PI / 180);
+    this.centerLon = A, this.centerLat = B, this.centerMercator = oA.lonLatToWebMercator(A, B), this.mercatorToLocalScale = Math.cos(B * Math.PI / 180);
   }
   /**
    * Update the scene center (Floating Origin)
@@ -361,7 +361,7 @@ class GQ {
    * @param {number} lat 
    */
   setCenter(A, B) {
-    this.centerLon = A, this.centerLat = B, this.centerMercator = iA.lonLatToWebMercator(A, B), this.mercatorToLocalScale = Math.cos(B * Math.PI / 180);
+    this.centerLon = A, this.centerLat = B, this.centerMercator = oA.lonLatToWebMercator(A, B), this.mercatorToLocalScale = Math.cos(B * Math.PI / 180);
   }
   /**
    * Convert WGS84 (Lon/Lat) to Three.js Scene Coordinates (Vector3)
@@ -371,7 +371,7 @@ class GQ {
    * @returns {x, y, z} Scene position
    */
   project(A, B, Q = 0) {
-    const g = iA.lonLatToWebMercator(A, B), I = (g.x - this.centerMercator.x) * this.mercatorToLocalScale, i = -(g.y - this.centerMercator.y) * this.mercatorToLocalScale;
+    const g = oA.lonLatToWebMercator(A, B), I = (g.x - this.centerMercator.x) * this.mercatorToLocalScale, i = -(g.y - this.centerMercator.y) * this.mercatorToLocalScale;
     return { x: I, y: Q, z: i };
   }
   /**
@@ -382,7 +382,7 @@ class GQ {
    */
   unproject(A, B) {
     const Q = this.centerMercator.x + A / this.mercatorToLocalScale, g = this.centerMercator.y - B / this.mercatorToLocalScale;
-    return iA.webMercatorToLonLat(Q, g);
+    return oA.webMercatorToLonLat(Q, g);
   }
 }
 class nQ {
@@ -401,7 +401,7 @@ class nQ {
   updateMap(A, B = !0) {
     this.clippingEnabled = B;
     const Q = this.geoSystem.centerMercator, g = this.geoSystem.mercatorToLocalScale || 1, I = A / 2, i = I / g, C = Q.x - i, o = Q.x + i, s = Q.y - i, w = Q.y + i;
-    this.zoom = this.calculateOptimalZoom(C, o, s, w), console.log(`[TileMapManager] Auto-Zoom set to: ${this.zoom}`), this.minTile = iA.webMercatorToTile(C, w, this.zoom), this.maxTile = iA.webMercatorToTile(o, s, this.zoom);
+    this.zoom = this.calculateOptimalZoom(C, o, s, w), console.log(`[TileMapManager] Auto-Zoom set to: ${this.zoom}`), this.minTile = oA.webMercatorToTile(C, w, this.zoom), this.maxTile = oA.webMercatorToTile(o, s, this.zoom);
     const c = [
       new t.Plane(new t.Vector3(1, 0, 0), I),
       new t.Plane(new t.Vector3(-1, 0, 0), I),
@@ -430,7 +430,7 @@ class nQ {
       for (let I = this.minTile.y; I <= this.maxTile.y; I++) {
         const i = `${this.zoom}_${g}_${I}`;
         if (this.tiles.has(i)) continue;
-        const C = iA.tileToWebMercator(g, I, this.zoom), o = this.geoSystem.mercatorToLocalScale || 1, s = (C.minX - this.geoSystem.centerMercator.x) * o, w = (C.maxX - this.geoSystem.centerMercator.x) * o, c = -(C.maxY - this.geoSystem.centerMercator.y) * o, a = -(C.minY - this.geoSystem.centerMercator.y) * o, l = new t.Box3(
+        const C = oA.tileToWebMercator(g, I, this.zoom), o = this.geoSystem.mercatorToLocalScale || 1, s = (C.minX - this.geoSystem.centerMercator.x) * o, w = (C.maxX - this.geoSystem.centerMercator.x) * o, c = -(C.maxY - this.geoSystem.centerMercator.y) * o, a = -(C.minY - this.geoSystem.centerMercator.y) * o, l = new t.Box3(
           new t.Vector3(s, -1, c),
           // min
           new t.Vector3(w, 1, a)
@@ -480,7 +480,7 @@ class nQ {
   calculateOptimalZoom(A, B, Q, g) {
     let i = 18;
     for (; i > 10; ) {
-      const C = iA.webMercatorToTile(A, g, i), o = iA.webMercatorToTile(B, Q, i), s = o.x - C.x + 1, w = o.y - C.y + 1;
+      const C = oA.webMercatorToTile(A, g, i), o = oA.webMercatorToTile(B, Q, i), s = o.x - C.x + 1, w = o.y - C.y + 1;
       if (s * w <= 100)
         break;
       i--;
@@ -3198,7 +3198,7 @@ class PQ {
   }
 }
 const AB = "bid_";
-function gA() {
+function IA() {
   var A;
   if ((A = globalThis.crypto) != null && A.randomUUID)
     return `${AB}${globalThis.crypto.randomUUID()}`;
@@ -3423,7 +3423,7 @@ class TQ {
     const s = i(A.rotation).map((H) => o === "degrees" ? t.MathUtils.degToRad(H) : H), w = A.mediaRotation ?? 0;
     if (typeof w != "number") throw new TypeError("Billboard mediaRotation must be a number");
     if (![0, 90, 180, 270].includes(w)) throw new RangeError("Billboard mediaRotation must be 0, 90, 180 or 270 degrees");
-    const c = gA(), a = document.createElement(Q === "video" ? "video" : "img");
+    const c = IA(), a = document.createElement(Q === "video" ? "video" : "img");
     a.crossOrigin = "anonymous", Q === "video" && (a.muted = !0, a.loop = !0, a.playsInline = !0, a.preload = "auto");
     const l = { media: a, mesh: null, texture: null, cancel: null };
     this.items.set(c, l);
@@ -3837,7 +3837,7 @@ class vQ {
    */
   addObject(A) {
     return this.disposed ? (this.disposeObjectResources(A), !1) : (A.traverse((B) => {
-      B.userData.bid || (B.userData.bid = gA());
+      B.userData.bid || (B.userData.bid = IA());
     }), this.bidRegistry.registerTree(A), this.scene.add(A), this.objects.includes(A) || this.objects.push(A), this.animationManager.registerObject(A), this.markTriangleStatsDirty(), this.raycastManager.buildBVH(A), !0);
   }
   /**
@@ -4670,7 +4670,7 @@ const dA = class dA {
     for (const Q of this.sceneManager.objects)
       Q.traverse((g) => {
         var I;
-        g.userData.isInternalHelper || B.has(g) || (B.add(g), g.userData.bid || (g.userData.bid = gA()), g.userData.originObjectBid || (g.userData.originObjectBid = Q.userData.bid), A.push({
+        g.userData.isInternalHelper || B.has(g) || (B.add(g), g.userData.bid || (g.userData.bid = IA()), g.userData.originObjectBid || (g.userData.originObjectBid = Q.userData.bid), A.push({
           bid: g.userData.bid,
           originObjectBid: g.userData.originObjectBid,
           assetNodeId: g.userData.assetNodeId || null,
@@ -4758,9 +4758,9 @@ const dA = class dA {
    * @returns {string} 新生成的模型实例根 BID。
    */
   assignNewTreeBids(A, B = {}) {
-    const Q = gA();
+    const Q = IA();
     return A.traverse((g) => {
-      g.userData.bid = g === A ? Q : gA(), g.userData.originObjectBid = Q, B.assetId && (g.userData.assetId = B.assetId), B.assetVersionId && (g.userData.assetVersionId = B.assetVersionId);
+      g.userData.bid = g === A ? Q : IA(), g.userData.originObjectBid = Q, B.assetId && (g.userData.assetId = B.assetId), B.assetVersionId && (g.userData.assetVersionId = B.assetVersionId);
     }), Q;
   }
   /**
@@ -4770,10 +4770,10 @@ const dA = class dA {
    * @returns {void}
    */
   restoreTreeBids(A, B) {
-    const Q = Array.isArray(B.nodeBindings) ? B.nodeBindings : [], g = new Map(Q.filter((i) => i.assetNodeId).map((i) => [i.assetNodeId, i])), I = B.bid || B.id || gA();
+    const Q = Array.isArray(B.nodeBindings) ? B.nodeBindings : [], g = new Map(Q.filter((i) => i.assetNodeId).map((i) => [i.assetNodeId, i])), I = B.bid || B.id || IA();
     A.traverse((i) => {
       const C = g.get(i.userData.assetNodeId);
-      i.userData.bid = (C == null ? void 0 : C.bid) || (i === A ? I : gA()), i.userData.originObjectBid = I, B.assetId && (i.userData.assetId = B.assetId), B.assetVersionId && (i.userData.assetVersionId = B.assetVersionId);
+      i.userData.bid = (C == null ? void 0 : C.bid) || (i === A ? I : IA()), i.userData.originObjectBid = I, B.assetId && (i.userData.assetId = B.assetId), B.assetVersionId && (i.userData.assetVersionId = B.assetVersionId);
     });
   }
   /**
@@ -4785,7 +4785,7 @@ const dA = class dA {
     const B = [];
     return A.traverse((Q) => {
       var g;
-      Q.userData.bid || (Q.userData.bid = gA()), B.push({
+      Q.userData.bid || (Q.userData.bid = IA()), B.push({
         bid: Q.userData.bid,
         assetNodeId: Q.userData.assetNodeId || null,
         parentBid: Q.parent && Q.parent !== this.sceneManager.scene && ((g = Q.parent.userData) == null ? void 0 : g.bid) || null,
@@ -5007,7 +5007,7 @@ const dA = class dA {
       return g ? B.userData.animationConfig = g : delete B.userData.animationConfig, B.name = A.name, A.visible !== void 0 && (B.visible = A.visible), B.position.set(A.position.x, A.position.y, A.position.z), B.rotation.set(A.rotation.x, A.rotation.y, A.rotation.z), B.scale.set(A.scale.x, A.scale.y, A.scale.z), A.modifications && this.applyModifications(B, A.modifications), B;
     } else if (A.type === "Tileset") {
       const B = await this.loadTileset(A.url);
-      B.userData.bid = A.bid || A.id || gA(), B.name = A.name || "Tileset", A.visible !== void 0 && (B.visible = A.visible);
+      B.userData.bid = A.bid || A.id || IA(), B.name = A.name || "Tileset", A.visible !== void 0 && (B.visible = A.visible);
       const Q = {
         position: A.position,
         rotation: A.rotation,
@@ -5016,7 +5016,7 @@ const dA = class dA {
       return B.userData.pendingPersistedTransform = Q, this.applySerializedTransform(B, Q), B.userData.tilesetPlacementComplete && delete B.userData.pendingPersistedTransform, B;
     } else if (A.type === "GaussianSplat") {
       const B = await this.loadGaussianSplat(A.url);
-      return B.userData.bid = A.bid || A.id || gA(), B.name = A.name || "Gaussian Splat", A.visible !== void 0 && (B.visible = A.visible), B.position.set(A.position.x, A.position.y, A.position.z), B.rotation.set(A.rotation.x, A.rotation.y, A.rotation.z), B.scale.set(A.scale.x, A.scale.y, A.scale.z), B;
+      return B.userData.bid = A.bid || A.id || IA(), B.name = A.name || "Gaussian Splat", A.visible !== void 0 && (B.visible = A.visible), B.position.set(A.position.x, A.position.y, A.position.z), B.rotation.set(A.rotation.x, A.rotation.y, A.rotation.z), B.scale.set(A.scale.x, A.scale.y, A.scale.z), B;
     } else {
       let B;
       if (A.geometry.type === "BoxGeometry") {
@@ -5070,7 +5070,7 @@ const dA = class dA {
         wireframe: A.material.wireframe ?? !1,
         flatShading: A.material.flatShading ?? !1
       }), g = new t.Mesh(B, Q);
-      return g.userData.bid = A.bid || A.id || gA(), g.name = A.name, A.visible !== void 0 && (g.visible = A.visible), g.position.set(A.position.x, A.position.y, A.position.z), g.rotation.set(A.rotation.x, A.rotation.y, A.rotation.z), g.scale.set(A.scale.x, A.scale.y, A.scale.z), g;
+      return g.userData.bid = A.bid || A.id || IA(), g.name = A.name, A.visible !== void 0 && (g.visible = A.visible), g.position.set(A.position.x, A.position.y, A.position.z), g.rotation.set(A.rotation.x, A.rotation.y, A.rotation.z), g.scale.set(A.scale.x, A.scale.y, A.scale.z), g;
     }
   }
   /**
@@ -6313,7 +6313,7 @@ const $ = (e, A) => {
       ref_key: "container",
       ref: A,
       class: "viewport-container",
-      onDragover: x[1] || (x[1] = EA(() => {
+      onDragover: x[1] || (x[1] = CA(() => {
       }, ["prevent"])),
       onDrop: J
     }, [
@@ -6392,7 +6392,7 @@ const $ = (e, A) => {
       var G;
       return s.value === ((G = B.node.userData) == null ? void 0 : G.bid);
     }), c = O(() => !!s.value && C.value && o(i.value, s.value));
-    oA(
+    gA(
       s,
       async () => {
         var G;
@@ -6424,23 +6424,23 @@ const $ = (e, A) => {
           class: AA(["tree-item", { selected: w.value }]),
           style: EB({ paddingLeft: e.level * 16 + 8 + "px" }),
           draggable: "true",
-          onClick: EA(l, ["stop"]),
-          onDragstart: EA(H, ["stop"]),
-          onDragover: r[0] || (r[0] = EA(() => {
+          onClick: CA(l, ["stop"]),
+          onDragstart: CA(H, ["stop"]),
+          onDragover: r[0] || (r[0] = CA(() => {
           }, ["prevent", "stop"])),
-          onDrop: EA(F, ["prevent", "stop"])
+          onDrop: CA(F, ["prevent", "stop"])
         }, [
           C.value ? (U(), y("span", {
             key: 0,
             browse: "",
             class: "expand-icon",
-            onClick: EA(a, ["stop"])
+            onClick: CA(a, ["stop"])
           }, b(g.value ? "▼" : "▶"), 1)) : (U(), y("span", rg)),
           E("span", Rg, b(D()), 1),
           E("span", Mg, b(e.node.name || "未命名对象"), 1),
           E("button", {
             class: "delete-btn",
-            onClick: EA(h, ["stop"]),
+            onClick: CA(h, ["stop"]),
             title: "删除"
           }, " × ")
         ], 38),
@@ -6518,7 +6518,7 @@ const $ = (e, A) => {
           T.error("复制失败");
         }
     };
-    oA(B, (M) => {
+    gA(B, (M) => {
       g.value = (M == null ? void 0 : M.name) || "", I.value = (M == null ? void 0 : M.visible) !== !1;
     }, { immediate: !0 });
     const C = (M) => {
@@ -6539,7 +6539,7 @@ const $ = (e, A) => {
       const n = M.worldToLngLat(B.value.position);
       n && (o.value = parseFloat(n.lng.toFixed(6)), s.value = parseFloat(n.lat.toFixed(6)), w.value = parseFloat(n.height.toFixed(2)));
     };
-    oA(
+    gA(
       () => {
         var M;
         return (M = B.value) == null ? void 0 : M.position;
@@ -6548,7 +6548,7 @@ const $ = (e, A) => {
         a();
       },
       { deep: !0, immediate: !0 }
-    ), oA(B, () => {
+    ), gA(B, () => {
       a();
     });
     const l = (M) => {
@@ -6858,7 +6858,7 @@ const $ = (e, A) => {
   __name: "MaterialPanel",
   setup(e) {
     const A = aA(), { selectedObject: B } = rA(A), Q = K(1), g = K(0);
-    oA(B, (c) => {
+    gA(B, (c) => {
       c && c.material && (Q.value = c.material.opacity ?? 1, g.value = c.material.alphaTest ?? 0);
     }, { immediate: !0 });
     const I = (c) => {
@@ -7166,7 +7166,7 @@ const $ = (e, A) => {
       if (!D || !G) return;
       D.setAnimationPlaying(G, C.value) || a();
     };
-    return oA(B, a, { immediate: !0 }), (D, G) => (U(), y("div", zI, [
+    return gA(B, a, { immediate: !0 }), (D, G) => (U(), y("div", zI, [
       G[14] || (G[14] = E("h3", null, "动画", -1)),
       f(B) ? (U(), y("div", qI, [
         E("div", jI, [
@@ -7790,7 +7790,7 @@ const HC = { class: "library-panel" }, lC = {
       E("div", rC, [
         E("div", RC, [
           E("h4", null, [
-            D[11] || (D[11] = CA(" 可视化效果 ", -1)),
+            D[11] || (D[11] = iA(" 可视化效果 ", -1)),
             D[12] || (D[12] = E("span", { class: "temporary-badge" }, "不可保存", -1)),
             o.value > 0 ? (U(), y("span", MC, b(o.value), 1)) : m("", !0)
           ]),
@@ -8033,12 +8033,12 @@ const HC = { class: "library-panel" }, lC = {
         g.value = [], I.value = "", C.value = null;
       }, 300);
     };
-    return oA(() => B.visible, (F) => {
+    return gA(() => B.visible, (F) => {
       F && i.value.length === 0 && a();
     }), (F, D) => e.visible ? (U(), y("div", {
       key: 0,
       class: "batch-loader-overlay",
-      onClick: EA(H, ["self"])
+      onClick: CA(H, ["self"])
     }, [
       E("div", Ai, [
         E("div", { class: "dialog-header" }, [
@@ -8051,12 +8051,12 @@ const HC = { class: "library-panel" }, lC = {
         E("div", Bi, [
           E("div", Qi, [
             E("h4", null, [
-              D[7] || (D[7] = CA(" 1. 上传位置数据 (JSON) ", -1)),
+              D[7] || (D[7] = iA(" 1. 上传位置数据 (JSON) ", -1)),
               E("span", gi, [
-                D[6] || (D[6] = CA(" ❓ ", -1)),
+                D[6] || (D[6] = iA(" ❓ ", -1)),
                 E("div", {
                   class: "tooltip",
-                  onClick: D[0] || (D[0] = EA(() => {
+                  onClick: D[0] || (D[0] = CA(() => {
                   }, ["stop"]))
                 }, [
                   E("div", Ii, [
@@ -8288,13 +8288,13 @@ const HC = { class: "library-panel" }, lC = {
       I.value ? (U(), y("div", {
         key: 0,
         class: "modal-overlay",
-        onClick: EA(H, ["self"])
+        onClick: CA(H, ["self"])
       }, [
         E("div", Yi, [
           J[10] || (J[10] = E("h3", null, "权限解锁", -1)),
           J[11] || (J[11] = E("p", { class: "modal-tip" }, "此场景为精品案例，请输入密码验证以解锁保存及自动保存权限。", -1)),
           E("form", {
-            onSubmit: EA(F, ["prevent"])
+            onSubmit: CA(F, ["prevent"])
           }, [
             E("div", fi, [
               J[8] || (J[8] = E("label", { for: "unlock-password" }, "解锁密码", -1)),
@@ -8382,7 +8382,7 @@ const HC = { class: "library-panel" }, lC = {
       }
       return null;
     });
-    oA(() => B.selectedBid, () => {
+    gA(() => B.selectedBid, () => {
       i.value = "";
     });
     function a() {
@@ -8442,18 +8442,18 @@ const HC = { class: "library-panel" }, lC = {
               loading: I.value,
               class: "bind-select"
             }, {
-              default: IA(() => [
+              default: EA(() => [
                 (U(!0), y(W, null, q(g.value, (k) => (U(), eA(r, {
                   key: k.id,
                   label: k.desc || k.id
                 }, {
-                  default: IA(() => [
+                  default: EA(() => [
                     (U(!0), y(W, null, q(k.children, (S) => (U(), eA(G, {
                       key: S.id,
                       value: S.id,
                       label: `${S.label}${S.unit ? " (" + S.unit + ")" : ""}`
                     }, {
-                      default: IA(() => [
+                      default: EA(() => [
                         E("span", null, b(S.label), 1),
                         S.desc ? (U(), y("span", ui, b(S.desc), 1)) : m("", !0)
                       ]),
@@ -8474,7 +8474,7 @@ const HC = { class: "library-panel" }, lC = {
               size: "small",
               class: "bind-select"
             }, {
-              default: IA(() => [
+              default: EA(() => [
                 (U(!0), y(W, null, q(w.value, (k) => (U(), eA(G, {
                   key: k,
                   value: k,
@@ -8489,8 +8489,8 @@ const HC = { class: "library-panel" }, lC = {
               disabled: !e.selectedBid || !i.value,
               onClick: a
             }, {
-              default: IA(() => [...D[4] || (D[4] = [
-                CA(" 添加 ", -1)
+              default: EA(() => [...D[4] || (D[4] = [
+                iA(" 添加 ", -1)
               ])]),
               _: 1
             }, 8, ["disabled"])
@@ -8499,7 +8499,7 @@ const HC = { class: "library-panel" }, lC = {
         ]),
         E("section", Xi, [
           E("h4", Wi, [
-            D[6] || (D[6] = CA(" 已绑定 ", -1)),
+            D[6] || (D[6] = iA(" 已绑定 ", -1)),
             E("span", Oi, b(o.value.length), 1)
           ]),
           o.value.length ? m("", !0) : (U(), y("p", Ti, "该对象还没有数据绑定")),
@@ -8515,8 +8515,8 @@ const HC = { class: "library-panel" }, lC = {
                 type: "danger",
                 effect: "dark"
               }, {
-                default: IA(() => [...D[7] || (D[7] = [
-                  CA("悬空", -1)
+                default: EA(() => [...D[7] || (D[7] = [
+                  iA("悬空", -1)
                 ])]),
                 _: 1
               })) : m("", !0),
@@ -8524,8 +8524,8 @@ const HC = { class: "library-panel" }, lC = {
                 size: "small",
                 type: "info"
               }, {
-                default: IA(() => [
-                  CA(b(H[k.kind]), 1)
+                default: EA(() => [
+                  iA(b(H[k.kind]), 1)
                 ]),
                 _: 2
               }, 1024),
@@ -8535,8 +8535,8 @@ const HC = { class: "library-panel" }, lC = {
                 type: "danger",
                 onClick: (S) => l(k.id)
               }, {
-                default: IA(() => [...D[8] || (D[8] = [
-                  CA("删除", -1)
+                default: EA(() => [...D[8] || (D[8] = [
+                  iA("删除", -1)
                 ])]),
                 _: 1
               }, 8, ["onClick"])
@@ -8674,8 +8674,8 @@ const HC = { class: "library-panel" }, lC = {
             disabled: !e.selectedBid,
             onClick: (V) => a(n)
           }, {
-            default: IA(() => [
-              CA(b(M), 1)
+            default: EA(() => [
+              iA(b(M), 1)
             ]),
             _: 2
           }, 1032, ["disabled", "onClick"])), 64))
@@ -8692,8 +8692,8 @@ const HC = { class: "library-panel" }, lC = {
               type: "danger",
               effect: "dark"
             }, {
-              default: IA(() => [...F[2] || (F[2] = [
-                CA("悬空", -1)
+              default: EA(() => [...F[2] || (F[2] = [
+                iA("悬空", -1)
               ])]),
               _: 1
             })) : m("", !0),
@@ -8703,8 +8703,8 @@ const HC = { class: "library-panel" }, lC = {
               type: "danger",
               onClick: (n) => l(M.id)
             }, {
-              default: IA(() => [...F[3] || (F[3] = [
-                CA("删除", -1)
+              default: EA(() => [...F[3] || (F[3] = [
+                iA("删除", -1)
               ])]),
               _: 1
             }, 8, ["onClick"])
@@ -8765,7 +8765,13 @@ const wo = { class: "mt-scene-editor" }, co = { class: "mt-scene-body" }, Fo = {
      * 乐观锁冲突（任何保存路径首次撞 409 时发一次，含 vendor 工具栏 💾 与自动保存）：
      * 自动保存已停——内核不自动重试（重试 = 用本窗口的旧对象覆盖他人修改），宿主应提示刷新/重载。
      */
-    "conflict"
+    "conflict",
+    /**
+     * 选中对象变化（v0.15.0，宿主集成出口）：载荷是选中对象的 binding id（`bid`），
+     * 未选中为 `''`。与 2D 的 `MtEdit.onSelectionChange` 同义——宿主可把「用户正在改哪个
+     * 3D 对象」带给 AI 助手等外部能力。只上报，不改变内核选中逻辑。
+     */
+    "onSelectionChange"
   ],
   setup(e, { expose: A, emit: B }) {
     const Q = e, g = B, I = [
@@ -8805,7 +8811,9 @@ const wo = { class: "mt-scene-editor" }, co = { class: "mt-scene-body" }, Fo = {
     }), l = O(() => {
       var R;
       return ((R = c.selectedObject) == null ? void 0 : R.name) ?? "";
-    }), h = O(() => {
+    });
+    gA(a, (R) => g("onSelectionChange", R));
+    const h = O(() => {
       const R = c.selectedObject;
       return Array.isArray(R == null ? void 0 : R.animations) && R.animations.length > 0;
     });
@@ -8813,7 +8821,7 @@ const wo = { class: "mt-scene-editor" }, co = { class: "mt-scene-body" }, Fo = {
       var R;
       return ((R = JA()) == null ? void 0 : R.persistenceManager) ?? null;
     }
-    oA(C, (R) => {
+    gA(C, (R) => {
       R && g("docChange", R);
     }, { deep: !0 });
     function F(R) {
@@ -8858,7 +8866,7 @@ const wo = { class: "mt-scene-editor" }, co = { class: "mt-scene-body" }, Fo = {
     }
     return GA(() => {
       Y == null || Y.disconnect(), Y = null;
-    }), oA(() => Q.sceneId, (R, k) => {
+    }), gA(() => Q.sceneId, (R, k) => {
       !R || R === k || (C.value = null, o.value = !1, s.value = !1);
     }), cA(() => {
       QB({
@@ -8941,7 +8949,7 @@ const wo = { class: "mt-scene-editor" }, co = { class: "mt-scene-body" }, Fo = {
       ])
     ]));
   }
-}), te = /* @__PURE__ */ $(yo, [["__scopeId", "data-v-3af7b51b"]]);
+}), te = /* @__PURE__ */ $(yo, [["__scopeId", "data-v-b6666632"]]);
 function uA(e) {
   const A = [], B = (Q) => {
     Q && A.push(Q);
@@ -9032,7 +9040,7 @@ const ko = { class: "mt-scene-viewer" }, Yo = {
     function l(h) {
       s.clear(), o = h, g("loaded", h);
     }
-    return oA(
+    return gA(
       () => Q.doc,
       (h) => {
         h && (s.clear(), o = h);

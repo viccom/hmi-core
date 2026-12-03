@@ -798,3 +798,21 @@ v0.12.0 未暴露该 API，无兼容影响。`npm run build` 自此含严格遍�
 - `hmi-studio-v2` 升级到 `#v0.14.0`（commit `17d5349`）：lock 解析 `66a40d1` = tag 提交；安装产物与本仓
   `dist/` 逐字节一致；typecheck 0；单测 868/868；build 通过；**e2e 67/67**（新增 AI 面板 7 项，含
   「编辑器选中图元进入 AI 上下文」——即本出口的首个消费方）；rs-iot `e2e-v2-*` 零残留。
+
+### 批次 R26：3D 选中态上报（v0.15.0，2026-12-03）
+
+背景：AI 助手支持 3D 组态需要「用户正在改哪个 3D 对象」。2D 已在 v0.14.0 有 `MtEdit.onSelectionChange`；
+3D 侧 `MtSceneEditor` 内部早已计算 `selectedBid`（vendor `editorStore.selectedObject.userData.bid`），
+但从未上报，宿主拿不到。
+
+| # | 位置 | 改动 |
+|---|---|---|
+| R26-1 | `src/scene3d/components/mt-scene-editor.vue` | 新增 emit `onSelectionChange(bid: string)`：`watch(selectedBid)` 上报，未选中为 `''`。只上报，不改内核选中逻辑 |
+| R26-2 | `docs/architecture.md` §3 | 注入点表补 3D 一行（与 2D `MtEdit` 同义） |
+
+**验证（v0.15.0 发版前）**
+
+- `npm run typecheck` 两遍 0；`npm test` 53 文件 461/461（组件级 emit 需挂 vendor 编辑器，jsdom 不可行——
+  由 v2 的 3D 页 e2e 覆盖端到端）；`npm run gate` 全绿（含 dist 与 tag 一致）。
+
+**升级须知**：emit 为纯增，旧宿主零改动；消费方写 `@on-selection-change`。
